@@ -2,6 +2,7 @@
 ตัวไหนดึงไม่ได้ จะคงค่าเดิม ตัวไหนข้อมูลขาดก็ปล่อยว่าง ไม่ทำให้ทั้งระบบพัง"""
 import json, os, sys, io, time, datetime
 from concurrent.futures import ThreadPoolExecutor
+import ict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data.json")
@@ -157,10 +158,10 @@ def fetch(sym, tk_cls):
 # ---------- ราคาย้อนหลัง + EMA ----------
 def write_history(stocks, yf_mod):
     """ดึงราคารายวัน 2 ปีเป็นชุดๆ ละ 100 ตัว คำนวณ EMA แล้วเขียน history/<TICKER>.json (ไม่ commit เข้า git)
-    คืน dict ticker -> % เปลี่ยนแปลงวันล่าสุด"""
+    คืน (% เปลี่ยนแปลงวันล่าสุด, สถานะ ICT) แยกตาม ticker"""
     import pandas as pd
     os.makedirs(HIST_DIR, exist_ok=True)
-    chg, done = {}, 0
+    chg, ictf, done = {}, {}, 0
     ys = {d["t"]: d["t"].replace(".", "-") for d in stocks}
     items = list(ys.items())
     for i in range(0, len(items), 100):
@@ -185,13 +186,17 @@ def write_history(stocks, yf_mod):
                        "e": {str(k): r2(v.tail(KEEP_BARS)) for k, v in emas.items()}}
                 with open(os.path.join(HIST_DIR, t.replace(".", "-") + ".json"), "w", encoding="utf-8") as f:
                     json.dump(rec, f, separators=(",", ":"))
+                try:
+                    ictf[t] = ict.flags(r2(tail["Open"]), r2(tail["High"]), r2(tail["Low"]), r2(tail["Close"]))
+                except Exception:
+                    pass
                 if len(c) >= 2 and c.iloc[-2] > 0:
                     chg[t] = float(round((c.iloc[-1] / c.iloc[-2] - 1) * 100, 2))
                 done += 1
             except Exception:
                 continue
     print(f"บันทึกราคาย้อนหลัง {done}/{len(items)} ตัว")
-    return chg
+    return chg, ictf
 
 def safe_fetch(sym, tk_cls):
     for attempt in range(2):
@@ -233,9 +238,10 @@ def main(tk_cls=None, universe=None, workers=WORKERS, yf_mod=None):
     stocks = [d for d in stocks if d.get("px") is not None]
     if yf_mod is not None:
         try:
-            chg = write_history(stocks, yf_mod)
+            chg, ictf = write_history(stocks, yf_mod)
             for d in stocks:
                 d["chg"] = chg.get(d["t"])
+                d["ict"] = ictf.get(d["t"])
         except Exception as e:
             print("ข้ามราคาย้อนหลัง:", e)
     print(f"สำเร็จ {ok}/{len(results)}; คงค่าเดิมหรือข้าม {len(kept)} ตัว; แสดง {len(stocks)} ตัว")
