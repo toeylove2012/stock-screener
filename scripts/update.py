@@ -13,6 +13,7 @@ UA = {"User-Agent": "Mozilla/5.0 (stock-screener; github-actions)"}
 IDX_TAGS = ("S&P 500", "Nasdaq-100")
 FIELDS = "px mc ev pe fpe peg ps eve gm om nm rev gp fcf div roe de g".split()
 
+YAHOO_SECTOR_TH = {"Technology": "เทคโนโลยี", "Communication Services": "สื่อสาร", "Consumer Cyclical": "สินค้าฟุ่มเฟือย", "Healthcare": "เฮลท์แคร์", "Consumer Defensive": "สินค้าจำเป็น", "Financial Services": "การเงิน", "Energy": "พลังงาน", "Industrials": "อุตสาหกรรม", "Basic Materials": "วัสดุ", "Real Estate": "อสังหาริมทรัพย์", "Utilities": "สาธารณูปโภค"}
 SECTOR_TH = {
     "Information Technology": "เทคโนโลยี", "Communication Services": "สื่อสาร",
     "Consumer Discretionary": "สินค้าฟุ่มเฟือย", "Health Care": "เฮลท์แคร์",
@@ -63,17 +64,41 @@ def load_universe():
             uni.setdefault(s, dict(n=str(r["Security"]), sec_en=str(r["GICS Sector"]), sub=str(r.get("GICS Sub-Industry", "")), idx=set()))["idx"].add("S&P 500")
     except Exception as e:
         print("ดึงรายชื่อ S&P 500 ไม่ได้:", e)
-    try:
-        for t in wiki_tables("https://en.wikipedia.org/wiki/Nasdaq-100"):
-            if "Ticker" in t.columns and "Company" in t.columns:
-                for _, r in t.iterrows():
-                    s = _clean(r["Ticker"])
-                    u = uni.setdefault(s, dict(n=str(r["Company"]), sec_en=str(r.get("GICS Sector", "")), sub=str(r.get("GICS Sub-Industry", "")), idx=set()))
-                    u["idx"].add("Nasdaq-100")
-                break
-    except Exception as e:
-        print("ดึงรายชื่อ Nasdaq-100 ไม่ได้:", e)
+    for t, name, sec_en, sub in nasdaq100_list():
+        u = uni.setdefault(t, dict(n=name, sec_en=sec_en, sub=sub, idx=set()))
+        u["idx"].add("Nasdaq-100")
     return uni or None
+
+
+# รายชื่อสำรอง ใช้เมื่อดึง Nasdaq-100 จากเว็บไม่ได้ (ณ 28 พ.ย. 2569 อาจตกรุ่นได้ แต่ยังดีกว่าไม่มี)
+NASDAQ100_FALLBACK = ("NVDA AAPL MSFT AMZN GOOGL GOOG AVGO META TSLA ASML COST MU PLTR AMD NFLX CSCO AZN LRCX AMAT INTC TMUS KLAC LIN SHOP "
+    "PEP APP ISRG AMGN TXN QCOM BKNG GILD INTU PDD ADI HON PANW ADBE CRWD ARM VRTX CEG SBUX ADP MELI CMCSA SNPS DASH MAR CDNS ORLY ABNB "
+    "CTAS REGN MNST MDLZ WBD MRVL CSX AEP PCAR ROST NXPI IDXX ADSK FTNT TRI PYPL EA BKR AXON MSTR FAST WDAY EXC ROP XEL TTWO FANG DDOG "
+    "CTSH MCHP CCEP PAYX CPRT GEHC KDP ODFL ZS TEAM VRSK KHC CSGP DXCM CHTR ON BIIB LULU GFS TTD CDW").split()
+
+def _rows_from_tables(tables):
+    """หาตารางที่มีคอลัมน์ชื่อบริษัทและสัญลักษณ์ คืน [(ticker, name, sector_en, sub)]"""
+    for t in tables:
+        cols = {str(c).strip(): c for c in t.columns}
+        sym = cols.get("Ticker") or cols.get("Symbol")
+        com = cols.get("Company") or cols.get("Security")
+        if sym is not None and com is not None and len(t) >= 50:
+            sec = cols.get("GICS Sector"); sub = cols.get("GICS Sub-Industry")
+            return [(_clean(r[sym]), str(r[com]), str(r[sec]) if sec is not None else "", str(r[sub]) if sub is not None else "")
+                    for _, r in t.iterrows()]
+    return None
+
+def nasdaq100_list():
+    for url in ("https://en.wikipedia.org/wiki/Nasdaq-100", "https://www.slickcharts.com/nasdaq100"):
+        try:
+            rows = _rows_from_tables(wiki_tables(url))
+            if rows and len(rows) >= 80:
+                return rows
+            print("ตารางจาก", url, "ไม่ตรงรูปแบบ")
+        except Exception as e:
+            print("ดึง Nasdaq-100 จาก", url, "ไม่ได้:", e)
+    print("ใช้รายชื่อ Nasdaq-100 สำรอง")
+    return [(t, t, "", "") for t in NASDAQ100_FALLBACK]
 
 def auto_themes(sub):
     return [th for key, th in THEME_RULES if key.lower() in (sub or "").lower()]
@@ -122,6 +147,7 @@ def fetch(sym, tk_cls):
         rev=b(i.get("totalRevenue")), gp=b(i.get("grossProfits")), fcf=b(i.get("freeCashflow")),
         div=round(rate / px * 100, 2) if rate else None,
         roe=pct(i.get("returnOnEquity")), de=None if de is None else round(de / 100, 2), g=g,
+        _sector=i.get("sector"), _industry=i.get("industry"),
     )
 
 def safe_fetch(sym, tk_cls):
@@ -149,6 +175,11 @@ def main(tk_cls=None, universe=None, workers=WORKERS):
             kept.append(d["t"]); continue
         if d.get("px") and abs(new["px"] / d["px"] - 1) > MAX_PX_MOVE:
             kept.append(d["t"] + "(ราคาเปลี่ยนผิดปกติ)"); continue
+        sec_y, ind_y = new.pop("_sector", None), new.pop("_industry", None)
+        if d.get("sec") in (None, "", "อื่นๆ") and sec_y:
+            d["sec"] = YAHOO_SECTOR_TH.get(sec_y, "อื่นๆ")
+        for th in auto_themes(ind_y):
+            if th not in d["th"]: d["th"].insert(0, th)
         for k, v in new.items():
             if v is not None or k == "div":
                 d[k] = v
