@@ -11,6 +11,9 @@ MAX_PX_MOVE = 0.35     # ราคาเปลี่ยนเกินนี้�
 WORKERS = 4
 UA = {"User-Agent": "Mozilla/5.0 (stock-screener; github-actions)"}
 IDX_TAGS = ("S&P 500", "Nasdaq-100")
+HIST_DIR = os.path.join(ROOT, "history")
+EMA_SPANS = (9, 20, 50, 100, 200)
+KEEP_BARS = 170        # จำนวนแท่งที่เก็บ (ประมาณ 8 เดือน) EMA คำนวณจากราคา 2 ปีจึงไม่เพี้ยนช่วงต้น
 FIELDS = "px mc ev pe fpe peg ps eve gm om nm rev gp fcf div roe de g".split()
 
 YAHOO_SECTOR_TH = {"Technology": "เทคโนโลยี", "Communication Services": "สื่อสาร", "Consumer Cyclical": "สินค้าฟุ่มเฟือย", "Healthcare": "เฮลท์แคร์", "Consumer Defensive": "สินค้าจำเป็น", "Financial Services": "การเงิน", "Energy": "พลังงาน", "Industrials": "อุตสาหกรรม", "Basic Materials": "วัสดุ", "Real Estate": "อสังหาริมทรัพย์", "Utilities": "สาธารณูปโภค"}
@@ -150,6 +153,46 @@ def fetch(sym, tk_cls):
         _sector=i.get("sector"), _industry=i.get("industry"),
     )
 
+
+# ---------- ราคาย้อนหลัง + EMA ----------
+def write_history(stocks, yf_mod):
+    """ดึงราคารายวัน 2 ปีเป็นชุดๆ ละ 100 ตัว คำนวณ EMA แล้วเขียน history/<TICKER>.json (ไม่ commit เข้า git)
+    คืน dict ticker -> % เปลี่ยนแปลงวันล่าสุด"""
+    import pandas as pd
+    os.makedirs(HIST_DIR, exist_ok=True)
+    chg, done = {}, 0
+    ys = {d["t"]: d["t"].replace(".", "-") for d in stocks}
+    items = list(ys.items())
+    for i in range(0, len(items), 100):
+        chunk = items[i:i + 100]
+        try:
+            df = yf_mod.download([y for _, y in chunk], period="2y", interval="1d", auto_adjust=False,
+                                 group_by="ticker", threads=True, progress=False)
+        except Exception as e:
+            print("ดึงราคาย้อนหลังชุดที่", i // 100 + 1, "ไม่ได้:", e); continue
+        for t, y in chunk:
+            try:
+                sub = df[y] if isinstance(df.columns, pd.MultiIndex) else df
+                sub = sub.dropna(subset=["Open", "High", "Low", "Close"])
+                if len(sub) < 30: continue
+                c = sub["Close"].astype(float)
+                emas = {s_: c.ewm(span=s_, adjust=False).mean() for s_ in EMA_SPANS}
+                tail = sub.tail(KEEP_BARS)
+                r2 = lambda ser: [round(float(x), 2) for x in ser]
+                rec = {"t": t, "d": [x.strftime("%Y-%m-%d") for x in tail.index],
+                       "o": r2(tail["Open"]), "h": r2(tail["High"]), "l": r2(tail["Low"]), "c": r2(tail["Close"]),
+                       "v": [int(x) if x == x else 0 for x in tail["Volume"]],
+                       "e": {str(k): r2(v.tail(KEEP_BARS)) for k, v in emas.items()}}
+                with open(os.path.join(HIST_DIR, t.replace(".", "-") + ".json"), "w", encoding="utf-8") as f:
+                    json.dump(rec, f, separators=(",", ":"))
+                if len(c) >= 2 and c.iloc[-2] > 0:
+                    chg[t] = float(round((c.iloc[-1] / c.iloc[-2] - 1) * 100, 2))
+                done += 1
+            except Exception:
+                continue
+    print(f"บันทึกราคาย้อนหลัง {done}/{len(items)} ตัว")
+    return chg
+
 def safe_fetch(sym, tk_cls):
     for attempt in range(2):
         try:
@@ -160,9 +203,9 @@ def safe_fetch(sym, tk_cls):
         time.sleep(1.5)
     return None
 
-def main(tk_cls=None, universe=None, workers=WORKERS):
+def main(tk_cls=None, universe=None, workers=WORKERS, yf_mod=None):
     if tk_cls is None:
-        import yfinance as yf; tk_cls = yf.Ticker
+        import yfinance as yf; tk_cls = yf.Ticker; yf_mod = yf_mod or yf
     src = OUT if os.path.exists(OUT) else SEED
     old = json.load(open(src, encoding="utf-8"))
     old = old["stocks"] if isinstance(old, dict) else old
@@ -188,6 +231,13 @@ def main(tk_cls=None, universe=None, workers=WORKERS):
         ok += 1
     # ตัวที่ไม่เคยได้ข้อมูลเลย (ไม่มีราคา) ตัดออก ไม่ให้เป็นแถวว่างในตาราง
     stocks = [d for d in stocks if d.get("px") is not None]
+    if yf_mod is not None:
+        try:
+            chg = write_history(stocks, yf_mod)
+            for d in stocks:
+                d["chg"] = chg.get(d["t"])
+        except Exception as e:
+            print("ข้ามราคาย้อนหลัง:", e)
     print(f"สำเร็จ {ok}/{len(results)}; คงค่าเดิมหรือข้าม {len(kept)} ตัว; แสดง {len(stocks)} ตัว")
     if ok < MIN_OK_RATIO * len(results):
         print("ดึงสำเร็จน้อยเกินไป ไม่เขียนทับ data.json"); sys.exit(1)
