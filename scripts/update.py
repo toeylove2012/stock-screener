@@ -1,12 +1,34 @@
-"""ดึงข้อมูลหุ้นจาก Yahoo Finance (ผ่าน yfinance) แล้วเขียน data.json
-ตัวไหนดึงไม่ได้ จะคงค่าเดิมจาก data.json (หรือ data/seed.json ครั้งแรก)"""
-import json, os, sys, datetime, time
+"""ดึงรายชื่อหุ้น S&P 500 + Nasdaq-100 จาก Wikipedia แล้วดึงตัวเลขจาก Yahoo Finance (yfinance) เขียน data.json
+ตัวไหนดึงไม่ได้ จะคงค่าเดิม ตัวไหนข้อมูลขาดก็ปล่อยว่าง ไม่ทำให้ทั้งระบบพัง"""
+import json, os, sys, io, time, datetime
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data.json")
 SEED = os.path.join(ROOT, "data", "seed.json")
-MIN_OK = 40            # ดึงสำเร็จน้อยกว่านี้ = ไม่เขียนทับ
+MIN_OK_RATIO = 0.5     # ดึงสำเร็จน้อยกว่าครึ่งของรายชื่อ = ไม่เขียนทับ
 MAX_PX_MOVE = 0.35     # ราคาเปลี่ยนเกินนี้ในรอบเดียว = ถือว่าผิดปกติ คงค่าเดิม
+WORKERS = 4
+UA = {"User-Agent": "Mozilla/5.0 (stock-screener; github-actions)"}
+IDX_TAGS = ("S&P 500", "Nasdaq-100")
+FIELDS = "px mc ev pe fpe peg ps eve gm om nm rev gp fcf div roe de g".split()
+
+SECTOR_TH = {
+    "Information Technology": "เทคโนโลยี", "Communication Services": "สื่อสาร",
+    "Consumer Discretionary": "สินค้าฟุ่มเฟือย", "Health Care": "เฮลท์แคร์",
+    "Consumer Staples": "สินค้าจำเป็น", "Financials": "การเงิน", "Energy": "พลังงาน",
+    "Industrials": "อุตสาหกรรม", "Materials": "วัสดุ", "Real Estate": "อสังหาริมทรัพย์",
+    "Utilities": "สาธารณูปโภค",
+}
+# คำในชื่อ Sub-Industry -> ธีม (เติมให้อัตโนมัติ ไม่ลบธีมที่ใส่ไว้เอง)
+THEME_RULES = [
+    ("Semiconductor", "เซมิคอนดักเตอร์"), ("Pharmaceutical", "ยา & เฮลท์แคร์"), ("Biotechnology", "ยา & เฮลท์แคร์"),
+    ("Life Sciences", "ยา & เฮลท์แคร์"), ("Software", "Cloud & ซอฟต์แวร์"), ("Banks", "ธนาคาร"),
+    ("Oil & Gas", "พลังงาน"), ("Aerospace", "กลาโหม & อุตสาหกรรม"), ("Payment", "ชำระเงิน"),
+    ("Interactive Media", "โฆษณาดิจิทัล"), ("Broadline Retail", "อีคอมเมิร์ซ"), ("REIT", "REITs"),
+    ("Tobacco", "Defensive"), ("Soft Drinks", "Defensive"), ("Household Products", "Defensive"),
+    ("Packaged Foods", "Defensive"), ("Food Retail", "Defensive"), ("Electric Utilities", "Defensive"),
+]
 
 def num(x):
     try:
@@ -16,17 +38,66 @@ def num(x):
     except Exception:
         return None
 
-def b(x):  # ดอลลาร์ -> พันล้านดอลลาร์
+def b(x):
     x = num(x); return None if x is None else round(x / 1e9, 3)
 
 def pct(x):
     x = num(x); return None if x is None else round(x * 100, 2)
 
-def ttm_growth(tk):
-    """โตรายได้ 12 เดือนล่าสุด เทียบ 12 เดือนก่อนหน้า (ต้องมี 8 ไตรมาส) ถ้าไม่พอคืน None"""
+# ---------- รายชื่อหุ้น ----------
+def wiki_tables(url):
+    import pandas as pd, requests
+    html = requests.get(url, headers=UA, timeout=30).text
+    return pd.read_html(io.StringIO(html))
+
+def _clean(sym):
+    return str(sym).strip().replace(" ", "")
+
+def load_universe():
+    """คืน dict ticker -> {n, sec_en, sub, idx:set} หรือ None ถ้าดึงไม่ได้เลย"""
+    uni = {}
     try:
-        q = tk.quarterly_income_stmt
-        row = q.loc["Total Revenue"].dropna().sort_index(ascending=False)
+        t = wiki_tables("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies")[0]
+        for _, r in t.iterrows():
+            s = _clean(r["Symbol"])
+            uni.setdefault(s, dict(n=str(r["Security"]), sec_en=str(r["GICS Sector"]), sub=str(r.get("GICS Sub-Industry", "")), idx=set()))["idx"].add("S&P 500")
+    except Exception as e:
+        print("ดึงรายชื่อ S&P 500 ไม่ได้:", e)
+    try:
+        for t in wiki_tables("https://en.wikipedia.org/wiki/Nasdaq-100"):
+            if "Ticker" in t.columns and "Company" in t.columns:
+                for _, r in t.iterrows():
+                    s = _clean(r["Ticker"])
+                    u = uni.setdefault(s, dict(n=str(r["Company"]), sec_en=str(r.get("GICS Sector", "")), sub=str(r.get("GICS Sub-Industry", "")), idx=set()))
+                    u["idx"].add("Nasdaq-100")
+                break
+    except Exception as e:
+        print("ดึงรายชื่อ Nasdaq-100 ไม่ได้:", e)
+    return uni or None
+
+def auto_themes(sub):
+    return [th for key, th in THEME_RULES if key.lower() in (sub or "").lower()]
+
+def build_stocks(old, uni):
+    by = {d["t"]: d for d in old}
+    if not uni:
+        print("ใช้รายชื่อเดิมต่อ (ดึงรายชื่อใหม่ไม่ได้)")
+        return old
+    out = []
+    for t, u in uni.items():
+        d = by.get(t) or {"t": t, "n": u["n"], "sec": SECTOR_TH.get(u["sec_en"], u["sec_en"] or "อื่นๆ"), "th": [], "fl": [], **{k: None for k in FIELDS}}
+        d["th"] = [x for x in d.get("th", []) if x not in IDX_TAGS]
+        for th in auto_themes(u["sub"]):
+            if th not in d["th"]: d["th"].append(th)
+        d["th"] += sorted(u["idx"])
+        d.setdefault("fl", [])
+        out.append(d)
+    return out
+
+# ---------- ตัวเลข ----------
+def ttm_growth(tk):
+    try:
+        row = tk.quarterly_income_stmt.loc["Total Revenue"].dropna().sort_index(ascending=False)
         if len(row) >= 8:
             cur, prev = row.iloc[:4].sum(), row.iloc[4:8].sum()
             if prev > 0: return round((cur / prev - 1) * 100, 2)
@@ -39,10 +110,9 @@ def fetch(sym, tk_cls):
     i = tk.info or {}
     px = num(i.get("currentPrice") or i.get("regularMarketPrice"))
     if px is None: return None
-    rate = num(i.get("dividendRate"))
-    de = num(i.get("debtToEquity"))
+    rate = num(i.get("dividendRate")); de = num(i.get("debtToEquity"))
     g = ttm_growth(tk)
-    if g is None: g = pct(i.get("revenueGrowth"))  # ถ้า 8 ไตรมาสไม่ครบ ใช้โตของไตรมาสล่าสุดแทน
+    if g is None: g = pct(i.get("revenueGrowth"))
     return dict(
         px=round(px, 2), mc=b(i.get("marketCap")), ev=b(i.get("enterpriseValue")),
         pe=num(i.get("trailingPE")), fpe=num(i.get("forwardPE")),
@@ -54,31 +124,41 @@ def fetch(sym, tk_cls):
         roe=pct(i.get("returnOnEquity")), de=None if de is None else round(de / 100, 2), g=g,
     )
 
-def main(tk_cls=None):
+def safe_fetch(sym, tk_cls):
+    for attempt in range(2):
+        try:
+            r = fetch(sym, tk_cls)
+            if r: return r
+        except Exception:
+            pass
+        time.sleep(1.5)
+    return None
+
+def main(tk_cls=None, universe=None, workers=WORKERS):
     if tk_cls is None:
         import yfinance as yf; tk_cls = yf.Ticker
     src = OUT if os.path.exists(OUT) else SEED
     old = json.load(open(src, encoding="utf-8"))
-    stocks = old["stocks"] if isinstance(old, dict) else old
+    old = old["stocks"] if isinstance(old, dict) else old
+    stocks = build_stocks(old, universe if universe is not None else load_universe())
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        results = list(ex.map(lambda d: safe_fetch(d["t"], tk_cls), stocks))
     ok, kept = 0, []
-    for d in stocks:
-        try:
-            new = fetch(d["t"], tk_cls)
-        except Exception as e:
-            new = None
-        time.sleep(0.5)
+    for d, new in zip(stocks, results):
         if not new:
             kept.append(d["t"]); continue
         if d.get("px") and abs(new["px"] / d["px"] - 1) > MAX_PX_MOVE:
             kept.append(d["t"] + "(ราคาเปลี่ยนผิดปกติ)"); continue
         for k, v in new.items():
-            if v is not None or k in ("div",):   # ปันผลเป็น None = ไม่จ่าย ให้เขียนทับได้
+            if v is not None or k == "div":
                 d[k] = v
         d.pop("noscore", None)
         d["fl"] = [x for x in d.get("fl", []) if not x.startswith("รายได้ 12 เดือน") and "ไม่สอดคล้อง" not in x]
         ok += 1
-    print(f"สำเร็จ {ok}/{len(stocks)}; คงค่าเดิม: {', '.join(kept) or '-'}")
-    if ok < MIN_OK:
+    # ตัวที่ไม่เคยได้ข้อมูลเลย (ไม่มีราคา) ตัดออก ไม่ให้เป็นแถวว่างในตาราง
+    stocks = [d for d in stocks if d.get("px") is not None]
+    print(f"สำเร็จ {ok}/{len(results)}; คงค่าเดิมหรือข้าม {len(kept)} ตัว; แสดง {len(stocks)} ตัว")
+    if ok < MIN_OK_RATIO * len(results):
         print("ดึงสำเร็จน้อยเกินไป ไม่เขียนทับ data.json"); sys.exit(1)
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7)))
     json.dump({"updated_at": now.isoformat(timespec="minutes"), "ok": ok, "kept": kept, "stocks": stocks},

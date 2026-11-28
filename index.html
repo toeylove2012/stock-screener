@@ -212,7 +212,7 @@ DATA.forEach(d=>{
   else if (d.denom==null) d.why = 'ขาดข้อมูลการเติบโตหรือ FCF';
   else if (d.denom<=0) d.why = 'การเติบโต + FCF margin ติดลบ สูตรให้ค่าไม่มีความหมาย';
   else d.score = d.evgp/d.denom;
-  d.size = d.mc==null ? (d.ev>=1000?'ยักษ์ใหญ่ (≥$1T)':d.ev>=300?'ใหญ่ ($300B–1T)':'กลาง ($100–300B)') : d.mc>=1000?'ยักษ์ใหญ่ (≥$1T)':d.mc>=300?'ใหญ่ ($300B–1T)':'กลาง ($100–300B)';
+  { const v = d.mc!=null ? d.mc : d.ev; d.size = v==null?'ไม่ทราบขนาด':v>=1000?'ยักษ์ใหญ่ (≥$1T)':v>=300?'ใหญ่ ($300B–1T)':v>=100?'กลาง ($100–300B)':'เล็ก (<$100B)'; }
   d.th = d.th.slice(); if (d.div!=null && d.div>=2.5) d.th.push('ปันผลสูง (≥2.5%)');
   const gm=d.gm, fm=d.fm;
   d.sty = (d.g!=null && d.g>=20) ? 'โตเร็ว'
@@ -225,7 +225,7 @@ const scores = DATA.map(d=>d.score).filter(x=>x!=null).sort((a,b)=>a-b);
 const q33 = scores[Math.floor(scores.length/3)], q66 = scores[Math.floor(scores.length*2/3)];
 const scoreClass = s => s==null ? 'na' : s<=q33 ? 'cheap' : s<=q66 ? 'mid' : 'rich';
 const scoreLabel = s => s==null ? 'ใช้ไม่ได้' : s<=q33 ? 'ถูก' : s<=q66 ? 'กลาง' : 'แพง';
-const SIZES = ['ยักษ์ใหญ่ (≥$1T)','ใหญ่ ($300B–1T)','กลาง ($100–300B)'];
+const SIZES = ['ยักษ์ใหญ่ (≥$1T)','ใหญ่ ($300B–1T)','กลาง ($100–300B)','เล็ก (<$100B)','ไม่ทราบขนาด'];
 const STYLES = ['โตเร็ว','คุณภาพสูง','ปันผล','ราคาถูก','หลักทั่วไป'];
 const STYLE_HELP = {'โตเร็ว':'รายได้โต ≥20%','คุณภาพสูง':'Gross margin ≥50% และ FCF margin ≥20%','ปันผล':'ปันผล ≥2.5%','ราคาถูก':'Forward P/E <15','หลักทั่วไป':'ไม่เข้าเงื่อนไขอื่น'};
 
@@ -271,8 +271,8 @@ function chipRow(el, key, items){
 const cnt = (f) => { const m=new Map(); DATA.forEach(d=>{ (Array.isArray(f(d))?f(d):[f(d)]).forEach(v=>m.set(v,(m.get(v)||0)+1)); }); return [...m.entries()].sort((a,b)=>b[1]-a[1]); };
 chipRow($('#fSec'),'sec',cnt(d=>d.sec));
 chipRow($('#fTh'),'th',cnt(d=>d.th));
-chipRow($('#fSty'),'sty',STYLES.map(s=>[s,DATA.filter(d=>d.sty===s).length]));
-chipRow($('#fSize'),'size',SIZES.map(s=>[s,DATA.filter(d=>d.size===s).length]));
+chipRow($('#fSty'),'sty',STYLES.map(s=>[s,DATA.filter(d=>d.sty===s).length]).filter(x=>x[1]>0));
+chipRow($('#fSize'),'size',SIZES.map(s=>[s,DATA.filter(d=>d.size===s).length]).filter(x=>x[1]>0));
 NUMF.forEach(([id])=>{ $('#'+id).addEventListener('input',e=>{ const v=e.target.value; S[id]=v===''?null:parseFloat(v); preset=null; render(); }); });
 $('#q').addEventListener('input',e=>{S.q=e.target.value.trim();render();});
 $('#grp').addEventListener('change',e=>{grp=e.target.value;render();});

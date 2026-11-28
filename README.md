@@ -1,6 +1,6 @@
 # ตัวกรองหุ้นสหรัฐ (อัปเดตอัตโนมัติ ไม่พึ่ง Claude)
 
-GitHub Actions รัน `scripts/update.py` ทุกวันอังคาร–เสาร์ 05:30 น. (เวลาไทย) ดึงข้อมูลจาก Yahoo Finance
+GitHub Actions รัน `scripts/update.py` ทุกวันอังคาร–เสาร์ 05:30 น. (เวลาไทย) ดึงรายชื่อหุ้น S&P 500 + Nasdaq-100 จาก Wikipedia และตัวเลขจาก Yahoo Finance (ใช้เวลารัน 10–25 นาที)
 เขียนทับ `data.json` แล้ว commit กลับเข้า repo หน้า `index.html` อ่าน `data.json` ตอนเปิด
 
 ## ติดตั้ง (ทำครั้งเดียว ประมาณ 10 นาที)
