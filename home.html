@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>หมู่บ้านหุ้น · Stock Village</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui,sans-serif;color:#1d2230;background:#9fd8ff}
+#scene{position:fixed;inset:0}
+#scene svg{width:100%;height:100%;display:block}
+#world{position:fixed;inset:0;overflow:hidden}
+.hud{position:fixed;top:12px;left:12px;right:12px;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
+.hud>*{pointer-events:auto}
+.glass{background:rgba(255,255,255,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:16px;box-shadow:0 6px 24px rgba(20,30,60,.18)}
+.title{padding:9px 14px}
+.title h1{margin:0;font-size:18px}.title small{display:block;font-size:11px;color:#5b6477}
+.maps{display:flex;gap:6px;padding:6px}
+.maps button{border:0;font:inherit;font-size:13px;font-weight:700;padding:8px 14px;border-radius:11px;cursor:pointer;background:transparent;color:#1d2230}
+.maps button[aria-pressed="true"]{background:#1d2230;color:#fff}
+.links{display:flex;gap:6px}
+.links a{font-size:12px;font-weight:700;text-decoration:none;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.85);color:#0b6e6e;box-shadow:0 4px 14px rgba(20,30,60,.15)}
+.walker{position:absolute;left:0;top:0;will-change:transform;cursor:pointer;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent}
+.walker .body{width:96px;height:96px;transition:transform .2s}
+.walker.moving .body{animation:step .38s ease-in-out infinite}
+@keyframes step{0%,100%{transform:translateY(0) rotate(var(--lean,0deg))}50%{transform:translateY(-6px) rotate(var(--lean,0deg))}}
+.walker:hover .body{transform:scale(1.08)}
+.walker .ch{width:100%;height:100%}
+.tag{margin-top:-6px;font-size:11px;font-weight:800;background:rgba(255,255,255,.92);padding:1px 7px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.15);white-space:nowrap;display:flex;gap:4px;align-items:center}
+.tag i{font-style:normal;color:#fff;border-radius:5px;padding:0 5px;font-size:10px}
+.bubble{position:absolute;bottom:100%;left:50%;transform:translate(-50%,-4px) scale(0);transform-origin:50% 100%;background:#fff;border-radius:12px;padding:5px 10px;font-size:12px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .25s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
+.bubble::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#fff}
+.bubble.on{transform:translate(-50%,-4px) scale(1)}
+.zz{position:absolute;top:-4px;right:6px;font-size:16px;animation:zz 2s ease-in-out infinite;display:none}
+.walker.sleep .zz{display:block}.walker.sleep .body{filter:saturate(.8) brightness(.92)}
+@keyframes zz{0%{opacity:0;transform:translate(0,6px)}50%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+.empty{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;max-width:380px;width:calc(100% - 32px);padding:20px;text-align:center}
+.empty h2{margin:0 0 6px;font-size:18px}.empty p{font-size:13px;color:#5b6477;margin:0 0 12px;line-height:1.6}
+.btn{border:0;font:inherit;font-size:13px;font-weight:700;padding:10px 14px;border-radius:12px;cursor:pointer;background:#1d2230;color:#fff;text-decoration:none;display:inline-block}
+.btn.alt{background:#eef1f7;color:#1d2230}
+.foot{position:fixed;left:12px;bottom:12px;z-index:50;font-size:11px;color:#1d2230;padding:6px 10px}
+/* popup */
+.modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(10,15,30,.5);padding:16px}
+.modal.on{display:flex}
+.pop{width:min(360px,100%);padding:16px;max-height:92vh;overflow:auto}
+.pop .por{height:170px;display:flex;justify-content:center;border-radius:14px;background:radial-gradient(circle at 50% 60%,#fff8,#fff0 70%)}
+.pop .por .ch{width:170px;height:170px}
+.pop .nm{display:flex;justify-content:space-between;align-items:baseline}
+.pop .nm b{font-size:24px}.pop .co{font-size:12px;color:#5b6477;margin-bottom:8px}
+.st{display:grid;grid-template-columns:22px 104px 1fr 28px;gap:6px;align-items:center;font-size:13px;margin:6px 0}
+.st .bar{height:9px;border-radius:5px;background:#e4e8f0;overflow:hidden}.st .bar i{display:block;height:100%}
+.st .v{text-align:right;font-variant-numeric:tabular-nums}
+.tb{font-weight:800;color:#fff;padding:2px 9px;border-radius:7px}
+.tSP{background:linear-gradient(135deg,#f5c542,#e08a00)}.tS{background:#8e44ad}.tA{background:#2f7de1}.tB{background:#1aa39a}.tC{background:#8a8f98}.tNA{background:#b8bdc7}
+.up{color:#1a7f4b;font-weight:700}.dn{color:#b3372f;font-weight:700}
+.acts{display:flex;gap:6px;margin-top:12px}.acts>*{flex:1;text-align:center}
+.ch .bob{animation:bob 2.6s ease-in-out infinite;transform-origin:60px 100px}
+@keyframes bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-4px) scale(1.02,.98)}}
+.ch .spk,.spk{animation:twinkle 1.6s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.2}50%{opacity:1}}
+.ch .blink{animation:blink 4.5s infinite;transform-origin:center 66px}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.flt{animation:flt 9s ease-in-out infinite}
+@keyframes flt{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
+.drift{animation:drift 60s linear infinite}
+@keyframes drift{from{transform:translateX(-200px)}to{transform:translateX(1800px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:600px){.walker .body{width:72px;height:72px}.title small{display:none}}
+</style>
+</head>
+<body>
+<div id="scene" aria-hidden="true"></div>
+<div id="world"></div>
+<div class="hud">
+  <div class="glass title"><h1 id="mtitle">🏡 บ้านของฉัน</h1><small id="msub"></small></div>
+  <div class="glass maps" role="toolbar" aria-label="เลือกแมพ">
+    <button type="button" data-m="home" aria-pressed="true">🏡 บ้านของฉัน</button>
+    <button type="button" data-m="hall" aria-pressed="false">👑 หอเกียรติยศ</button>
+  </div>
+  <div class="links"><a href="cards.html">🎴 โหมดการ์ด</a><a href="./">📊 ตาราง</a></div>
+</div>
+<div class="glass foot" id="foot"></div>
+<div id="emptyBox"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="ข้อมูลหุ้น"></div>
+
+<script src="power.js"></script>
+<script src="chars.js"></script>
+<script>
+(async function(){
+const J = await (await fetch('data.json',{cache:'no-store'})).json();
+const DATA = J.stocks.filter(d=>d.px!=null);
+const P = computePower(DATA);
+const $ = s=>document.querySelector(s);
+const getW=()=>{ try{ return new Set(JSON.parse(localStorage.getItem('wl')||'[]')); }catch(e){ return new Set(); } };
+const setW=w=>{ try{ localStorage.setItem('wl',JSON.stringify([...w])); }catch(e){} };
+const hr = new Date().getHours(), qn=new URLSearchParams(location.search).get('t'), NIGHT = qn==='night' ? true : qn==='day' ? false : (hr<6||hr>=19);
+const TCLS = t=>t==='S+'?'SP':t==='—'?'NA':t;
+const n0 = v=>v==null?'—':Math.round(v);
+
+/* ---------- scenes ---------- */
+function homeScene(){
+  const r=rng('home'+(NIGHT?'n':'d')), W=1600, rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+  const sky = NIGHT ? ['#0f1a3d','#3b3f7a'] : ['#8fd3ff','#e6f6ff'];
+  let s='<defs><linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sky[0]+'"/><stop offset="1" stop-color="'+sky[1]+'"/></linearGradient></defs><rect width="1600" height="900" fill="url(#hs)"/>';
+  if(NIGHT) s+=rep(70,()=>'<circle cx="'+(r()*W)+'" cy="'+(r()*330)+'" r="'+(r()*1.8+.4)+'" fill="#fff" opacity="'+(.3+r()*.7).toFixed(2)+'"/>')+'<circle cx="1320" cy="110" r="46" fill="#fff6c4"/><circle cx="1340" cy="98" r="40" fill="'+sky[0]+'"/>';
+  else s+='<circle cx="1330" cy="120" r="60" fill="#ffe066"/>'+rep(5,i=>'<g class="drift" style="animation-delay:-'+(i*12)+'s;animation-duration:'+(55+i*9)+'s"><g transform="translate(0,'+(50+i*45)+')" fill="#fff" opacity=".9"><ellipse rx="60" ry="22"/><ellipse cx="34" cy="-12" rx="38" ry="26"/><ellipse cx="-34" cy="-5" rx="30" ry="18"/></g></g>');
+  s+='<path d="M0 420 Q250 330 520 400 T1050 380 T1600 400 V900 H0Z" fill="'+(NIGHT?'#2d5a4a':'#9be3a8')+'"/>';
+  // house
+  const win = NIGHT?'#ffd86b':'#bfe6ff';
+  s+='<g transform="translate(140,170)"><rect x="40" y="150" width="300" height="220" rx="8" fill="'+(NIGHT?'#c9a98a':'#ffe2c4')+'"/><path d="M10 160 L190 30 L370 160Z" fill="'+(NIGHT?'#8f3b3b':'#e2553f')+'"/><rect x="270" y="50" width="34" height="70" fill="#8f3b3b"/>'
+    +'<rect x="160" y="250" width="64" height="120" rx="32" fill="#8a5a3c"/><circle cx="210" cy="312" r="5" fill="#ffd86b"/>'
+    +'<rect x="70" y="200" width="60" height="56" rx="8" fill="'+win+'" stroke="#fff" stroke-width="6"/><rect x="254" y="200" width="60" height="56" rx="8" fill="'+win+'" stroke="#fff" stroke-width="6"/>'
+    +'<circle cx="190" cy="110" r="22" fill="'+win+'" stroke="#fff" stroke-width="5"/>'
+    +'<g opacity=".7" fill="#fff">'+rep(3,i=>'<circle class="flt" style="animation-delay:-'+i*2+'s" cx="'+(290+i*10)+'" cy="'+(30-i*28)+'" r="'+(10+i*5)+'"/>')+'</g>'
+    +'<text x="190" y="400" text-anchor="middle" font-size="22" font-weight="800" fill="#8a5a3c">MY HOME</text></g>';
+  // fence
+  s+='<g fill="'+(NIGHT?'#cfc3b0':'#fff')+'">'+rep(38,i=>'<path d="M'+(560+i*28)+' 470 v-50 l10 -12 l10 12 v50Z"/>')+'<rect x="560" y="432" width="1064" height="8"/><rect x="560" y="455" width="1064" height="8"/></g>';
+  s+='<path d="M0 470 H1600 V900 H0Z" fill="'+(NIGHT?'#3f7a5c':'#7cd389')+'"/>';
+  // path
+  s+='<path d="M300 540 Q520 640 760 700 T1300 900 H1000 Q760 760 520 680 T250 560Z" fill="'+(NIGHT?'#a68b6a':'#f1d9a8')+'" opacity=".9"/>';
+  // pond
+  s+='<ellipse cx="1300" cy="600" rx="190" ry="60" fill="'+(NIGHT?'#2a4f7a':'#6ec6f0')+'"/><ellipse cx="1260" cy="590" rx="60" ry="10" fill="#fff" opacity=".35"/>';
+  // trees & flowers
+  s+=rep(4,i=>{const x=[60,1500,620,980][i],y=[520,520,470,470][i],k=[1.2,1.1,.8,.8][i];return '<g transform="translate('+x+','+y+') scale('+k+')"><rect x="-10" y="0" width="20" height="70" fill="#8a5a3c"/><circle cy="-20" r="60" fill="'+(NIGHT?'#2f6b4a':'#4fb96b')+'"/><circle cx="-30" cy="0" r="40" fill="'+(NIGHT?'#2a6044':'#45a95f')+'"/><circle cx="32" cy="-4" r="38" fill="'+(NIGHT?'#2a6044':'#45a95f')+'"/></g>';});
+  s+=rep(60,()=>{const x=r()*W,y=500+r()*390,c=['#ff8fbd','#ffd36b','#fff','#c9b6ff'][Math.floor(r()*4)];return '<g transform="translate('+x+','+y+')"><circle r="4" fill="'+c+'"/><circle r="1.6" fill="#ffb020"/></g>';});
+  if(NIGHT) s+=rep(18,()=>'<circle class="flt" style="animation-delay:-'+(r()*9).toFixed(1)+'s" cx="'+(r()*W)+'" cy="'+(480+r()*380)+'" r="2.5" fill="#fff59b"/>');
+  return '<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>';
+}
+function hallScene(){
+  const r=rng('hall'), W=1600, rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+  const sky = NIGHT ? ['#1a0f3d','#5a2a7a'] : ['#7b5cff','#ffb3d9'];
+  let s='<defs><linearGradient id="ks" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sky[0]+'"/><stop offset="1" stop-color="'+sky[1]+'"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#e08a00"/></linearGradient></defs><rect width="1600" height="900" fill="url(#ks)"/>';
+  s+=rep(14,i=>{const x=r()*W,y=40+r()*260,c=['#ffd23f','#ff6fd8','#7af0ff','#9dff8a'][i%4];return '<g class="spk" style="animation-delay:'+(r()*2).toFixed(1)+'s" transform="translate('+x+','+y+')">'+rep(8,j=>'<rect x="-1.5" y="-'+(18+r()*10)+'" width="3" height="10" fill="'+c+'" transform="rotate('+(j*45)+')"/>')+'</g>';});
+  // castle
+  s+='<g transform="translate(800,120)"><rect x="-260" y="140" width="520" height="300" fill="#efe3ff"/>'
+    +[-300,-140,100,260].map(x=>'<rect x="'+x+'" y="60" width="40" height="380" fill="#e2cfff"/><path d="M'+(x-10)+' 64 L'+(x+20)+' 0 L'+(x+50)+' 64Z" fill="#b483d9"/><path d="M'+(x+20)+' 0 v-34 l26 10 l-26 10" fill="#ffd23f"/>').join('')
+    +'<rect x="-70" y="10" width="140" height="430" fill="#f5ecff"/><path d="M-84 14 L0 -80 L84 14Z" fill="#8e44ad"/><circle cy="80" r="34" fill="url(#gold)"/><text y="92" text-anchor="middle" font-size="34">👑</text>'
+    +'<rect x="-50" y="300" width="100" height="140" rx="50" fill="#6c2c91"/>'+rep(6,i=>'<rect x="'+(-230+i*84)+'" y="180" width="26" height="40" rx="13" fill="'+(NIGHT?'#ffd86b':'#c3a6ff')+'"/>')+'</g>';
+  s+='<path d="M0 560 H1600 V900 H0Z" fill="'+(NIGHT?'#4a3a6a':'#f3e6ff')+'"/>';
+  s+=rep(20,i=>'<rect x="'+(i*80)+'" y="560" width="80" height="340" fill="'+(i%2?(NIGHT?'#54436f':'#eadcff'):(NIGHT?'#4a3a6a':'#f3e6ff'))+'"/>');
+  s+='<path d="M740 560 H860 L1060 900 H540Z" fill="#d6304f"/><path d="M752 560 H848 L1036 900 H564Z" fill="none" stroke="#ffd23f" stroke-width="4"/>';
+  s+=[180,420,1180,1420].map(x=>'<g transform="translate('+x+',560)"><rect x="-22" y="-200" width="44" height="200" fill="#fff" opacity=".9"/><rect x="-30" y="-214" width="60" height="16" fill="url(#gold)"/><rect x="-30" y="-4" width="60" height="14" fill="url(#gold)"/><path d="M-22 -190 h44 v70 l-22 -14 l-22 14Z" fill="#8e44ad"/></g>').join('');
+  s+='<path d="M0 560 H1600" stroke="url(#gold)" stroke-width="6"/>';
+  return '<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>';
+}
+
+/* ---------- walkers ---------- */
+const world=$('#world');
+let walkers=[], map='home', raf=null;
+const area=()=>{ const w=innerWidth, h=innerHeight, top=map==='home'?0.58:0.65, mob=w<600; return {x0:w*0.03, x1:w*0.97-(mob?70:90), y0:h*top, y1:h*(mob?0.9:0.92)}; };
+function lines(d){
+  const L=['PWR '+n0(d.pw)+'!','เทียร์ '+d.tier+' 😎','⚔️ ATK '+n0(d.pp.mom),'⚡ SPD '+n0(d.pp.gro),'🛡️ DEF '+n0(d.pp.qua),'💎 VAL '+n0(d.pp.val),'อันดับ #'+(d.pwRank||'—')];
+  if(d.chg!=null) L.push(d.chg>=1.5?'วันนี้ +'+d.chg.toFixed(1)+'% เย้! 🎉':d.chg<=-1.5?'วันนี้ '+d.chg.toFixed(1)+'% ฮือ 😢':'วันนี้ '+(d.chg>=0?'+':'')+d.chg.toFixed(1)+'% ชิลๆ');
+  if(d.ict&&d.ict.st===1) L.push('Setup ขาขึ้นครบ! 🟢');
+  if(d.tech&&d.tech.a200===1) L.push('ยืนเหนือ EMA200 💪');
+  return L;
+}
+function spawn(list){
+  world.innerHTML=''; walkers=[];
+  const A=area();
+  list.forEach((d,i)=>{
+    const el=document.createElement('div'); el.className='walker'; el.setAttribute('role','button'); el.tabIndex=0; el.setAttribute('aria-label',d.t+' เทียร์ '+d.tier);
+    el.innerHTML='<div class="bubble"></div><span class="zz">💤</span><div class="body">'+charSVG(d)+'</div><div class="tag">'+d.t+'<i class="t'+TCLS(d.tier)+'">'+d.tier+'</i></div>';
+    const w={d,el,x:A.x0+Math.random()*(A.x1-A.x0),y:A.y0+Math.random()*(A.y1-A.y0),tx:0,ty:0,wait:Math.random()*120,sleep:false,talk:0};
+    w.tx=w.x; w.ty=w.y;
+    if(NIGHT && Math.random()<0.35){ w.sleep=true; el.classList.add('sleep'); }
+    el.onclick=()=>openP(d); el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openP(d);} };
+    world.appendChild(el); walkers.push(w);
+  });
+}
+function say(w,text,ms){ const b=w.el.querySelector('.bubble'); b.textContent=text; b.classList.add('on'); w.talk=ms/16; }
+let tick=0;
+function loop(){
+  const A=area(), sp=1.1;
+  tick++;
+  walkers.forEach(w=>{
+    if(w.talk>0 && --w.talk<=0) w.el.querySelector('.bubble').classList.remove('on');
+    if(w.sleep){ /* stay */ }
+    else if(w.wait>0){ w.wait--; w.el.classList.remove('moving'); }
+    else {
+      const dx=w.tx-w.x, dy=w.ty-w.y, dist=Math.hypot(dx,dy);
+      if(dist<2){ w.wait=60+Math.random()*220; w.tx=A.x0+Math.random()*(A.x1-A.x0); w.ty=A.y0+Math.random()*(A.y1-A.y0); }
+      else { w.x+=dx/dist*sp; w.y+=dy/dist*sp*0.7; w.el.classList.add('moving'); w.el.style.setProperty('--lean',(dx>0?6:-6)+'deg'); }
+    }
+    w.x=Math.min(Math.max(w.x,A.x0),A.x1); w.y=Math.min(Math.max(w.y,A.y0),A.y1);
+    const k=0.72+0.45*(w.y-A.y0)/Math.max(1,A.y1-A.y0);
+    w.el.style.transform='translate('+w.x+'px,'+(w.y-96*k)+'px) scale('+k.toFixed(3)+')';
+    w.el.style.zIndex=Math.round(w.y);
+  });
+  // chatter
+  if(tick%150===0 && walkers.length){
+    const w=walkers[Math.floor(Math.random()*walkers.length)];
+    if(w.sleep) say(w,'Zzz… 💤',2500); else { const L=lines(w.d); say(w,L[Math.floor(Math.random()*L.length)],3200); }
+  }
+  // greetings when close
+  if(tick%40===0) greet: for(let i=0;i<walkers.length;i++) for(let j=i+1;j<walkers.length;j++){
+    const a=walkers[i], b=walkers[j]; if(a.sleep||b.sleep||a.talk>0||b.talk>0) continue;
+    if(Math.hypot(a.x-b.x,a.y-b.y)<70 && Math.random()<0.1){ say(a,'หวัดดี '+b.d.t+' 👋',2000); a.wait=Math.max(a.wait,90); b.wait=Math.max(b.wait,90); break greet; }
+  }
+  raf=requestAnimationFrame(loop);
+}
+
+/* ---------- maps ---------- */
+function show(m){
+  map=m; document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  $('#emptyBox').innerHTML='';
+  let list;
+  if(m==='home'){
+    const W=getW(); list=DATA.filter(d=>W.has(d.t)).sort((a,b)=>(b.pw||0)-(a.pw||0)).slice(0,innerWidth<600?15:40);
+    $('#scene').innerHTML=homeScene();
+    $('#mtitle').textContent='🏡 บ้านของฉัน'; $('#msub').textContent='ผู้อยู่อาศัย = หุ้นที่คุณกด ⭐ ('+list.length+' ตัว)'+(NIGHT?' · กลางคืนแล้ว บางตัวหลับ 💤':'');
+    if(!list.length) $('#emptyBox').innerHTML='<div class="glass empty"><h2>บ้านยังว่างอยู่ 🏚️</h2><p>กด ⭐ ที่หุ้นในหน้าตาราง หรือกด "รับเข้าบ้าน" ในโหมดการ์ด แล้วตัวละครจะย้ายมาอยู่ที่นี่</p><button class="btn" id="adopt">รับ 5 ตัวท็อปเข้าบ้านเลย</button> <a class="btn alt" href="cards.html">ไปเลือกในโหมดการ์ด</a></div>';
+    const ad=$('#adopt'); if(ad) ad.onclick=()=>{ const W2=getW(); DATA.filter(d=>d.pw!=null).sort((a,b)=>b.pw-a.pw).slice(0,5).forEach(d=>W2.add(d.t)); setW(W2); show('home'); };
+  } else {
+    list=DATA.filter(d=>d.tier==='S+').sort((a,b)=>b.pw-a.pw).slice(0,innerWidth<600?12:30);
+    $('#scene').innerHTML=hallScene();
+    $('#mtitle').textContent='👑 หอเกียรติยศ'; $('#msub').textContent='ตัวท็อปเทียร์ S+ ของวันนี้ ('+list.length+' ตัว) · เปลี่ยนตามข้อมูลทุกวัน';
+  }
+  $('#foot').textContent='แตะตัวละครเพื่อดูค่าพลัง · ข้อมูลอัปเดต '+new Date(J.updated_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'});
+  spawn(list);
+  try{ history.replaceState(null,'','#'+m); }catch(e){}
+}
+document.querySelectorAll('.maps button').forEach(b=>b.onclick=()=>show(b.dataset.m));
+
+/* ---------- popup ---------- */
+const STATS=[['mom','⚔️','ATK โมเมนตัม','#ff6b6b'],['gro','⚡','SPD การเติบโต','#ffb020'],['qua','🛡️','DEF คุณภาพ','#5fa2f5'],['val','💎','VAL ความคุ้มค่า','#1aa39a']];
+function openP(d){
+  const th=TH[d.sec]||TH.all, inHome=getW().has(d.t);
+  $('#modal').innerHTML='<div class="glass pop"><div style="display:flex;justify-content:space-between;font-size:12px;color:#5b6477"><span>'+(d.pwRank?'อันดับ #'+d.pwRank+' จาก '+P.PWN:'')+'</span><span class="tb t'+TCLS(d.tier)+'">'+d.tier+'</span></div>'
+   +'<div class="por">'+charSVG(d)+'</div><div class="nm"><b>'+d.t+'</b><b style="font-size:16px">PWR '+n0(d.pw)+'</b></div><div class="co">'+d.n+' · '+th.e+' '+d.sec+'</div>'
+   +STATS.map(([k,e,lab,c])=>{const v=d.pp[k];return '<div class="st"><span>'+e+'</span><span>'+lab+'</span><span class="bar"><i style="width:'+(v==null?0:v)+'%;background:'+c+'"></i></span><span class="v">'+n0(v)+'</span></div>';}).join('')
+   +'<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:15px"><span>$'+d.px.toFixed(2)+'</span>'+(d.chg==null?'':'<span class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'▲ +':'▼ ')+d.chg.toFixed(2)+'%</span>')+'</div>'
+   +'<div class="acts"><a class="btn" href="./#'+encodeURIComponent(d.t)+'">📈 ดูกราฟ</a><button class="btn alt" id="pf">'+(inHome?'🏚️ ย้ายออกจากบ้าน':'🏡 รับเข้าบ้าน')+'</button><button class="btn alt" id="px">ปิด</button></div></div>';
+  $('#modal').classList.add('on'); $('#px').focus();
+  $('#px').onclick=closeP;
+  $('#pf').onclick=()=>{ const W=getW(); W.has(d.t)?W.delete(d.t):W.add(d.t); setW(W); closeP(); if(map==='home') show('home'); };
+}
+function closeP(){ $('#modal').classList.remove('on'); }
+$('#modal').onclick=e=>{ if(e.target.id==='modal') closeP(); };
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeP(); });
+
+show(location.hash==='#hall'?'hall':'home');
+loop();
+})();
+</script>
+</body>
+</html>
