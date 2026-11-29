@@ -136,6 +136,16 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
 #chartlegend{font-size:12px;color:var(--muted);min-height:18px;margin-top:6px}
 #chartmsg{font-size:12px;color:var(--muted)}
 .ickbox{margin-bottom:10px}.ck{font-size:12px;margin:2px 0 2px 4px}.ck.ok{color:var(--good)}.ck.no{color:var(--muted)}
+.tier{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:22px;padding:0 6px;border-radius:6px;font-weight:800;font-size:12px;color:#fff;letter-spacing:.3px}
+.tier.big{min-width:64px;height:56px;font-size:28px;border-radius:12px}
+.tier.tsp{background:linear-gradient(135deg,#f5c542,#e08a00);box-shadow:0 0 0 1px #e08a0055,0 2px 8px #f5c54266}
+.tier.tS{background:#8e44ad}.tier.tA{background:#2f7de1}.tier.tB{background:#1aa39a}.tier.tC{background:#8a8f98}
+.tier.tna{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.pwn{margin-left:6px;font-size:12px;color:var(--muted)}
+.pwbox{display:flex;gap:14px;align-items:center;margin-bottom:10px}.pwbox .big2{font-size:26px;font-weight:700}
+.pbar{display:grid;grid-template-columns:78px 1fr 34px;gap:8px;align-items:center;font-size:12px;margin:5px 0}
+.pbar .tr{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.pbar .fl{height:100%;border-radius:4px}
+.tierlegend{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:11px;color:var(--muted);margin-top:6px}
 </style>
 </head>
 <body>
@@ -154,11 +164,12 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
       </span>
     </div>
     <div class="fbody" style="display:flex;flex-direction:column;gap:14px">
+      <div class="fgroup"><h3>Power Tier</h3><div class="chips" id="fTier"></div><div class="tierlegend">S+ ท็อป 5% · S ท็อป 15% · A ท็อป 35% · B กลาง · C ล่าง</div></div>
       <div class="fgroup"><h3>กลุ่มอุตสาหกรรม</h3><div class="chips" id="fSec"></div></div>
       <div class="fgroup"><h3>ธีมการลงทุน</h3><div class="chips" id="fTh"></div></div>
       <div class="fgroup"><h3>สไตล์หุ้น</h3><div class="chips" id="fSty"></div></div>
       <div class="fgroup"><h3>ขนาดบริษัท</h3><div class="chips" id="fSize"></div></div>
-      <div class="fgroup"><h3>ICT / SMC (กราฟรายวัน)</h3><div class="chips" id="fIct"></div><p class="help" style="margin:6px 0 0">เลือกหลายข้อ = ต้องผ่านทุกข้อ · เหตุการณ์ "เพิ่งเกิด" = ภายใน 20 วันล่าสุด · เป็นเงื่อนไขโครงสร้างราคา ไม่ใช่สัญญาณซื้อขาย</p></div>
+      <div class="fgroup"><h3>ICT / SMC / เทคนิค (กราฟรายวัน)</h3><div class="chips" id="fIct"></div><p class="help" style="margin:6px 0 0">เลือกหลายข้อ = ต้องผ่านทุกข้อ · เหตุการณ์ "เพิ่งเกิด" = ภายใน 20 วันล่าสุด · เป็นเงื่อนไขโครงสร้างราคา ไม่ใช่สัญญาณซื้อขาย</p></div>
       <div class="fgroup"><h3>ตัวเลข</h3>
         <div class="nums">
           <label>โตรายได้ ≥ (%)<input id="minG" type="number" step="1" inputmode="decimal"></label>
@@ -236,13 +247,41 @@ const scores = DATA.map(d=>d.score).filter(x=>x!=null).sort((a,b)=>a-b);
 const q33 = scores[Math.floor(scores.length/3)], q66 = scores[Math.floor(scores.length*2/3)];
 const scoreClass = s => s==null ? 'na' : s<=q33 ? 'cheap' : s<=q66 ? 'mid' : 'rich';
 const scoreLabel = s => s==null ? 'ใช้ไม่ได้' : s<=q33 ? 'ถูก' : s<=q66 ? 'กลาง' : 'แพง';
+/* ---- power score ---- */
+const ranker=(f,inv)=>{ const a=DATA.map(f).filter(x=>x!=null&&isFinite(x)).sort((x,y)=>x-y), n=a.length;
+  const lb=v=>{let lo=0,hi=n;while(lo<hi){const m=(lo+hi)>>1; if(a[m]<v) lo=m+1; else hi=m;} return lo;}, ub=v=>{let lo=0,hi=n;while(lo<hi){const m=(lo+hi)>>1; if(a[m]<=v) lo=m+1; else hi=m;} return lo;};
+  return d=>{ const v=f(d); if(v==null||!isFinite(v)||n<2) return null; const p=((lb(v)+ub(v)-1)/2)/(n-1)*100; return inv?100-p:p; }; };
+const T_ = d=>d.tech||{};
+const rScore=ranker(d=>d.score,true), rFpe=ranker(d=>d.fpe>0?d.fpe:null,true), rG=ranker(d=>d.g), rGM=ranker(d=>d.gm), rFM=ranker(d=>d.fm),
+      rR3=ranker(d=>T_(d).r3m), rR1=ranker(d=>T_(d).r1m);
+const avgN=a=>{ const b=a.filter(x=>x!=null); return b.length?b.reduce((x,y)=>x+y,0)/b.length:null; };
+const PILLARS=[['val','มูลค่า',30,'ถูกเมื่อเทียบการเติบโต (คะแนนสูตรของคุณ ถ้าใช้ไม่ได้ใช้ Forward P/E)'],['gro','การเติบโต',25,'อัตราโตรายได้'],['qua','คุณภาพ',25,'Gross margin และ FCF margin'],['mom','โมเมนตัม',20,'ผลตอบแทน 1 และ 3 เดือน + ราคาเหนือ EMA200 + EMA50 เหนือ EMA200']];
+DATA.forEach(d=>{
+  const t=T_(d);
+  const val = d.score!=null ? rScore(d) : (d.evgp!=null&&d.denom!=null&&d.denom<=0) ? 0 : rFpe(d);
+  const trend = t.a200==null ? null : ((t.a200||0)+(t.gx==null?t.a50||0:t.gx))/2*100;
+  const r3=rR3(d), r1=rR1(d);
+  const mom = r3==null&&trend==null ? null : (r3!=null?0.5*r3:0)+(r1!=null?0.2*r1:0)+(trend!=null?0.3*trend:0) / 1;
+  const momW = (r3!=null?0.5:0)+(r1!=null?0.2:0)+(trend!=null?0.3:0);
+  d.pp={val, gro:rG(d), qua:avgN([rGM(d),rFM(d)]), mom: momW? mom/momW : null};
+  let sw=0, sv=0, k=0; PILLARS.forEach(([id,,w])=>{ const v=d.pp[id]; if(v!=null){ sw+=w; sv+=v*w; k++; } });
+  d.pw = k>=3 ? Math.round(sv/sw) : null;
+});
+{ const rP=ranker(d=>d.pw), arr=DATA.filter(d=>d.pw!=null);
+  arr.sort((a,b)=>b.pw-a.pw).forEach((d,i)=>{ d.pwRank=i+1; const top=(i+1)/arr.length;
+    d.tier = top<=0.05?'S+':top<=0.15?'S':top<=0.35?'A':top<=0.65?'B':'C'; });
+  DATA.forEach(d=>{ if(d.pw==null) d.tier='—'; });
+  window.__PWN=arr.length; }
+const TIERS=['S+','S','A','B','C','—'];
+const TIER_HELP={'S+':'ท็อป 5%','S':'ท็อป 5–15%','A':'ท็อป 15–35%','B':'กลาง 35–65%','C':'ล่าง 35%','—':'ข้อมูลไม่พอ'};
+const tierBadge=(d,big)=>'<span class="tier t'+(d.tier==='S+'?'sp':d.tier==='—'?'na':d.tier)+(big?' big':'')+'" title="'+TIER_HELP[d.tier]+'">'+d.tier+'</span>'+(d.pw!=null?'<span class="pwn num">'+d.pw+'</span>':'');
 const SIZES = ['ยักษ์ใหญ่ (≥$1T)','ใหญ่ ($300B–1T)','กลาง ($100–300B)','เล็ก (<$100B)','ไม่ทราบขนาด'];
 const STYLES = ['โตเร็ว','คุณภาพสูง','ปันผล','ราคาถูก','หลักทั่วไป'];
 const STYLE_HELP = {'โตเร็ว':'รายได้โต ≥20%','คุณภาพสูง':'Gross margin ≥50% และ FCF margin ≥20%','ปันผล':'ปันผล ≥2.5%','ราคาถูก':'Forward P/E <15','หลักทั่วไป':'ไม่เข้าเงื่อนไขอื่น'};
 
 /* ---- state ---- */
-const blank = () => ({q:'',sec:new Set(),th:new Set(),sty:new Set(),size:new Set(),minG:null,minGM:null,minFM:null,minDiv:null,maxPE:null,maxFPE:null,maxPEG:null,maxScore:null,onlyW:false,ict:new Set()});
-let S = blank(), sort = {k:'mc',dir:-1}, grp = 'none', preset = null;
+const blank = () => ({q:'',sec:new Set(),th:new Set(),sty:new Set(),size:new Set(),minG:null,minGM:null,minFM:null,minDiv:null,maxPE:null,maxFPE:null,maxPEG:null,maxScore:null,onlyW:false,ict:new Set(),tier:new Set()});
+let S = blank(), sort = {k:'pw',dir:-1}, grp = 'none', preset = null;
 let W = new Set();
 try { W = new Set(JSON.parse(localStorage.getItem('wl')||'[]')); } catch(e){}
 const saveW = () => { try { localStorage.setItem('wl', JSON.stringify([...W])); } catch(e){} };
@@ -262,6 +301,9 @@ const ICTF = {
  prem:['Premium',d=>I(d)&&I(d).dr===-1&&I(d).pd>=50,'ช่วง swing ขาลง ราคาอยู่เหนือ 50%'],
  ote:['อยู่ใน OTE',d=>I(d)&&I(d).ote===1,'ราคาอยู่โซน Fibo 62–79%'],
  fvg:['ในโซน FVG',d=>I(d)&&I(d).fvg!==0,'ราคาทับ FVG ที่ยังไม่ถูกปิด'],
+ poc:['ใกล้ POC ±3%',d=>d.tech&&d.tech.dpoc!=null&&Math.abs(d.tech.dpoc)<=3,'ราคาอยู่ใกล้ระดับที่มีวอลุ่มสะสมมากสุด'],
+ a200:['เหนือ EMA200',d=>d.tech&&d.tech.a200===1,'ราคาปิดเหนือเส้น EMA200'],
+ gx:['EMA50 > EMA200',d=>d.tech&&d.tech.gx===1,'Golden cross: เส้นกลางอยู่เหนือเส้นยาว'],
  ob:['ในโซน OB',d=>I(d)&&I(d).ob!==0,'ราคาทับ Order Block ที่ยังไม่ถูกทำลาย'],
 };
 const ICT_CK = {
@@ -281,6 +323,7 @@ function passes(d){
   if (S.sty.size && !S.sty.has(d.sty)) return false;
   if (S.size.size && !S.size.has(d.size)) return false;
   for (const [id,f,mode] of NUMF){ const v=S[id]; if(v==null) continue; const x=d[f]; if(x==null||!isFinite(x)) return false; if(mode==='min'&&x<v) return false; if(mode==='max'&&x>v) return false; }
+  if (S.tier.size && !S.tier.has(d.tier)) return false;
   for (const k of S.ict){ if(!(ICTF[k][1](d))) return false; }
   if (S.onlyW && !W.has(d.t)) return false;
   return true;
@@ -288,6 +331,7 @@ function passes(d){
 
 /* ---- presets ---- */
 const PRESETS = [
+ {id:'pwtop',name:'Power S+ / S',sub:'ท็อป 15% คะแนนรวม',set:s=>{s.tier.add('S+');s.tier.add('S');}, sort:['pw',-1]},
  {id:'ictb',name:'ICT Setup ขาขึ้น',sub:'sweep → MSS → discount/OTE',set:s=>{s.ict.add('bull');}, sort:['mc',-1]},
  {id:'ictr',name:'ICT Setup ขาลง',sub:'sweep → MSS → premium/OTE',set:s=>{s.ict.add('bear');}, sort:['mc',-1]},
  {id:'cheap',name:'ถูกตามสูตรของคุณ',sub:'คะแนนอยู่ในกลุ่มถูกสุด',set:s=>{s.maxScore=Math.round(q33*10)/10;}, sort:['score',1]},
@@ -313,6 +357,9 @@ chipRow($('#fSec'),'sec',cnt(d=>d.sec));
 chipRow($('#fTh'),'th',cnt(d=>d.th));
 chipRow($('#fSty'),'sty',STYLES.map(s=>[s,DATA.filter(d=>d.sty===s).length]).filter(x=>x[1]>0));
 chipRow($('#fSize'),'size',SIZES.map(s=>[s,DATA.filter(d=>d.size===s).length]).filter(x=>x[1]>0));
+(function(){ const el=$('#fTier'); el.innerHTML='';
+  TIERS.forEach(t=>{ const n=DATA.filter(d=>d.tier===t).length; if(!n) return; const b=document.createElement('button'); b.type='button'; b.className='chip'; b.dataset.v=t; b.setAttribute('aria-pressed','false'); b.title=TIER_HELP[t];
+    b.innerHTML=tierBadge({tier:t,pw:null})+'<span class="c">'+n+'</span>'; b.onclick=()=>{ S.tier.has(t)?S.tier.delete(t):S.tier.add(t); preset=null; render(); }; el.appendChild(b); }); })();
 (function(){ const el=$('#fIct'); el.innerHTML='';
   Object.keys(ICTF).forEach(k=>{ const b=document.createElement('button'); b.type='button'; b.className='chip'; b.setAttribute('aria-pressed','false'); b.dataset.v=k; b.title=ICTF[k][2];
     b.innerHTML=ICTF[k][0]+'<span class="c">'+DATA.filter(ICTF[k][1]).length+'</span>';
@@ -335,6 +382,7 @@ PRESETS.forEach(p=>{ const b=document.createElement('button'); b.type='button'; 
 /* ---- table ---- */
 const COLS = [
  {k:'t',h:'หุ้น',cls:'l',val:d=>d.t},
+ {k:'pw',h:'Power',cls:'l',val:d=>d.pw},
  {k:'sec',h:'กลุ่ม',cls:'l',val:d=>d.sec},
  {k:'px',h:'ราคา',val:d=>d.px},
  {k:'mc',h:'มูลค่าตลาด',val:d=>d.mc},
@@ -355,6 +403,7 @@ function rowHTML(d){
   const gcls = d.g==null?'':d.g>=0?'pos':'neg', fcls = d.fm==null?'':d.fm>=0?'':'neg';
   return '<tr class="row" tabindex="0" data-t="'+d.t+'">'
    +'<td class="l tk">'+star+d.t+'<small>'+d.n+(d.fl.length?' ⚠':'')+'</small></td>'
+   +'<td class="l" style="white-space:nowrap">'+tierBadge(d)+'</td>'
    +'<td class="l">'+d.sec+'</td>'
    +'<td class="num">'+price(d.px)+'</td>'
    +'<td class="num">'+money(d.mc)+'</td>'
@@ -377,6 +426,7 @@ function groupsOf(list){
   return arr;
 }
 function render(){
+  document.querySelectorAll('#fTier .chip').forEach(c=>c.setAttribute('aria-pressed',S.tier.has(c.dataset.v)));
   document.querySelectorAll('#fIct .chip').forEach(c=>c.setAttribute('aria-pressed',S.ict.has(c.dataset.v)));
   // chips + inputs
   [['#fSec','sec'],['#fTh','th'],['#fSty','sty'],['#fSize','size']].forEach(([sel,k])=>document.querySelectorAll(sel+' .chip').forEach(c=>c.setAttribute('aria-pressed',S[k].has(c.dataset.v))));
@@ -431,7 +481,12 @@ function openD(t){
    '<div class="dh"><div><h2>'+d.t+' <button class="star" type="button" data-star="'+d.t+'" aria-pressed="'+W.has(d.t)+'" aria-label="ติดดาว '+d.t+'">'+(W.has(d.t)?'★':'☆')+'</button></h2><div class="sub">'+d.n+' · '+d.sec+'</div></div>'
    +'<div><div class="px num">'+price(d.px)+'</div>'+(d.chg!=null?'<div class="num '+(d.chg>=0?'pos':'neg')+'" style="text-align:right;font-size:13px">'+(d.chg>=0?'▲ +':'▼ ')+fmt(d.chg,2,'%')+' วันล่าสุด</div>':'')+'<div style="text-align:right"><button class="close" type="button" id="xd">ปิด</button></div></div></div>'
    +'<div class="sec"><span class="tag" title="'+(STYLE_HELP[d.sty]||'')+'">สไตล์: '+d.sty+'</span><span class="tag">'+d.size+'</span>'+d.th.map(x=>'<span class="tag">'+x+'</span>').join('')+'</div>'
-   +'<div class="sec"><h3>กราฟราคา (รายวัน)</h3><div class="chartctl" id="chartctl"></div><div id="chartc"></div><div id="chartlegend"></div><div id="chartfib" style="font-size:12px;margin-top:4px"></div><div id="chartmsg">กำลังโหลดกราฟ…</div></div>'
+   +(()=>{ const col={val:'#2f7de1',gro:'#1aa39a',qua:'#8e44ad',mom:'#e08a00'};
+       return '<div class="sec"><h3>Power Score</h3><div class="pwbox">'+tierBadge(d,true).replace(/<span class="pwn.*$/,'')
+       +'<div><div class="big2 num">'+(d.pw==null?'—':d.pw+' <small style="font-size:13px;color:var(--muted)">/ 100</small>')+'</div><div class="help" style="margin:0">'+(d.pwRank?'อันดับ '+d.pwRank+' จาก '+window.__PWN+' · '+TIER_HELP[d.tier]:'ข้อมูลไม่พอคำนวณ')+'</div></div></div>'
+       +PILLARS.map(([id,name,w,help])=>{ const v=d.pp[id]; return '<div class="pbar" title="'+help+'"><span>'+name+' <small style="color:var(--muted)">'+w+'%</small></span><div class="tr"><div class="fl" style="width:'+(v==null?0:v)+'%;background:'+col[id]+'"></div></div><span class="num" style="text-align:right">'+(v==null?'—':Math.round(v))+'</span></div>'; }).join('')
+       +'<p class="help">แต่ละด้านคือคะแนนเทียบกับหุ้นทั้งหมด (0 = แย่สุด, 100 = ดีสุด) แล้วถ่วงน้ำหนักรวมกัน · เอาเมาส์ชี้ที่แถบเพื่อดูว่าวัดจากอะไร</p></div>'; })()
+   +'<div class="sec"><h3>กราฟราคา (รายวัน)</h3><div class="chartctl" id="chartctl"></div><div id="chartc"></div><div id="chartlegend"></div><div id="chartfib" style="font-size:12px;margin-top:4px"></div><div id="chartpoc" style="font-size:12px;margin-top:2px"></div><div id="chartmsg">กำลังโหลดกราฟ…</div></div>'
    +ictBox(d)
    +'<div class="sec"><h3>คะแนนตามสูตร (ต่ำ = ถูกเมื่อเทียบกับการเติบโต)</h3>'+scoreBox+'</div>'
    +'<div class="sec"><h3>มูลค่า</h3><div class="grid2">'
@@ -563,13 +618,25 @@ function smcCompute(H,L){
   }
   return out;
 }
-let smcPrefs={fvg:true,str:false,ob:false,fib:true};
+function volProfile(h,l,v,bins,va){ bins=bins||50; va=va||0.7;
+  let lo=Math.min(...l), hi=Math.max(...h); if(!(hi>lo)) return null; const st=(hi-lo)/bins, vol=new Array(bins).fill(0);
+  for(let i=0;i<h.length;i++){ const H=h[i],L=l[i],V=v[i]; if(!V) continue;
+    if(H<=L){ vol[Math.min(bins-1,Math.floor((L-lo)/st))]+=V; continue; }
+    const b0=Math.floor((L-lo)/st), b1=Math.min(bins-1,Math.floor((H-lo)/st));
+    for(let b=b0;b<=b1;b++){ const ov=Math.min(H,lo+(b+1)*st)-Math.max(L,lo+b*st); if(ov>0) vol[b]+=V*ov/(H-L); } }
+  const tot=vol.reduce((a,b)=>a+b,0); if(tot<=0) return null;
+  let p=0; for(let b=1;b<bins;b++) if(vol[b]>vol[p]) p=b;
+  let a=p,z=p,acc=vol[p];
+  while(acc<va*tot&&(a>0||z<bins-1)){ const up=z<bins-1?vol[z+1]:-1, dn=a>0?vol[a-1]:-1; if(up>=dn){z++;acc+=up;} else {a--;acc+=dn;} }
+  return {poc:lo+(p+0.5)*st, vah:lo+(z+1)*st, val:lo+a*st, lo, st, vol, a, z, p}; }
+let smcPrefs={fvg:true,str:false,ob:false,fib:true,poc:true};
 try{ const sv=JSON.parse(localStorage.getItem('smcPrefs')||'null'); if(sv) smcPrefs=Object.assign(smcPrefs,sv); }catch(e){}
 function setupSMC(H,cs,el,ctl){
   const R=smcCompute(H), n=H.d.length;
   const cv=document.createElement('canvas'); cv.style.cssText='position:absolute;left:0;top:0;pointer-events:none;z-index:5';
   el.appendChild(cv);
-  const fibEl=$('#chartfib'); let plines=[];
+  const fibEl=$('#chartfib'), pocEl=$('#chartpoc'); let plines=[], pocLines=[];
+  const VP=volProfile(H.h,H.l,H.v);
   const f2=v=>v.toFixed(2);
   function draw(){
     if(!CH) return;
@@ -579,6 +646,10 @@ function setupSMC(H,cs,el,ctl){
     const ts=CH.timeScale(), pw=ts.width(), X=i=>ts.logicalToCoordinate(i), Y=p=>cs.priceToCoordinate(p);
     const up=cssv('--good'), dn=cssv('--bad');
     g.save(); g.beginPath(); g.rect(0,0,pw,h); g.clip();
+    if(smcPrefs.poc&&VP){ const mx=Math.max(...VP.vol), W=pw*0.22;
+      VP.vol.forEach((vv,b)=>{ const y1=Y(VP.lo+(b+1)*VP.st), y2=Y(VP.lo+b*VP.st); if(y1==null||y2==null) return;
+        const inVA=b>=VP.a&&b<=VP.z; g.fillStyle=b===VP.p?'#ff7a00aa':inVA?'#2f7de155':'#8a8f9840';
+        const w=vv/mx*W; g.fillRect(pw-w,y1+0.5,w,Math.max(1,y2-y1-1)); }); }
     const box=(z,col,label)=>{
       const x1=X(z.i), y1=Y(z.top), y2=Y(z.bot); if(x1==null||y1==null||y2==null) return;
       const x0=Math.max(0,x1);
@@ -598,6 +669,15 @@ function setupSMC(H,cs,el,ctl){
     g.restore();
   }
   function out_list(a,k){ return a.filter(z=>!z.mit).slice(-k); }
+  function applyPoc(){
+    pocLines.forEach(l=>{ try{cs.removePriceLine(l);}catch(e){} }); pocLines=[];
+    if(!smcPrefs.poc||!VP){ pocEl.textContent=''; return; }
+    pocLines.push(cs.createPriceLine({price:VP.poc,color:'#ff7a00',lineWidth:2,lineStyle:0,axisLabelVisible:true,title:'POC'}));
+    pocLines.push(cs.createPriceLine({price:VP.vah,color:'#2f7de1',lineWidth:1,lineStyle:2,axisLabelVisible:false,title:'VAH'}));
+    pocLines.push(cs.createPriceLine({price:VP.val,color:'#2f7de1',lineWidth:1,lineStyle:2,axisLabelVisible:false,title:'VAL'}));
+    const last=H.c[n-1], dp=(last/VP.poc-1)*100;
+    pocEl.innerHTML='<b style="color:#ff7a00">POC $'+f2(VP.poc)+'</b> (ราคาปัจจุบัน '+(dp>=0?'+':'')+dp.toFixed(1)+'% '+(dp>=0?'เหนือ':'ใต้')+' POC) · Value Area 70% = $'+f2(VP.val)+' – $'+f2(VP.vah)+' <span style="color:var(--muted)">(ประมาณจากแท่งรายวัน '+n+' วัน)</span>';
+  }
   function applyFib(){
     plines.forEach(l=>{ try{cs.removePriceLine(l);}catch(e){} }); plines=[];
     const F=R.fib;
@@ -608,11 +688,11 @@ function setupSMC(H,cs,el,ctl){
     fibEl.innerHTML='<b>Fibo '+(F.dir==='up'?'ขาขึ้น (จุดต่ำ '+f2(F.lo)+' → จุดสูง '+f2(F.hi)+')':'ขาลง (จุดสูง '+f2(F.hi)+' → จุดต่ำ '+f2(F.lo)+')')+'</b> · จุด 61.8% = <b>$'+f2(k)+'</b> ('+((k/last-1)*100>=0?'+':'')+((k/last-1)*100).toFixed(1)+'% จากราคาปัจจุบัน)';
   }
   const sp=document.createElement('span'); sp.className='sep'; ctl.appendChild(sp);
-  [['fib','Fibo'],['fvg','FVG'],['str','BOS/CHoCH'],['ob','Order Block']].forEach(([k,l])=>{
+  [['poc','POC'],['fib','Fibo'],['fvg','FVG'],['str','BOS/CHoCH'],['ob','Order Block']].forEach(([k,l])=>{
     const b=document.createElement('button'); b.type='button'; b.className='chip'; b.setAttribute('aria-pressed',!!smcPrefs[k]); b.textContent=l;
-    b.onclick=()=>{ smcPrefs[k]=!smcPrefs[k]; b.setAttribute('aria-pressed',smcPrefs[k]); try{localStorage.setItem('smcPrefs',JSON.stringify(smcPrefs));}catch(e){} applyFib(); draw(); };
+    b.onclick=()=>{ smcPrefs[k]=!smcPrefs[k]; b.setAttribute('aria-pressed',smcPrefs[k]); try{localStorage.setItem('smcPrefs',JSON.stringify(smcPrefs));}catch(e){} applyFib(); applyPoc(); draw(); };
     ctl.appendChild(b); });
-  applyFib(); draw();
+  applyFib(); applyPoc(); draw();
   CH.timeScale().subscribeVisibleLogicalRangeChange(draw);
   CH.subscribeCrosshairMove(draw);
   el.addEventListener('wheel',()=>requestAnimationFrame(draw),{passive:true});

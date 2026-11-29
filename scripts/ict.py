@@ -133,3 +133,39 @@ def flags(o, h, l, c):
     cb, cs = side(1), side(-1)
     st = 1 if all(cb) else (-1 if all(cs) else 0)
     return {"tr": R["tr"], "mss": mss, "sw": sw, "dr": dr, "pd": pd, "ote": ote, "fvg": fvg, "ob": ob, "cb": cb, "cs": cs, "st": st}
+
+
+def volume_profile(h, l, v, bins=50, va=0.7):
+    """Volume Profile แบบประมาณจากแท่งรายวัน: กระจายวอลุ่มของแต่ละวันเท่าๆ กันตามช่วงสูง-ต่ำของวันนั้น
+    คืน (poc, vah, val, ราคากลางของแต่ละช่อง, วอลุ่มต่อช่อง)"""
+    lo, hi = min(l), max(h)
+    if not hi > lo:
+        return None
+    step = (hi - lo) / bins
+    vol = [0.0] * bins
+    for H, L, V in zip(h, l, v):
+        if not V:
+            continue
+        if H <= L:
+            vol[min(bins - 1, int((L - lo) / step))] += V
+            continue
+        b0, b1 = int((L - lo) / step), min(bins - 1, int((H - lo) / step))
+        for b in range(b0, b1 + 1):
+            ov = min(H, lo + (b + 1) * step) - max(L, lo + b * step)
+            if ov > 0:
+                vol[b] += V * ov / (H - L)
+    tot = sum(vol)
+    if tot <= 0:
+        return None
+    p = max(range(bins), key=lambda b: (vol[b], -b))
+    a = z = p
+    acc = vol[p]
+    while acc < va * tot and (a > 0 or z < bins - 1):
+        up = vol[z + 1] if z < bins - 1 else -1
+        dn = vol[a - 1] if a > 0 else -1
+        if up >= dn:
+            z += 1; acc += up
+        else:
+            a -= 1; acc += dn
+    mid = lambda b: lo + (b + 0.5) * step
+    return {"poc": round(mid(p), 2), "vah": round(lo + (z + 1) * step, 2), "val": round(lo + a * step, 2)}

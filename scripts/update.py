@@ -161,7 +161,7 @@ def write_history(stocks, yf_mod):
     คืน (% เปลี่ยนแปลงวันล่าสุด, สถานะ ICT) แยกตาม ticker"""
     import pandas as pd
     os.makedirs(HIST_DIR, exist_ok=True)
-    chg, ictf, done = {}, {}, 0
+    chg, ictf, techf, done = {}, {}, {}, 0
     ys = {d["t"]: d["t"].replace(".", "-") for d in stocks}
     items = list(ys.items())
     for i in range(0, len(items), 100):
@@ -187,6 +187,18 @@ def write_history(stocks, yf_mod):
                 with open(os.path.join(HIST_DIR, t.replace(".", "-") + ".json"), "w", encoding="utf-8") as f:
                     json.dump(rec, f, separators=(",", ":"))
                 try:
+                    cc = list(c)
+                    e50, e200 = float(emas[50].iloc[-1]), float(emas[200].iloc[-1])
+                    tech = {"r1m": round((cc[-1] / cc[-22] - 1) * 100, 2) if len(cc) > 22 else None,
+                            "r3m": round((cc[-1] / cc[-64] - 1) * 100, 2) if len(cc) > 64 else None,
+                            "a200": int(cc[-1] > e200), "a50": int(cc[-1] > e50), "gx": int(e50 > e200) if len(cc) >= 200 else None}
+                    vp = ict.volume_profile(rec["h"], rec["l"], rec["v"])
+                    if vp:
+                        tech.update(vp); tech["dpoc"] = round((cc[-1] / vp["poc"] - 1) * 100, 2)
+                    techf[t] = tech
+                except Exception:
+                    pass
+                try:
                     ictf[t] = ict.flags(r2(tail["Open"]), r2(tail["High"]), r2(tail["Low"]), r2(tail["Close"]))
                 except Exception:
                     pass
@@ -196,7 +208,7 @@ def write_history(stocks, yf_mod):
             except Exception:
                 continue
     print(f"บันทึกราคาย้อนหลัง {done}/{len(items)} ตัว")
-    return chg, ictf
+    return chg, ictf, techf
 
 def safe_fetch(sym, tk_cls):
     for attempt in range(2):
@@ -238,10 +250,11 @@ def main(tk_cls=None, universe=None, workers=WORKERS, yf_mod=None):
     stocks = [d for d in stocks if d.get("px") is not None]
     if yf_mod is not None:
         try:
-            chg, ictf = write_history(stocks, yf_mod)
+            chg, ictf, techf = write_history(stocks, yf_mod)
             for d in stocks:
                 d["chg"] = chg.get(d["t"])
                 d["ict"] = ictf.get(d["t"])
+                d["tech"] = techf.get(d["t"])
         except Exception as e:
             print("ข้ามราคาย้อนหลัง:", e)
     print(f"สำเร็จ {ok}/{len(results)}; คงค่าเดิมหรือข้าม {len(kept)} ตัว; แสดง {len(stocks)} ตัว")
