@@ -209,6 +209,9 @@ function charSVG(d){
   }
   s+=b;
   if(mood===-1 && A!=='robot' && A!=='tv') s+='<path d="M92 '+(top+16)+' q4 7 0 10 q-4 -3 0 -10Z" fill="#8fd3ff" stroke="#3a7fb0" stroke-width="1.5"/>';
+  // ของประจำตัวตามธุรกิจ (persona.js)
+  const PS = (typeof personaOf==='function') ? personaOf(d) : null;
+  if(PS && PS.svg) s+='<g transform="translate(83,61)"><circle cx="16" cy="16" r="17.5" fill="#fff" stroke="'+dk+'" stroke-width="2"/><g transform="translate(3.5 3.5) scale(.78)">'+PS.svg+'</g></g>';
   // belly tag
   const tl=d.t.length, ty=A==='bulb'?60:88; s+='<rect x="'+(60-tl*4.2-5)+'" y="'+(A==='battery'?88:ty)+'" width="'+(tl*8.4+10)+'" height="13" rx="6.5" fill="#fff" opacity=".88"/><text x="60" y="'+((A==='battery'?88:ty)+10)+'" font-size="10" font-weight="800" text-anchor="middle" fill="'+dk+'" font-family="system-ui,sans-serif">'+d.t+'</text>';
   // tier deco

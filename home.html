@@ -85,6 +85,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="ข้อมูลหุ้น"></div>
 
 <script src="power.js"></script>
+<script src="persona.js"></script>
 <script src="chars.js"></script>
 <script>
 (async function(){
@@ -150,7 +151,8 @@ const world=$('#world');
 let walkers=[], map='home', raf=null;
 const area=()=>{ const w=innerWidth, h=innerHeight, top=map==='home'?0.58:0.65, mob=w<600; return {x0:w*0.03, x1:w*0.97-(mob?70:90), y0:h*top, y1:h*(mob?0.9:0.92)}; };
 function lines(d){
-  const L=[pick(SELF[archOf(d)]||SELF.blob),pick(SELF[archOf(d)]||SELF.blob),'PWR '+n0(d.pw)+'!','เทียร์ '+d.tier+' 😎','⚔️ ATK '+n0(d.pp.mom),'⚡ SPD '+n0(d.pp.gro),'🛡️ DEF '+n0(d.pp.qua),'💎 VAL '+n0(d.pp.val),'อันดับ #'+(d.pwRank||'—')];
+  const ps=personaOf(d);
+  const L=[pick(SELF[archOf(d)]||SELF.blob),...(ps?['ผมคือ'+ps.role+'ประจำหมู่บ้าน 😎','ธุรกิจผม: '+ps.desc]:[]),pick(SELF[archOf(d)]||SELF.blob),'PWR '+n0(d.pw)+'!','เทียร์ '+d.tier+' 😎','⚔️ ATK '+n0(d.pp.mom),'⚡ SPD '+n0(d.pp.gro),'🛡️ DEF '+n0(d.pp.qua),'💎 VAL '+n0(d.pp.val),'อันดับ #'+(d.pwRank||'—')];
   if(d.chg!=null) L.push(d.chg>=1.5?'วันนี้ +'+d.chg.toFixed(1)+'% เย้! 🎉':d.chg<=-1.5?'วันนี้ '+d.chg.toFixed(1)+'% ฮือ 😢':'วันนี้ '+(d.chg>=0?'+':'')+d.chg.toFixed(1)+'% ชิลๆ');
   if(d.ict&&d.ict.st===1) L.push('Setup ขาขึ้นครบ! 🟢');
   if(d.tech&&d.tech.a200===1) L.push('ยืนเหนือ EMA200 💪');
@@ -281,7 +283,7 @@ const STATS=[['mom','⚔️','ATK โมเมนตัม','#ff6b6b'],['gro','�
 function openP(d){
   const th=TH[d.sec]||TH.all, inHome=getW().has(d.t);
   $('#modal').innerHTML='<div class="glass pop"><div style="display:flex;justify-content:space-between;font-size:12px;color:#5b6477"><span>'+(d.pwRank?'อันดับ #'+d.pwRank+' จาก '+P.PWN:'')+'</span><span class="tb t'+TCLS(d.tier)+'">'+d.tier+'</span></div>'
-   +'<div class="por">'+charSVG(d)+'</div><div class="nm"><b>'+d.t+'</b><b style="font-size:16px">PWR '+n0(d.pw)+'</b></div><div class="co">'+d.n+' · '+th.e+' '+d.sec+' · ร่าง: '+ARCH_NAME[archOf(d)]+'</div>'
+   +'<div class="por">'+charSVG(d)+'</div><div class="nm"><b>'+d.t+'</b><b style="font-size:16px">PWR '+n0(d.pw)+'</b></div><div class="co">'+d.n+' · '+th.e+' '+d.sec+' · ร่าง: '+ARCH_NAME[archOf(d)]+'</div>'+(personaOf(d)?'<div style="font-size:13px;line-height:1.5;background:#f4f1ff;border-radius:10px;padding:8px 10px;margin:0 0 8px"><b style="color:#6c2c91">🎭 '+personaOf(d).role+'</b><br>'+personaOf(d).desc+'</div>':'')
    +STATS.map(([k,e,lab,c])=>{const v=d.pp[k];return '<div class="st"><span>'+e+'</span><span>'+lab+'</span><span class="bar"><i style="width:'+(v==null?0:v)+'%;background:'+c+'"></i></span><span class="v">'+n0(v)+'</span></div>';}).join('')
    +'<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:15px"><span>$'+d.px.toFixed(2)+'</span>'+(d.chg==null?'':'<span class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'▲ +':'▼ ')+d.chg.toFixed(2)+'%</span>')+'</div>'
    +'<div class="acts"><a class="btn" href="./#'+encodeURIComponent(d.t)+'">📈 ดูกราฟ</a><button class="btn alt" id="pf">'+(inHome?'🏚️ ย้ายออกจากบ้าน':'🏡 รับเข้าบ้าน')+'</button><button class="btn alt" id="px">ปิด</button></div></div>';
