@@ -146,24 +146,60 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
 .pbar{display:grid;grid-template-columns:78px 1fr 34px;gap:8px;align-items:center;font-size:12px;margin:5px 0}
 .pbar .tr{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.pbar .fl{height:100%;border-radius:4px}
 .tierlegend{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:11px;color:var(--muted);margin-top:6px}
+
+.fbody{display:flex;flex-direction:column;gap:14px}
+.filters.collapsed .fbody{display:none}
+.fcount{font-size:11px;font-weight:600;color:#fff;background:var(--accent);border-radius:999px;padding:1px 8px;margin-left:4px}
+.fcount:empty{display:none}
+.tgl{border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font:inherit;font-size:13px;font-weight:700;padding:6px 14px;border-radius:999px;cursor:pointer}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.nv{font-size:13px;font-weight:700;padding:6px 14px;border-radius:999px;text-decoration:none;white-space:nowrap}
+.nv.gold{background:linear-gradient(135deg,#f5c542,#e08a00);color:#fff}.nv.cream{background:#fff1c9;color:#8a5a00}
+@media(max-width:900px){
+  header.top{align-items:center}
+  .filters{padding:12px 14px}
+  .filters:not(.collapsed) .fhead{padding-bottom:10px;border-bottom:1px solid var(--line)}
+}
+@media(max-width:700px){
+  header.top{padding:12px 14px 6px;gap:6px}
+  header.top h1{font-size:19px;flex:1 1 auto}
+  header.top .stamp{flex-basis:100%;font-size:11px}
+  .app{padding:0 10px 24px;gap:10px}
+  .tiles{gap:8px}
+  .tile{padding:8px 10px !important}.tile .v{font-size:18px !important}.tile .k{font-size:11px !important}
+  .presets{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .presets::-webkit-scrollbar{display:none}
+  .presets .preset{flex:0 0 auto;max-width:170px}
+  .presets .lbl{flex:0 0 auto}
+  .bar{gap:6px !important}
+  .bar #q{flex:1 1 100%;min-width:0}
+  .bar .btn,.bar select{font-size:12px}
+  .chip{padding:3px 9px;font-size:12px}
+  .tablewrap{max-height:none}
+  #tbl th,#tbl td{padding:8px 8px}
+  #tbl td.tk,#tbl th:first-child{position:sticky;left:0;background:var(--panel);z-index:2}
+  #tbl th:first-child{z-index:3}
+  td.tk small{max-width:96px}
+}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>ตัวกรองหุ้นสหรัฐ <a href="cards.html" style="font-size:13px;font-weight:600;margin-left:10px;padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,#f5c542,#e08a00);color:#fff;text-decoration:none;vertical-align:middle">🎴 โหมดการ์ด</a> <a href="home.html" style="font-size:13px;font-weight:600;margin-left:4px;padding:4px 12px;border-radius:999px;background:#fff1c9;color:#8a5a00;text-decoration:none;vertical-align:middle">🏡 หมู่บ้านหุ้น</a></h1>
+  <h1>ตัวกรองหุ้นสหรัฐ</h1>
+  <nav class="nav"><a class="nv gold" href="cards.html">🎴 โหมดการ์ด</a><a class="nv cream" href="home.html">🏡 หมู่บ้านหุ้น</a></nav>
   <div class="stamp">กำลังโหลดข้อมูล…</div>
 </header>
 
 <div class="app">
   <aside class="card filters collapsed" id="filters">
     <div class="fhead">
-      <h2>ตัวกรอง</h2>
+      <h2>🔍 ตัวกรอง <span id="fcount" class="fcount"></span></h2>
       <span>
-        <button class="link" id="toggleF" type="button" style="display:none">แสดง/ซ่อน</button>
+        <button class="tgl" id="toggleF" type="button" style="display:none" aria-expanded="false" aria-controls="fbody">แสดง ▾</button>
         <button class="link" id="resetF" type="button">ล้างทั้งหมด</button>
       </span>
     </div>
-    <div class="fbody" style="display:flex;flex-direction:column;gap:14px">
+    <div class="fbody" id="fbody">
       <div class="fgroup"><h3>Power Tier</h3><div class="chips" id="fTier"></div><div class="tierlegend">S+ ท็อป 5% · S ท็อป 15% · A ท็อป 35% · B กลาง · C ล่าง</div></div>
       <div class="fgroup"><h3>กลุ่มอุตสาหกรรม</h3><div class="chips" id="fSec"></div></div>
       <div class="fgroup"><h3>ธีมการลงทุน</h3><div class="chips" id="fTh"></div></div>
@@ -369,8 +405,9 @@ $('#q').addEventListener('input',e=>{S.q=e.target.value.trim();render();});
 $('#grp').addEventListener('change',e=>{grp=e.target.value;render();});
 $('#onlyW').onclick=()=>{S.onlyW=!S.onlyW;render();};
 $('#resetF').onclick=()=>{S=blank();preset=null;$('#q').value='';render();};
-$('#toggleF').onclick=()=>$('#filters').classList.toggle('collapsed');
-function applyMobile(){ const m = matchMedia('(max-width:900px)').matches; $('#toggleF').style.display = m?'':'none'; if(!m) $('#filters').classList.remove('collapsed'); else if(!applyMobile.done){ $('#filters').classList.add('collapsed'); } applyMobile.done=true; }
+$('#toggleF').onclick=()=>{ $('#filters').classList.toggle('collapsed'); syncTgl(); };
+function syncTgl(){ const c=$('#filters').classList.contains('collapsed'); $('#toggleF').textContent=c?'แสดง ▾':'ซ่อน ▴'; $('#toggleF').setAttribute('aria-expanded',!c); }
+function applyMobile(){ const m = matchMedia('(max-width:900px)').matches; $('#toggleF').style.display = m?'':'none'; if(!m) $('#filters').classList.remove('collapsed'); else if(!applyMobile.done){ $('#filters').classList.add('collapsed'); } applyMobile.done=true; syncTgl(); }
 matchMedia('(max-width:900px)').addEventListener('change',()=>{applyMobile.done=false;applyMobile();}); applyMobile();
 
 const pr = $('#presets'); pr.innerHTML='<span class="lbl">ทางลัด</span>';
@@ -426,6 +463,8 @@ function groupsOf(list){
   return arr;
 }
 function render(){
+  { const n=['sec','th','sty','size','ict','tier'].reduce((a,k)=>a+S[k].size,0)+NUMF.filter(([id])=>S[id]!=null).length+(S.q?1:0)+(S.onlyW?1:0);
+    const fc=document.getElementById('fcount'); if(fc) fc.textContent=n?'เลือกอยู่ '+n:''; }
   document.querySelectorAll('#fTier .chip').forEach(c=>c.setAttribute('aria-pressed',S.tier.has(c.dataset.v)));
   document.querySelectorAll('#fIct .chip').forEach(c=>c.setAttribute('aria-pressed',S.ict.has(c.dataset.v)));
   // chips + inputs
