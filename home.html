@@ -150,11 +150,64 @@ const world=$('#world');
 let walkers=[], map='home', raf=null;
 const area=()=>{ const w=innerWidth, h=innerHeight, top=map==='home'?0.58:0.65, mob=w<600; return {x0:w*0.03, x1:w*0.97-(mob?70:90), y0:h*top, y1:h*(mob?0.9:0.92)}; };
 function lines(d){
-  const L=['PWR '+n0(d.pw)+'!','เทียร์ '+d.tier+' 😎','⚔️ ATK '+n0(d.pp.mom),'⚡ SPD '+n0(d.pp.gro),'🛡️ DEF '+n0(d.pp.qua),'💎 VAL '+n0(d.pp.val),'อันดับ #'+(d.pwRank||'—')];
+  const L=[pick(SELF[archOf(d)]||SELF.blob),pick(SELF[archOf(d)]||SELF.blob),'PWR '+n0(d.pw)+'!','เทียร์ '+d.tier+' 😎','⚔️ ATK '+n0(d.pp.mom),'⚡ SPD '+n0(d.pp.gro),'🛡️ DEF '+n0(d.pp.qua),'💎 VAL '+n0(d.pp.val),'อันดับ #'+(d.pwRank||'—')];
   if(d.chg!=null) L.push(d.chg>=1.5?'วันนี้ +'+d.chg.toFixed(1)+'% เย้! 🎉':d.chg<=-1.5?'วันนี้ '+d.chg.toFixed(1)+'% ฮือ 😢':'วันนี้ '+(d.chg>=0?'+':'')+d.chg.toFixed(1)+'% ชิลๆ');
   if(d.ict&&d.ict.st===1) L.push('Setup ขาขึ้นครบ! 🟢');
   if(d.tech&&d.tech.a200===1) L.push('ยืนเหนือ EMA200 💪');
   return L;
+}
+/* ---------- มุกและการแซว ---------- */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const SELF={
+ robot:['บี๊บ บู๊บ… กำลังอัปเดตเฟิร์มแวร์ 🤖','ผมไม่ได้แพง ผมแค่มี AI 😤','ขอรีสตาร์ทแป๊บ… โหลด 99%','ใครเห็นสายชาร์จผมบ้าง 🔌'],
+ banker:['ดอกเบี้ยทบต้นคือรักแท้ 💸','เวลาคือเงิน อย่ามาเดินขวาง','ขอดูสเตทเมนต์หน่อยครับ 🧐','ค่าธรรมเนียมเดินผ่าน 15 บาทนะ'],
+ doctor:['กินผักบ้างนะทุกคน 🥦','ความดันพอร์ตใครสูง มาวัดหน่อย 🩺','พักผ่อนบ้าง อย่าเฝ้ากราฟทั้งคืน','อ้าปาก… อ๊าาา'],
+ tv:['สัญญาณเต็มขีด 📶','ข่าวด่วน! …ยังไม่มีอะไรด่วน','กดไลก์ กดแชร์ กดกระดิ่ง 🔔','ช่วงนี้มีโฆษณาคั่นนะ'],
+ bag:['ช้อปก่อน คิดทีหลัง 🛍️','โปรยังไม่จบ! รีบเลย','เงินเดือนออกยัง 👀','ลดราคา = ประหยัด… ใช่ไหม'],
+ fruit:['ยังไงคนก็ต้องกิน 🍎','ผมน่าเบื่อ แต่ปันผลนะ','ตลาดพังผมก็ยังขายของได้','วิตามินซีเต็มเม็ดเต็มหน่วย'],
+ gear:['งานหนักไม่เคยฆ่าใคร ⚙️','ใครเห็นประแจผมบ้าง 🔧','หมุนๆๆ ไม่มีวันหยุด','สร้างอนาคตด้วยมือ (และเครน) 🏗️'],
+ bulb:['ไฟดับเมื่อไหร่ค่อยคิดถึงผม 💡','ช้าแต่ชัวร์ ปันผลทุกไตรมาส','ไอเดียบรรเจิด! …ไม่ใช่ ไฟกระชาก','ผมสว่างที่สุดในห้องนี้'],
+ house:['ค่าเช่าเดือนนี้ยังไม่จ่ายนะ 🏠','ทำเลดีๆ ไม่มีวันตาย','ดอกเบี้ยลงเมื่อไหร่ ผมบินแน่','ห้องว่าง 1 ห้อง สนใจทักแชท'],
+ crystal:['ผมแข็งแกร่งดั่งหิน 🪨','ทองแดงขึ้นเมื่อไหร่ ผมเต้นเลย 💃','ขุดลึกๆ เจอของดี ⛏️','ประกายนี้ของแท้นะ ✨'],
+ battery:['ร้อนแรงตลอดศก 🔥','น้ำมันขึ้น ผมยิ้ม','ชาร์จเต็มพร้อมลุย ⚡'],
+ blob:['นุ่มนิ่ม แต่ไม่ยอมแพ้','วันนี้อากาศดีจัง']};
+const SECJOKE={
+ 'robot>banker':[['ธนาคารยังใช้ระบบ COBOL อยู่ไหมลุง 🤖','แต่ลุงมีเงินสดนะหนู 💰'],['ผมโอนเงินได้ใน 0.1 วิ แล้วลุงล่ะ','ต้องรอวันทำการถัดไป… 😅']],
+ 'banker>robot':[['P/E ขนาดนี้ ฟองสบู่หรือเปล่า 🫧','นี่เรียกว่าอนาคตครับลุง 🚀'],['กำไรจริงหรือแค่ใน PowerPoint','บี๊บ… คำถามไม่อยู่ในฐานข้อมูล']],
+ 'battery>robot':[['AI ของนายกินไฟฉันทั้งนั้นนะ ⚡','ก็จ่ายค่าไฟแล้วไง! 😤']],
+ 'bulb>robot':[['Data center นายดูดไฟฉันจนหน้ามืด 💡','ขอบคุณที่สนับสนุนนะครับ 🙏']],
+ 'robot>bulb':[['ช่วยจ่ายไฟให้แรงๆ หน่อย จะเทรน AI','จ่ายบิลก่อนแล้วค่อยคุยกัน 💸']],
+ 'fruit>bag':[['ซื้อของไม่จำเป็นอีกแล้วเหรอ','ชีวิตต้องมีสีสัน 🛍️💅']],
+ 'bag>fruit':[['แต่งตัวจืดจังเพื่อน','จืดแต่ยืนยาว 🍎']],
+ 'crystal>gear':[['ไม่มีเหล็กฉัน นายก็สร้างอะไรไม่ได้','เออๆ ขอบใจ… แต่ราคาแพงไปนะ']],
+ 'gear>crystal':[['ขอวัตถุดิบลดราคาหน่อยสิ','ฝันไปเถอะ ⛏️']],
+ 'doctor>fruit':[['ดีมาก กินผลไม้ทุกวัน 👍','แต่ผมโดนกินนะหมอ 😰']],
+ 'doctor>battery':[['สูบควันเยอะ ปอดไม่ไหวนะ 🫁','เดี๋ยวเปลี่ยนเป็นโซลาร์ครับหมอ ☀️']],
+ 'tv>robot':[['ไปออกรายการด้วยกันไหม 📺','ผมเป็นคนเขียนอัลกอริทึมฟีดคุณนะ 😏']],
+ 'robot>tv':[['ยังดูทีวีกันอยู่อีกเหรอ','คนรุ่นพ่อยังดูอยู่นะเว้ย! 📺']],
+ 'house>banker':[['ลดดอกเบี้ยให้ผมหน่อยสิพี่','ขึ้นอยู่กับเฟดนะน้อง 🏦']],
+ 'banker>house':[['ผ่อนบ้านครบยัง','อีก 29 ปีครับ 🥲']],
+ 'battery>bulb':[['ผลิตไฟให้นายใช้ทุกวัน','แล้วฉันก็ขายต่อแพงกว่า 😎']]};
+const gt=(x,y,m)=>x!=null&&y!=null&&x-y>=m;
+const TR=['S+','S','A','B','C','—']; const tierRank=d=>TR.indexOf(d.tier);
+const STATJOKE=[
+ [(a,b)=>b.chg!=null&&b.chg<=-2, (a,b)=>['วันนี้ร่วง '+b.chg.toFixed(1)+'% ไหวไหมเพื่อน 😂','แค่ย่อเพื่อกระโดด! 🦘']],
+ [(a,b)=>a.chg!=null&&a.chg>=2, (a,b)=>['วันนี้ผม +'+a.chg.toFixed(1)+'% ใครจะทำไม 😎','อย่าเพิ่งดีใจ พรุ่งนี้มีขายทำกำไร 🙃']],
+ [(a,b)=>gt(a.pp.gro,b.pp.gro,35), (a,b)=>['โตช้าจัง '+b.t+' ช่วงนี้กินน้อยเหรอ','ช้าแต่มีกำไรนะเว้ย 😤']],
+ [(a,b)=>gt(a.pp.val,b.pp.val,40)&&b.pp.val<35, (a,b)=>['ราคาแพงขนาดนี้ ขายวิญญาณหรือเปล่า '+b.t,'ของดีต้องแพง! 💅']],
+ [(a,b)=>gt(a.pp.mom,b.pp.mom,40), (a,b)=>['วิ่งตามมาไม่ทันเหรอ '+b.t+' 🏃','ฉันลงทุนระยะยาวย่ะ 🐢']],
+ [(a,b)=>gt(a.pp.qua,b.pp.qua,40), (a,b)=>['มาร์จินบางไปนะ '+b.t+' ลดน้ำหนักเหรอ','บางแต่ขายเยอะ! 💪']],
+ [(a,b)=>tierRank(a)<tierRank(b), (a,b)=>['เทียร์ '+a.tier+' ขอทักทายเทียร์ '+b.tier+' ครับ 👑','รอดูไตรมาสหน้าละกัน 😏']],
+ [(a,b)=>a.ict&&a.ict.st===1, (a,b)=>['Setup ICT ขาขึ้นครบ 5 ข้อนะจ๊ะ 🟢','นิยามใครเนี่ย 🤨']],
+ [(a,b)=>a.div!=null&&a.div>=3&&!(b.div>=1), (a,b)=>['ฉันปันผล '+a.div.toFixed(1)+'% ทุกปีเลยนะ','ฉันเอาเงินไปโตต่อ ไม่แจกหรอก 🙅']]];
+const archOf=d=>ARCH[d.sec]||'blob';
+function banter(a,b){
+  const k=archOf(a)+'>'+archOf(b), opts=[];
+  if(SECJOKE[k]) SECJOKE[k].forEach(x=>{ opts.push(()=>x); opts.push(()=>x); });
+  STATJOKE.forEach(([c,f])=>{ try{ if(c(a,b)) opts.push(()=>f(a,b)); }catch(e){} });
+  if(archOf(a)===archOf(b)) opts.push(()=>['เพื่อนร่วมหมวด! '+b.t+' 🤝','อย่ามาแย่งลูกค้าละกัน 😆']);
+  opts.push(()=>['หวัดดี '+b.t+' 👋','หวัดดี '+a.t+'! วันนี้ PWR '+n0(b.pw)+' นะ']);
+  return pick(opts)();
 }
 function spawn(list){
   world.innerHTML=''; walkers=[];
@@ -186,7 +239,7 @@ function loop(){
     w.x=Math.min(Math.max(w.x,A.x0),A.x1); w.y=Math.min(Math.max(w.y,A.y0),A.y1);
     const k=0.72+0.45*(w.y-A.y0)/Math.max(1,A.y1-A.y0);
     w.el.style.transform='translate('+w.x+'px,'+(w.y-96*k)+'px) scale('+k.toFixed(3)+')';
-    w.el.style.zIndex=Math.round(w.y);
+    w.el.style.zIndex=Math.round(w.y)+(w.talk>0?2000:0);
   });
   // chatter
   if(tick%150===0 && walkers.length){
@@ -196,7 +249,7 @@ function loop(){
   // greetings when close
   if(tick%40===0) greet: for(let i=0;i<walkers.length;i++) for(let j=i+1;j<walkers.length;j++){
     const a=walkers[i], b=walkers[j]; if(a.sleep||b.sleep||a.talk>0||b.talk>0) continue;
-    if(Math.hypot(a.x-b.x,a.y-b.y)<70 && Math.random()<0.1){ say(a,'หวัดดี '+b.d.t+' 👋',2000); a.wait=Math.max(a.wait,90); b.wait=Math.max(b.wait,90); break greet; }
+    if(Math.hypot(a.x-b.x,a.y-b.y)<90 && Math.random()<0.12){ const [l1,l2]=banter(a.d,b.d); say(a,l1,3000); a.wait=Math.max(a.wait,260); b.wait=Math.max(b.wait,260); b.talk=999; setTimeout(()=>{ if(b.el.isConnected) say(b,l2,3000); },1700); break greet; }
   }
   raf=requestAnimationFrame(loop);
 }
@@ -228,7 +281,7 @@ const STATS=[['mom','⚔️','ATK โมเมนตัม','#ff6b6b'],['gro','�
 function openP(d){
   const th=TH[d.sec]||TH.all, inHome=getW().has(d.t);
   $('#modal').innerHTML='<div class="glass pop"><div style="display:flex;justify-content:space-between;font-size:12px;color:#5b6477"><span>'+(d.pwRank?'อันดับ #'+d.pwRank+' จาก '+P.PWN:'')+'</span><span class="tb t'+TCLS(d.tier)+'">'+d.tier+'</span></div>'
-   +'<div class="por">'+charSVG(d)+'</div><div class="nm"><b>'+d.t+'</b><b style="font-size:16px">PWR '+n0(d.pw)+'</b></div><div class="co">'+d.n+' · '+th.e+' '+d.sec+'</div>'
+   +'<div class="por">'+charSVG(d)+'</div><div class="nm"><b>'+d.t+'</b><b style="font-size:16px">PWR '+n0(d.pw)+'</b></div><div class="co">'+d.n+' · '+th.e+' '+d.sec+' · ร่าง: '+ARCH_NAME[archOf(d)]+'</div>'
    +STATS.map(([k,e,lab,c])=>{const v=d.pp[k];return '<div class="st"><span>'+e+'</span><span>'+lab+'</span><span class="bar"><i style="width:'+(v==null?0:v)+'%;background:'+c+'"></i></span><span class="v">'+n0(v)+'</span></div>';}).join('')
    +'<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:15px"><span>$'+d.px.toFixed(2)+'</span>'+(d.chg==null?'':'<span class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'▲ +':'▼ ')+d.chg.toFixed(2)+'%</span>')+'</div>'
    +'<div class="acts"><a class="btn" href="./#'+encodeURIComponent(d.t)+'">📈 ดูกราฟ</a><button class="btn alt" id="pf">'+(inHome?'🏚️ ย้ายออกจากบ้าน':'🏡 รับเข้าบ้าน')+'</button><button class="btn alt" id="px">ปิด</button></div></div>';

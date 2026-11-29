@@ -61,61 +61,161 @@ function rng(seed){ let h=2166136261; for(const c of seed){ h^=c.charCodeAt(0); 
 const shade=(hex,f)=>{ const n=parseInt(hex.slice(1),16); let r=n>>16,g=n>>8&255,b=n&255; r=Math.round(r*f);g=Math.round(g*f);b=Math.round(b*f); return '#'+[r,g,b].map(x=>Math.max(0,Math.min(255,x)).toString(16).padStart(2,'0')).join(''); };
 
 /* ---------- character ---------- */
+/* แต่ละหมวดมีร่างของตัวเอง; หน้าตา/สีสุ่มจากชื่อหุ้น; อารมณ์ตาม % วันล่าสุด; ของประดับตามเทียร์ */
+const ARCH={'เทคโนโลยี':'robot','การเงิน':'banker','เฮลท์แคร์':'doctor','สื่อสาร':'tv','สินค้าฟุ่มเฟือย':'bag','สินค้าจำเป็น':'fruit','อุตสาหกรรม':'gear','สาธารณูปโภค':'bulb','อสังหาริมทรัพย์':'house','วัสดุ':'crystal','พลังงาน':'battery'};
+const ARCH_NAME={robot:'หุ่นยนต์',banker:'นายธนาคาร',doctor:'คุณหมอ',tv:'ทีวีจอมเม้าท์',bag:'ถุงช้อปปิ้ง',fruit:'ผลไม้สดใส',gear:'เฟืองขยัน',bulb:'หลอดไฟ',house:'บ้านน้อย',crystal:'คริสตัลโกเลม',battery:'แบตเตอรี่',blob:'ก้อนนุ่มนิ่ม'};
 function charSVG(d){
-  const r=rng(d.t), th=TH[d.sec]||TH.all, col=th.cols[Math.floor(r()*th.cols.length)], dk=shade(col,.62), lt=shade(col,1.12);
-  const shape=Math.floor(r()*4), id='g'+d.t.replace(/[^A-Za-z0-9]/g,'');
+  const r=rng(d.t), th=TH[d.sec]||TH.all, col=th.cols[Math.floor(r()*th.cols.length)], dk=shade(col,.6), lt=shade(col,1.12);
+  const id='g'+d.t.replace(/[^A-Za-z0-9]/g,''), A=ARCH[d.sec]||'blob', crownTier=d.tier==='S+';
   const mood = d.chg==null?0 : d.chg>=1.5?1 : d.chg<=-1.5?-1 : 0;
-  const bodies=[
-    '<ellipse cx="60" cy="72" rx="38" ry="34"/>',
-    '<rect x="22" y="38" width="76" height="68" rx="30"/>',
-    '<path d="M24 102 Q24 36 60 36 Q96 36 96 102 Q87 94 78 102 Q69 94 60 102 Q51 94 42 102 Q33 94 24 102Z"/>',
-    '<path d="M60 30 C86 56 98 70 98 82 A38 26 0 0 1 22 82 C22 70 34 56 60 30Z"/>'];
+  const eyeT = mood===1?2 : mood===-1?4 : Math.floor(r()*3), mouthT=Math.floor(r()*3), v=r();
+  const K='#1d2230';
+  // face: cx, eye y, spacing, screen style (LED)
+  const face=(cx,ey,sp,scr)=>{
+    let f='', ex=[cx-sp,cx+sp], ink=scr?col:K;
+    f+='<g class="'+(eyeT===2?'':'blink')+'" style="transform-origin:'+cx+'px '+ey+'px">';
+    ex.forEach(x=>{
+      if(scr){
+        if(eyeT===2) f+='<path d="M'+(x-5)+' '+(ey+2)+' L'+x+' '+(ey-4)+' L'+(x+5)+' '+(ey+2)+'" fill="none" stroke="'+ink+'" stroke-width="3" stroke-linecap="square"/>';
+        else if(eyeT===4) f+='<path d="M'+(x-5)+' '+(ey-4)+' L'+(x+5)+' '+(ey+2)+'" stroke="'+ink+'" stroke-width="3"/><rect x="'+(x-3)+'" y="'+(ey+1)+'" width="6" height="4" fill="'+ink+'"/>';
+        else f+='<rect x="'+(x-4)+'" y="'+(ey-5)+'" width="8" height="'+(eyeT===1?10:8)+'" rx="1.5" fill="'+ink+'"/>';
+        return;
+      }
+      if(eyeT===0) f+='<circle cx="'+x+'" cy="'+ey+'" r="4.6" fill="'+K+'"/><circle cx="'+(x+1.5)+'" cy="'+(ey-1.7)+'" r="1.5" fill="#fff"/>';
+      else if(eyeT===1) f+='<ellipse cx="'+x+'" cy="'+ey+'" rx="6.5" ry="7.5" fill="#fff" stroke="'+K+'" stroke-width="2"/><circle cx="'+x+'" cy="'+(ey+1)+'" r="4.2" fill="'+K+'"/><circle cx="'+(x+1.4)+'" cy="'+(ey-1)+'" r="1.5" fill="#fff"/>';
+      else if(eyeT===2) f+='<path d="M'+(x-5.5)+' '+(ey+2)+' Q'+x+' '+(ey-6.5)+' '+(x+5.5)+' '+(ey+2)+'" fill="none" stroke="'+K+'" stroke-width="3" stroke-linecap="round"/>';
+      else f+='<circle cx="'+x+'" cy="'+ey+'" r="4.2" fill="'+K+'"/><path d="M'+(x-6)+' '+(ey-10+(x<cx?-2:2))+' L'+(x+6)+' '+(ey-10+(x<cx?2:-2))+'" stroke="'+K+'" stroke-width="2.4" stroke-linecap="round"/>';
+    });
+    f+='</g>';
+    const my=ey+11;
+    if(scr){ f+= mood===1?'<path d="M'+(cx-7)+' '+(my-2)+' h3 v3 h8 v-3 h3" fill="none" stroke="'+ink+'" stroke-width="2.5"/>' : mood===-1?'<path d="M'+(cx-7)+' '+(my+1)+' h3 v-3 h8 v3 h3" fill="none" stroke="'+ink+'" stroke-width="2.5"/>' : '<rect x="'+(cx-6)+'" y="'+(my-1)+'" width="12" height="3" fill="'+ink+'"/>'; return f; }
+    f+='<ellipse cx="'+(cx-sp-8)+'" cy="'+(ey+10)+'" rx="5.5" ry="3.2" fill="#ff7aa2" opacity=".45"/><ellipse cx="'+(cx+sp+8)+'" cy="'+(ey+10)+'" rx="5.5" ry="3.2" fill="#ff7aa2" opacity=".45"/>';
+    if(mood===1) f+='<path d="M'+(cx-7)+' '+my+' Q'+cx+' '+(my+10)+' '+(cx+7)+' '+my+'Z" fill="#7a2a3a" stroke="'+K+'" stroke-width="2" stroke-linejoin="round"/>';
+    else if(mood===-1) f+='<path d="M'+(cx-6)+' '+(my+5)+' Q'+cx+' '+(my-1)+' '+(cx+6)+' '+(my+5)+'" fill="none" stroke="'+K+'" stroke-width="2.4" stroke-linecap="round"/>';
+    else f+=['<path d="M'+(cx-6)+' '+my+' Q'+cx+' '+(my+6)+' '+(cx+6)+' '+my+'" fill="none" stroke="'+K+'" stroke-width="2.4" stroke-linecap="round"/>','<path d="M'+(cx-7)+' '+my+' q3.5 4 7 0 q3.5 4 7 0" fill="none" stroke="'+K+'" stroke-width="2.4" stroke-linecap="round"/>','<ellipse cx="'+cx+'" cy="'+(my+2)+'" rx="3.3" ry="3.8" fill="#7a2a3a"/>'][mouthT];
+    return f;
+  };
+  const arms=(lx,rx,y,c,st)=> mood===1
+    ? '<ellipse cx="'+(lx-3)+'" cy="'+(y-20)+'" rx="6.5" ry="10.5" fill="'+c+'" stroke="'+st+'" stroke-width="2.5" transform="rotate(-30 '+(lx-3)+' '+(y-20)+')"/><ellipse cx="'+(rx+3)+'" cy="'+(y-20)+'" rx="6.5" ry="10.5" fill="'+c+'" stroke="'+st+'" stroke-width="2.5" transform="rotate(30 '+(rx+3)+' '+(y-20)+')"/>'
+    : '<ellipse cx="'+lx+'" cy="'+y+'" rx="6.5" ry="9.5" fill="'+c+'" stroke="'+st+'" stroke-width="2.5"/><ellipse cx="'+rx+'" cy="'+y+'" rx="6.5" ry="9.5" fill="'+c+'" stroke="'+st+'" stroke-width="2.5"/>';
+  const feet=(c)=>'<ellipse cx="45" cy="105" rx="10" ry="5.5" fill="'+c+'"/><ellipse cx="75" cy="105" rx="10" ry="5.5" fill="'+c+'"/>';
   let s='<svg class="ch" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="'+id+'" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="'+lt+'"/><stop offset="1" stop-color="'+col+'"/></radialGradient></defs>';
   s+='<ellipse cx="60" cy="110" rx="30" ry="5" fill="#000" opacity=".12"/><g class="bob" style="animation-delay:-'+(r()*2.6).toFixed(2)+'s">';
-  // tier aura
-  if(d.tier==='S+') s+='<circle cx="60" cy="68" r="50" fill="#fff3b0" opacity=".35"/>';
-  // feet & arms
-  if(shape!==2) s+='<ellipse cx="44" cy="104" rx="10" ry="6" fill="'+dk+'"/><ellipse cx="76" cy="104" rx="10" ry="6" fill="'+dk+'"/>';
-  const armUp = mood===1;
-  s+= armUp ? '<ellipse cx="18" cy="56" rx="7" ry="11" fill="'+col+'" stroke="'+dk+'" stroke-width="2.5" transform="rotate(-30 18 56)"/><ellipse cx="102" cy="56" rx="7" ry="11" fill="'+col+'" stroke="'+dk+'" stroke-width="2.5" transform="rotate(30 102 56)"/>'
-            : '<ellipse cx="21" cy="78" rx="7" ry="10" fill="'+col+'" stroke="'+dk+'" stroke-width="2.5"/><ellipse cx="99" cy="78" rx="7" ry="10" fill="'+col+'" stroke="'+dk+'" stroke-width="2.5"/>';
-  s+='<g fill="url(#'+id+')" stroke="'+dk+'" stroke-width="3">'+bodies[shape]+'</g>';
-  // accessory by sector
-  const A={
-   antenna:'<path d="M60 38 V18" stroke="'+dk+'" stroke-width="3"/><circle class="spk" cx="60" cy="15" r="5" fill="#7af0ff" stroke="'+dk+'" stroke-width="2"/>',
-   headset:'<path d="M28 62 Q28 26 60 26 Q92 26 92 62" fill="none" stroke="#3b2a5c" stroke-width="5"/><rect x="22" y="56" width="10" height="16" rx="4" fill="#3b2a5c"/><rect x="88" y="56" width="10" height="16" rx="4" fill="#3b2a5c"/>',
-   tophat:'<rect x="44" y="14" width="32" height="24" rx="3" fill="#24302a"/><rect x="36" y="34" width="48" height="6" rx="3" fill="#24302a"/><rect x="44" y="28" width="32" height="5" fill="#ffd86b"/>',
-   nurse:'<path d="M40 40 Q40 22 60 22 Q80 22 80 40Z" fill="#fff" stroke="'+dk+'" stroke-width="2"/><rect x="57" y="26" width="6" height="12" fill="#ff5c7a"/><rect x="54" y="29" width="12" height="6" fill="#ff5c7a"/>',
-   bag:'<path d="M88 60 h18 l-2 24 h-14Z" fill="#ff8fbd" stroke="'+dk+'" stroke-width="2"/><path d="M92 60 q5 -9 10 0" fill="none" stroke="'+dk+'" stroke-width="2"/><path d="M46 38 Q60 28 74 38" fill="#ffd36b" stroke="'+dk+'" stroke-width="2"/>',
-   sprout:'<path d="M60 40 V26" stroke="#3f8f2f" stroke-width="3"/><path d="M60 28 Q48 16 40 24 Q50 32 60 28Z M60 26 Q72 12 82 20 Q72 30 60 26Z" fill="#7cc24f" stroke="#3f8f2f" stroke-width="2"/>',
-   hardhat:'<path d="M34 42 Q34 18 60 18 Q86 18 86 42Z" fill="#ffc93c" stroke="#a87a12" stroke-width="2"/><rect x="28" y="40" width="64" height="6" rx="3" fill="#ffb21e" stroke="#a87a12" stroke-width="2"/>',
-   bulb:'<circle class="spk" cx="60" cy="18" r="11" fill="#fff36b" stroke="#a89412" stroke-width="2"/><rect x="55" y="28" width="10" height="8" fill="#8a8f98"/>',
-   roof:'<path d="M32 40 L60 16 L88 40Z" fill="#e2553f" stroke="#8f2c1f" stroke-width="2"/><rect x="74" y="20" width="6" height="12" fill="#8f2c1f"/>',
-   crystal:'<path d="M60 12 l9 14 l-9 14 l-9 -14Z" fill="#c3a6ff" stroke="'+dk+'" stroke-width="2"/><path class="spk" d="M76 20 l2 4 l4 2 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -2Z" fill="#fff"/>',
-   bolt:'<path d="M64 12 L50 32 H60 L54 46 L72 24 H62Z" fill="#ffcf5c" stroke="#a8641e" stroke-width="2"/>',
-  };
-  if(th.acc && !(d.tier==='S+')) s+=A[th.acc];
-  // face
-  const ey=66, ex=[47,73];
-  const eyeType = mood===1 ? 2 : mood===-1 ? 4 : Math.floor(r()*3);
-  s+='<g class="'+(eyeType===2?'':'blink')+'">';
-  ex.forEach(x=>{
-    if(eyeType===0) s+='<circle cx="'+x+'" cy="'+ey+'" r="5" fill="#1d2230"/><circle cx="'+(x+1.6)+'" cy="'+(ey-1.8)+'" r="1.6" fill="#fff"/>';
-    else if(eyeType===1) s+='<ellipse cx="'+x+'" cy="'+ey+'" rx="7" ry="8" fill="#fff" stroke="#1d2230" stroke-width="2"/><circle cx="'+x+'" cy="'+(ey+1)+'" r="4.5" fill="#1d2230"/><circle cx="'+(x+1.5)+'" cy="'+(ey-1)+'" r="1.6" fill="#fff"/>';
-    else if(eyeType===2) s+='<path d="M'+(x-6)+' '+(ey+2)+' Q'+x+' '+(ey-7)+' '+(x+6)+' '+(ey+2)+'" fill="none" stroke="#1d2230" stroke-width="3" stroke-linecap="round"/>';
-    else s+='<circle cx="'+x+'" cy="'+ey+'" r="4.5" fill="#1d2230"/><path d="M'+(x-7)+' '+(ey-11+(x<60?-2:2))+' L'+(x+7)+' '+(ey-11+(x<60?2:-2))+'" stroke="#1d2230" stroke-width="2.5" stroke-linecap="round"/>';
-  });
-  s+='</g><ellipse cx="38" cy="78" rx="6" ry="3.5" fill="#ff7aa2" opacity=".45"/><ellipse cx="82" cy="78" rx="6" ry="3.5" fill="#ff7aa2" opacity=".45"/>';
-  if(mood===1) s+='<path d="M52 77 Q60 88 68 77Z" fill="#7a2a3a" stroke="#1d2230" stroke-width="2" stroke-linejoin="round"/>';
-  else if(mood===-1) s+='<path d="M53 83 Q60 77 67 83" fill="none" stroke="#1d2230" stroke-width="2.5" stroke-linecap="round"/><path d="M88 50 q4 7 0 10 q-4 -3 0 -10Z" fill="#8fd3ff" stroke="#3a7fb0" stroke-width="1.5"/>';
-  else s+=['<path d="M54 78 Q60 84 66 78" fill="none" stroke="#1d2230" stroke-width="2.5" stroke-linecap="round"/>','<path d="M53 78 q3.5 4 7 0 q3.5 4 7 0" fill="none" stroke="#1d2230" stroke-width="2.5" stroke-linecap="round"/>','<ellipse cx="60" cy="80" rx="3.5" ry="4" fill="#7a2a3a"/>'][Math.floor(r()*3)];
+  if(crownTier) s+='<circle cx="60" cy="68" r="50" fill="#fff3b0" opacity=".35"/>';
+  let top=36, cx=60, b='';
+  const G='url(#'+id+')';
+  if(A==='robot'){
+    const metal='#e4eaf2', edge='#5c6b80';
+    b+='<rect x="42" y="92" width="10" height="13" rx="2" fill="'+edge+'"/><rect x="68" y="92" width="10" height="13" rx="2" fill="'+edge+'"/><rect x="38" y="102" width="18" height="6" rx="3" fill="'+edge+'"/><rect x="64" y="102" width="18" height="6" rx="3" fill="'+edge+'"/>';
+    b+=arms(24,96,76,metal,edge);
+    b+='<rect x="28" y="60" width="64" height="36" rx="10" fill="'+G+'" stroke="'+dk+'" stroke-width="3"/>';
+    b+='<rect x="36" y="66" width="12" height="8" rx="2" fill="'+metal+'"/><circle class="spk" cx="76" cy="70" r="3" fill="#ff5c7a"/><circle class="spk" style="animation-delay:.6s" cx="84" cy="70" r="3" fill="#7dffc8"/>';
+    b+='<rect x="30" y="20" width="60" height="42" rx="13" fill="'+metal+'" stroke="'+edge+'" stroke-width="3"/><circle cx="29" cy="41" r="5" fill="'+edge+'"/><circle cx="91" cy="41" r="5" fill="'+edge+'"/>';
+    b+='<rect x="36" y="27" width="48" height="28" rx="8" fill="#16203a"/>';
+    if(!crownTier) b+= v<.5 ? '<path d="M60 20 V9" stroke="'+edge+'" stroke-width="3"/><circle class="spk" cx="60" cy="7" r="4.5" fill="'+col+'" stroke="'+edge+'" stroke-width="2"/>' : '<path d="M42 20 L36 8 M78 20 L84 8" stroke="'+edge+'" stroke-width="3"/><circle cx="36" cy="7" r="3.5" fill="'+col+'"/><circle cx="84" cy="7" r="3.5" fill="'+col+'"/>';
+    b+=face(60,39,10,true); top=20;
+  } else if(A==='banker'){
+    b+=feet('#2b3550');
+    b+=arms(23,97,78,'#2b3550','#1a2236');
+    b+='<ellipse cx="60" cy="70" rx="36" ry="35" fill="'+G+'" stroke="'+dk+'" stroke-width="3"/>';
+    b+='<path d="M26 80 Q28 104 60 105 Q92 104 94 80 L73 72 L60 96 L47 72Z" fill="#2b3550"/><path d="M47 72 L60 96 L73 72Z" fill="#fff"/>';
+    const tie=['#d6304f','#e0a800','#2f7de1'][Math.floor(v*3)];
+    b+='<path d="M57 73 h6 l2 4 l-3 15 h-4 l-3 -15Z" fill="'+tie+'"/>';
+    b+=face(60,60,12,false);
+    b+='<path d="M50 69 q5 -4 10 0 q5 -4 10 0 q-5 4 -10 1 q-5 3 -10 -1Z" fill="#4a3426"/>'; // mustache
+    if(v>.6) b+='<circle cx="72" cy="60" r="8" fill="none" stroke="#c9a24a" stroke-width="2"/><path d="M80 61 q4 10 0 20" fill="none" stroke="#c9a24a" stroke-width="1.5"/>';
+    if(!crownTier) b+='<rect x="42" y="12" width="36" height="26" rx="3" fill="#1d2230"/><rect x="34" y="34" width="52" height="6" rx="3" fill="#1d2230"/><rect x="42" y="28" width="36" height="5" fill="#ffd86b"/>';
+  } else if(A==='doctor'){
+    b+=feet(dk);
+    b+=arms(23,97,78,'#fff',dk);
+    b+='<ellipse cx="60" cy="70" rx="36" ry="35" fill="'+G+'" stroke="'+dk+'" stroke-width="3"/>';
+    b+='<path d="M27 82 Q30 104 60 105 Q90 104 93 82 L76 74 L60 104 L44 74Z" fill="#fff" stroke="#c8d3df" stroke-width="2"/>';
+    b+='<path d="M46 74 Q46 92 60 92 Q74 92 74 74" fill="none" stroke="#5c6b80" stroke-width="2.5"/><circle cx="74" cy="94" r="5" fill="#c8d3df" stroke="#5c6b80" stroke-width="2"/>';
+    b+='<rect x="76" y="80" width="10" height="3" rx="1" fill="#ff5c7a"/><rect x="79.5" y="76.5" width="3" height="10" rx="1" fill="#ff5c7a"/>';
+    b+=face(60,62,12,false);
+    if(!crownTier) b+= v<.5 ? '<circle cx="60" cy="40" r="9" fill="#e8eef5" stroke="#8a96a8" stroke-width="2"/><circle cx="60" cy="40" r="4" fill="#fff"/><path d="M30 44 Q60 30 90 44" fill="none" stroke="#8a96a8" stroke-width="2"/>'
+      : '<path d="M40 40 Q40 22 60 22 Q80 22 80 40Z" fill="#fff" stroke="#c8d3df" stroke-width="2"/><rect x="57" y="25" width="6" height="12" fill="#ff5c7a"/><rect x="54" y="28" width="12" height="6" fill="#ff5c7a"/>';
+  } else if(A==='tv'){
+    b+='<rect x="38" y="94" width="8" height="12" fill="'+dk+'"/><rect x="74" y="94" width="8" height="12" fill="'+dk+'"/>';
+    b+=arms(20,100,74,col,dk);
+    b+='<rect x="22" y="40" width="76" height="58" rx="13" fill="'+G+'" stroke="'+dk+'" stroke-width="3"/>';
+    b+='<rect x="30" y="48" width="50" height="40" rx="9" fill="#16203a"/><path d="M33 52 h12" stroke="#fff" stroke-opacity=".25" stroke-width="3" stroke-linecap="round"/>';
+    b+='<circle cx="89" cy="58" r="4" fill="'+dk+'"/><circle cx="89" cy="72" r="4" fill="'+dk+'"/><rect x="85" y="82" width="8" height="2" fill="'+dk+'"/>';
+    if(!crownTier) b+='<path d="M52 40 L40 16 M68 40 L80 16" stroke="'+dk+'" stroke-width="3"/><circle cx="40" cy="15" r="4" fill="'+col+'" stroke="'+dk+'" stroke-width="2"/><circle cx="80" cy="15" r="4" fill="'+col+'" stroke="'+dk+'" stroke-width="2"/>';
+    b+=face(55,64,9,true); top=40;
+    b+='<g fill="#7dffc8" opacity=".8"><rect x="68" y="80" width="2" height="4"/><rect x="71" y="78" width="2" height="6"/><rect x="74" y="76" width="2" height="8"/></g>';
+  } else if(A==='bag'){
+    b+=feet(dk);
+    b+=arms(22,98,78,col,dk);
+    b+='<path d="M42 50 Q42 28 60 28 Q78 28 78 50" fill="none" stroke="'+dk+'" stroke-width="5"/>';
+    b+='<path d="M28 48 H92 L97 104 H23Z" fill="'+G+'" stroke="'+dk+'" stroke-width="3" stroke-linejoin="round"/><path d="M28 48 L34 56 H86 L92 48" fill="'+shade(col,.88)+'"/>';
+    b+='<circle cx="42" cy="52" r="2.5" fill="'+dk+'"/><circle cx="78" cy="52" r="2.5" fill="'+dk+'"/>';
+    if(v<.5) b+='<path d="M60 84 l-5 -5 a3.5 3.5 0 0 1 5 -5 a3.5 3.5 0 0 1 5 5Z" fill="#ff5c7a" opacity=".8"/>'; else b+='<path d="M26 60 h4 M90 64 h4" stroke="#fff" stroke-width="3"/><rect x="74" y="78" width="14" height="8" rx="2" fill="#fff" transform="rotate(-12 81 82)"/><text x="81" y="85" font-size="6" text-anchor="middle" fill="#d6304f" font-weight="800" transform="rotate(-12 81 82)">SALE</text>';
+    b+=face(60,68,12,false); top=30;
+  } else if(A==='fruit'){
+    const fr=[['#ff5c5c','#b8282f'],['#ffa53a','#c06a00'],['#ffe14d','#b09400'],['#9be05c','#4f8f22']][Math.floor(v*4)];
+    b+=feet(shade(fr[0],.6));
+    b+=arms(22,98,80,fr[0],fr[1]);
+    b+='<path d="M60 40 C40 28 20 42 22 68 C24 96 44 106 60 100 C76 106 96 96 98 68 C100 42 80 28 60 40Z" fill="'+fr[0]+'" stroke="'+fr[1]+'" stroke-width="3"/><ellipse cx="42" cy="54" rx="8" ry="5" fill="#fff" opacity=".35" transform="rotate(-30 42 54)"/>';
+    if(!crownTier) b+='<path d="M60 40 Q60 30 64 24" stroke="#6b4a2a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M63 28 Q76 16 86 24 Q76 34 63 28Z" fill="#5fbf4a" stroke="#3f8f2f" stroke-width="2"/>';
+    b+=face(60,66,12,false); top=38;
+  } else if(A==='gear'){
+    b+=feet('#5c6b80');
+    b+=arms(20,100,80,col,dk);
+    let teeth=''; for(let k=0;k<10;k++) teeth+='<rect x="54" y="30" width="12" height="14" rx="2" transform="rotate('+(k*36)+' 60 70)"/>';
+    b+='<g fill="'+dk+'">'+teeth+'</g><circle cx="60" cy="70" r="34" fill="'+G+'" stroke="'+dk+'" stroke-width="3"/><circle cx="60" cy="70" r="26" fill="'+lt+'" opacity=".55"/>';
+    if(!crownTier) b+='<path d="M34 46 Q34 22 60 22 Q86 22 86 46Z" fill="#ffc93c" stroke="#a87a12" stroke-width="2"/><rect x="28" y="44" width="64" height="6" rx="3" fill="#ffb21e" stroke="#a87a12" stroke-width="2"/><rect x="56" y="24" width="8" height="20" rx="2" fill="#ffdd6b"/>';
+    b+=face(60,68,11,false); top=30;
+    if(v>.5) b+='<g transform="rotate(30 100 92)"><rect x="96" y="80" width="6" height="22" rx="2" fill="#8a96a8"/><path d="M93 80 a6 6 0 1 1 12 0 h-3 v-4 h-6 v4Z" fill="#8a96a8"/></g>';
+  } else if(A==='bulb'){
+    const on = mood!==-1;
+    b+='<rect x="44" y="94" width="8" height="12" fill="#5c6b80"/><rect x="68" y="94" width="8" height="12" fill="#5c6b80"/>';
+    b+=arms(24,96,72,on?'#fff6b0':'#e4e4d0','#a89412');
+    if(on) b+='<circle cx="60" cy="56" r="44" fill="#fff36b" opacity=".18"/>';
+    b+='<path d="M60 20 C38 20 26 36 28 54 C30 68 42 74 44 84 H76 C78 74 90 68 92 54 C94 36 82 20 60 20Z" fill="'+(on?'#fff6a8':'#e8e8d8')+'" stroke="#a89412" stroke-width="3"/>';
+    b+='<path d="M50 80 Q55 70 60 78 Q65 70 70 80" fill="none" stroke="#e0a800" stroke-width="2"/>';
+    b+='<rect x="44" y="84" width="32" height="6" rx="2" fill="#a3acba"/><rect x="45" y="90" width="30" height="5" rx="2" fill="#8a96a8"/><rect x="48" y="95" width="24" height="5" rx="2" fill="#a3acba"/>';
+    b+='<ellipse cx="45" cy="36" rx="7" ry="4" fill="#fff" opacity=".7" transform="rotate(-35 45 36)"/>';
+    b+=face(60,52,11,false); top=22;
+  } else if(A==='house'){
+    b+=feet(dk);
+    b+=arms(24,96,82,col,dk);
+    b+='<rect x="30" y="56" width="60" height="48" rx="4" fill="'+G+'" stroke="'+dk+'" stroke-width="3"/>';
+    if(!crownTier) b+='<rect x="74" y="28" width="9" height="20" fill="#8f3b3b"/>';
+    b+='<path d="M22 60 L60 26 L98 60Z" fill="'+(v<.5?'#e2553f':'#6c8fd6')+'" stroke="'+dk+'" stroke-width="3" stroke-linejoin="round"/>';
+    b+='<circle cx="60" cy="46" r="6" fill="#bfe6ff" stroke="#fff" stroke-width="2"/>';
+    b+='<rect x="54" y="88" width="12" height="16" rx="6" fill="#8a5a3c"/>';
+    b+=face(60,68,12,false); top=28;
+  } else if(A==='crystal'){
+    b+=feet(dk);
+    b+='<path d="M28 74 l-10 4 l4 12 l10 -4Z M92 74 l10 4 l-4 12 l-10 -4Z" fill="'+dk+'"/>';
+    b+='<path d="M60 26 L94 48 L94 88 L60 106 L26 88 L26 48Z" fill="'+G+'" stroke="'+dk+'" stroke-width="3" stroke-linejoin="round"/>';
+    b+='<path d="M60 26 L60 50 L94 48 M60 50 L26 48 M60 50 L46 106 M60 50 L74 106" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>';
+    b+='<path class="spk" d="M84 40 l2 4 l4 2 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -2Z" fill="#fff"/>';
+    b+=face(60,68,12,false); top=28;
+  } else if(A==='battery'){
+    const lv=Math.max(0,Math.min(100,d.pp&&d.pp.mom!=null?d.pp.mom:50)), lc=lv>=66?'#3fd07a':lv>=33?'#ffc93c':'#ff5c5c';
+    b+=feet('#3a4256');
+    b+=arms(24,96,76,col,dk);
+    if(!crownTier) b+='<rect x="48" y="22" width="24" height="10" rx="3" fill="#8a96a8" stroke="#5c6b80" stroke-width="2"/>';
+    b+='<rect x="30" y="30" width="60" height="74" rx="13" fill="'+G+'" stroke="'+dk+'" stroke-width="3"/>';
+    b+='<rect x="38" y="74" width="44" height="11" rx="3" fill="#fff" opacity=".85"/><rect x="40" y="76" width="'+(40*lv/100).toFixed(1)+'" height="7" rx="2" fill="'+lc+'"/>';
+    b+='<path d="M80 38 l-6 9 h4 l-3 8 l8 -10 h-4 l3 -7Z" fill="#fff" opacity=".9"/>';
+    b+=face(60,52,11,false); top=30;
+  } else {
+    b+=feet(dk); b+=arms(21,99,78,col,dk);
+    b+='<ellipse cx="60" cy="72" rx="38" ry="34" fill="'+G+'" stroke="'+dk+'" stroke-width="3"/>';
+    b+=face(60,66,13,false);
+  }
+  s+=b;
+  if(mood===-1 && A!=='robot' && A!=='tv') s+='<path d="M92 '+(top+16)+' q4 7 0 10 q-4 -3 0 -10Z" fill="#8fd3ff" stroke="#3a7fb0" stroke-width="1.5"/>';
   // belly tag
-  const tl=d.t.length; s+='<rect x="'+(60-tl*4.2-5)+'" y="88" width="'+(tl*8.4+10)+'" height="13" rx="6.5" fill="#fff" opacity=".85"/><text x="60" y="98" font-size="10" font-weight="800" text-anchor="middle" fill="'+dk+'" font-family="system-ui,sans-serif">'+d.t+'</text>';
+  const tl=d.t.length, ty=A==='bulb'?60:88; s+='<rect x="'+(60-tl*4.2-5)+'" y="'+(A==='battery'?88:ty)+'" width="'+(tl*8.4+10)+'" height="13" rx="6.5" fill="#fff" opacity=".88"/><text x="60" y="'+((A==='battery'?88:ty)+10)+'" font-size="10" font-weight="800" text-anchor="middle" fill="'+dk+'" font-family="system-ui,sans-serif">'+d.t+'</text>';
   // tier deco
-  if(d.tier==='S+') s+='<path d="M40 34 L44 16 L52 26 L60 10 L68 26 L76 16 L80 34Z" fill="#ffd23f" stroke="#b07a00" stroke-width="2" stroke-linejoin="round"/><circle cx="60" cy="24" r="3" fill="#ff4f7a"/>'
+  const ty0=top-36;
+  if(crownTier) s+='<g transform="translate(0,'+ty0+')"><path d="M40 34 L44 16 L52 26 L60 10 L68 26 L76 16 L80 34Z" fill="#ffd23f" stroke="#b07a00" stroke-width="2" stroke-linejoin="round"/><circle cx="60" cy="24" r="3" fill="#ff4f7a"/></g>'
      +[[14,30],[104,26],[16,96],[106,92]].map(([x,y],i)=>'<path class="spk" style="animation-delay:'+(i*.4)+'s" d="M'+x+' '+(y-6)+' l2 4 l4 2 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -2Z" fill="#ffd23f"/>').join('');
-  else if(d.tier==='S') s+='<path d="M96 36 l3 6 l7 1 l-5 5 l1 7 l-6 -3 l-6 3 l1 -7 l-5 -5 l7 -1Z" fill="#c27df0" stroke="#6c2c91" stroke-width="1.5"/>';
-  else if(d.tier==='A') s+='<path d="M86 42 l8 -5 v10Z M86 42 l-8 -5 v10Z" fill="#5fa2f5" stroke="#1f5fbf" stroke-width="1.5"/><circle cx="86" cy="42" r="2.5" fill="#1f5fbf"/>';
+  else if(d.tier==='S') s+='<path d="M104 '+(top)+' l3 6 l7 1 l-5 5 l1 7 l-6 -3 l-6 3 l1 -7 l-5 -5 l7 -1Z" fill="#c27df0" stroke="#6c2c91" stroke-width="1.5"/>';
+  else if(d.tier==='A') s+='<g transform="translate(16,'+(top+6)+')"><path d="M0 0 l8 -5 v10Z M0 0 l-8 -5 v10Z" fill="#5fa2f5" stroke="#1f5fbf" stroke-width="1.5"/><circle r="2.5" fill="#1f5fbf"/></g>';
   return s+'</g></svg>';
 }
-
