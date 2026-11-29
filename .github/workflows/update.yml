@@ -34,7 +34,7 @@ jobs:
       - name: รวมไฟล์เว็บ
         run: |
           mkdir -p _site
-          cp index.html data.json _site/
+          cp index.html cards.html power.js data.json _site/
           cp -r vendor _site/vendor
           if [ -d history ]; then cp -r history _site/history; fi
       - uses: actions/configure-pages@v5

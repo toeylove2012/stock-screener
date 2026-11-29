@@ -150,7 +150,7 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
 </head>
 <body>
 <header class="top">
-  <h1>ตัวกรองหุ้นสหรัฐ</h1>
+  <h1>ตัวกรองหุ้นสหรัฐ <a href="cards.html" style="font-size:13px;font-weight:600;margin-left:10px;padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,#f5c542,#e08a00);color:#fff;text-decoration:none;vertical-align:middle">🎴 โหมดการ์ด</a></h1>
   <div class="stamp">กำลังโหลดข้อมูล…</div>
 </header>
 
@@ -711,6 +711,7 @@ $('#copyCsv').onclick=async()=>{
 };
 
 render();
+if(location.hash){ const t0=decodeURIComponent(location.hash.slice(1)); if(DATA.find(x=>x.t===t0)) openD(t0); }
 
 }
 boot().catch(e=>{document.body.insertAdjacentHTML('beforeend','<p style="padding:20px">โหลดข้อมูลไม่ได้: '+e.message+' (ต้องเปิดผ่านเว็บ เช่น GitHub Pages ไม่ใช่เปิดไฟล์ตรงๆ)</p>');});
