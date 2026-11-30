@@ -252,6 +252,7 @@ function spawn(list){
     const w={d,el,x:A.x0+Math.random()*(A.x1-A.x0),y:A.y0+Math.random()*(A.y1-A.y0),tx:0,ty:0,wait:Math.random()*120,sleep:false,talk:0};
     w.tx=w.x; w.ty=w.y;
     if(NIGHT && Math.random()<0.35){ w.sleep=true; el.classList.add('sleep'); }
+    setTimeout(()=>setExp(w,baseExp(w)),0);
     el.onclick=()=>openP(d); el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openP(d);} };
     world.appendChild(el); walkers.push(w);
   });
@@ -310,7 +311,40 @@ function morningRound(){
   const rest=awake.filter(w=>!used.has(w)); for(let i=0;i+1<rest.length;i+=2) pairs.push([rest[i],rest[i+1]]);
   pairs.filter(([a,b])=>!greeted(a.d.t,b.d.t)).slice(0,4).forEach(([a,b],k)=>setTimeout(()=>{ if(!a.el.isConnected||greeted(a.d.t,b.d.t)||busy(a)||busy(b)) return; b.tx=Math.min(Math.max(a.x+60,area().x0),area().x1); b.ty=a.y; a.wait=Math.max(a.wait,150); setTimeout(()=>{ if(a.el.isConnected&&!greeted(a.d.t,b.d.t)) startGreet(a,b); },2200); },1200+k*14000));
 }
-function say(w,text,ms){ const b=w.el.querySelector('.bubble'); b.textContent=text; b.classList.add('on'); w.talk=(ms||readMs(text))/16; }
+/* ---------- อารมณ์และท่าทาง ---------- */
+const EMO_RULES=[
+ [/👋|หวัดดี|อรุณ|มอร์นิ่ง|ดีจ้า/,'h','wave'],
+ [/🥹|🫂|💕|💗|🤝|🙏|กอด|ภูมิใจ|ขอบคุณ|ยินดี/,'l','hug'],
+ [/😢|😭|🥲|😩|😰|😮‍💨|🫠|T-T|😓|💔|😵|เศร้า|แย่|เจ็บ|ปวดหัว|เหนื่อย/,'s','droop'],
+ [/😤|🙄|😒|💢|อย่ามา|ฟลุค/,'a','angry'],
+ [/😳|👀|😱|😬|ห๊ะ|อ่าว|จริงเหรอ/,'o','jump'],
+ [/🎉|🥳|🚀|🤑|ฟิน|เย้|บิน/,'h','cheer'],
+ [/😆|😎|💚|😁|☺️|😄|👏|🙌|😂|555|💪/,'h',null],
+ [/😏|🤭|💅/,'h','shrug'],
+ [/🤔|🤨|…|ลุ้น/,'n','think'],
+];
+function emoOf(text){ for(const [rx,x,g] of EMO_RULES) if(rx.test(text)) return {x,g}; return {x:null,g:null}; }
+const svgOf=w=>w.el.querySelector('svg.mas');
+const baseExp=w=>w.sleep?'z':(w.d.chg!=null&&w.d.chg>=1.5?'h':w.d.chg!=null&&w.d.chg<=-1.5?'s':'n');
+function setExp(w,x,ms){ const sv=svgOf(w); if(!sv) return; sv.classList.remove('x-n','x-h','x-s','x-a','x-o','x-l','x-z'); sv.classList.add('x-'+x); clearTimeout(w.expT); if(ms) w.expT=setTimeout(()=>{ const v=svgOf(w); if(!v) return; v.classList.remove('x-n','x-h','x-s','x-a','x-o','x-l','x-z'); v.classList.add('x-'+baseExp(w)); },ms); }
+function gesture(w,g,ms){ if(!g) return; const c='g-'+g; w.el.classList.add(c); clearTimeout((w.gT=w.gT||{})[c]); w.gT[c]=setTimeout(()=>w.el.classList.remove(c),ms||1800); }
+function say(w,text,ms){ const b=w.el.querySelector('.bubble'); b.textContent=text; b.classList.add('on'); const dur=ms||readMs(text); w.talk=dur/16;
+  const e=emoOf(text); if(e.x) setExp(w,e.x,dur); if(e.g) gesture(w,e.g,Math.min(dur,e.g==='wave'?2200:2800));
+  w.el.classList.add('talking'); clearTimeout(w.tT); w.tT=setTimeout(()=>w.el.classList.remove('talking'),Math.min(dur,1400+text.length*55)); }
+/* พฤติกรรมเล็กๆ ตอนว่าง */
+function idleAct(w){
+  const m=baseExp(w), r=Math.random();
+  if(w.sleep){ if(r<.4){ gesture(w,'stretch',1400); setExp(w,'o',1400); } return; }
+  if(m==='s'&&r<.5){ gesture(w,'droop',2500); burst(w,'💭',1,'up'); return; }
+  if(m==='h'&&r<.4){ gesture(w,'cheer',1600); return; }
+  const acts=['look','look','tap','scratch','stretch','shrug'];
+  const a=acts[Math.floor(Math.random()*acts.length)];
+  if(a==='look'){ const c=pick(['look-l','look-r','look-u']); w.el.classList.add(c); setTimeout(()=>w.el.classList.remove(c),1500); }
+  else if(a==='scratch'){ gesture(w,'scratch',1500); setExp(w,'o',1500); }
+  else if(a==='stretch'){ gesture(w,'stretch',1300); }
+  else if(a==='tap'){ gesture(w,'tap',2000); }
+  else if(a==='shrug'){ gesture(w,'shrug',1200); }
+}
 let tick=0;
 function loop(){
   const A=area(), sp=1.1;
@@ -329,6 +363,7 @@ function loop(){
     w.el.style.transform='translate('+w.x+'px,'+(w.y-96*k)+'px) scale('+k.toFixed(3)+')';
     w.el.style.zIndex=Math.round(w.y)+(w.talk>0?2000:0);
   });
+  if(tick%80===40){ const c=walkers.filter(w=>!busy(w)&&w.wait>40); if(c.length) idleAct(pick(c)); }
   // ท่าพิเศษแบบสุ่ม
   if(tick%420===210 && walkers.length){ const c=walkers.filter(w=>!w.sleep&&!busy(w)); if(c.length){ const w=pick(c); if(Math.random()<0.4&&situational(w)){} else special(w); } }
   // chatter
@@ -371,7 +406,7 @@ function burst(w,emo,n,mode){ for(let i=0;i<n;i++){ const a=Math.random()*Math.P
 function bodyAnim(w,cls,ms){ const b=w.el.querySelector('.body'); b.classList.remove(cls); void b.offsetWidth; b.classList.add(cls); w.el.classList.remove('moving'); w.wait=Math.max(w.wait,Math.round(ms/16)+20); w.busy=Math.max(w.busy||0,Date.now()+ms); setTimeout(()=>b.classList.remove(cls),ms); }
 function special(w){
   const P=personaOf(w.d), prop=P?P.prop:null, f=FAM_OF[prop]||'hop', emo=EMO[prop]||'✨', ms=DUR[f]||2000;
-  bodyAnim(w,MOTION[f]||'a-hop',ms);
+  bodyAnim(w,MOTION[f]||'a-hop',ms); setExp(w,f==='shield'?'a':'h',ms); if(f!=='launch'&&f!=='zoom'&&f!=='roll') gesture(w,'cheer',Math.min(ms,1600));
   if(f==='shield'){ pt(w,'🦠',0,0,'bug'); setTimeout(()=>burst(w,'💥',3),900); }
   else if(f==='cast'){ const fx=w.el.querySelector('.fx'); [0,350,700].forEach(dl=>setTimeout(()=>{ const r=document.createElement('span'); r.className='ring'; fx.appendChild(r); setTimeout(()=>r.remove(),1500); },dl)); burst(w,emo,3,'up'); }
   else if(f==='swipe'){ const fx=w.el.querySelector('.fx'); setTimeout(()=>{ const t=document.createElement('span'); t.className='tagfx'; t.textContent='ติ๊ด ✓'; fx.appendChild(t); setTimeout(()=>t.remove(),1900); },900); }
@@ -383,17 +418,17 @@ function special(w){
 }
 function situational(w){
   const d=w.d;
-  if(d.chg!=null&&d.chg>=2){ bodyAnim(w,'a-dance',2000); burst(w,'🎉',4); burst(w,'🎊',4,'up'); return true; }
-  if(d.chg!=null&&d.chg<=-2){ bodyAnim(w,'a-sulk',2200); burst(w,'💧',3,'fall'); return true; }
-  if(d.nw&&d.nw.ts&&Date.now()/1000-d.nw.ts<172800){ const fx=w.el.querySelector('.fx'); const p=document.createElement('span'); p.className='paper'; p.textContent='📰'; fx.appendChild(p); setTimeout(()=>p.remove(),2500); bodyAnim(w,'a-sway',2400); return true; }
-  if(d.tier==='S+'){ bodyAnim(w,'a-pose',2000); burst(w,'✨',6); return true; }
+  if(d.chg!=null&&d.chg>=2){ gesture(w,'dance',2200); setExp(w,'h',2200); bodyAnim(w,'a-dance',2000); burst(w,'🎉',4); burst(w,'🎊',4,'up'); return true; }
+  if(d.chg!=null&&d.chg<=-2){ gesture(w,'droop',2600); setExp(w,'s',2600); bodyAnim(w,'a-sulk',2200); burst(w,'💧',3,'fall'); return true; }
+  if(d.nw&&d.nw.ts&&Date.now()/1000-d.nw.ts<172800){ const fx=w.el.querySelector('.fx'); const p=document.createElement('span'); p.className='paper'; p.textContent='📰'; fx.appendChild(p); setTimeout(()=>p.remove(),2500); gesture(w,'think',2400); setExp(w,'o',2400); bodyAnim(w,'a-sway',2400); return true; }
+  if(d.tier==='S+'){ gesture(w,'cheer',2000); setExp(w,'h',2000); bodyAnim(w,'a-pose',2000); burst(w,'✨',6); return true; }
   return false;
 }
 function midFx(a,b,txt){ const e=document.createElement('span'); e.className='midfx'; e.textContent=txt; e.style.left=((a.x+b.x)/2+48)+'px'; e.style.top=(Math.min(a.y,b.y)-90)+'px'; world.appendChild(e); setTimeout(()=>e.remove(),1900); }
 function meetFx(a,b){
   const R=relOf(a.d.t,b.d.t); if(!R) return;
-  if(R.type==='f'){ bodyAnim(a,'a-hop',1200); bodyAnim(b,'a-hop',1200); midFx(a,b,'🙌'); setTimeout(()=>midFx(a,b,'💕'),500); }
-  else { bodyAnim(a,'a-buzz',1200); bodyAnim(b,'a-buzz',1200); midFx(a,b,'⚡'); setTimeout(()=>midFx(a,b,'😤'),400); }
+  if(R.type==='f'){ [a,b].forEach(w=>{ gesture(w,'hug',1600); setExp(w,'l',1600); }); bodyAnim(a,'a-hop',1200); bodyAnim(b,'a-hop',1200); midFx(a,b,'🙌'); setTimeout(()=>midFx(a,b,'💕'),500); }
+  else { [a,b].forEach(w=>{ gesture(w,'angry',1500); setExp(w,'a',1500); }); bodyAnim(a,'a-buzz',1200); bodyAnim(b,'a-buzz',1200); midFx(a,b,'⚡'); setTimeout(()=>midFx(a,b,'😤'),400); }
 }
 /* ---------- maps ---------- */
 function show(m){

@@ -233,56 +233,89 @@ function propRank(t,prop){
   return PROP_RANK[t]||0;
 }
 function mascotSVG(d,P){
-  const r=rng(d.t+'#m'), id='m'+d.t.replace(/[^A-Za-z0-9]/g,''), crownTier=d.tier==='S+';
+  const r=rng(d.t+'#m'), crownTier=d.tier==='S+';
   const mood = d.chg==null?0 : d.chg>=1.5?1 : d.chg<=-1.5?-1 : 0;
   const K='#1d2230', rank=propRank(d.t,P.prop);
   const hue=[0,40,-40,80,-80,140,-140,180,110,-110,60,-60][rank%12];
-  const S=2.25, X=60-16*S, Y=100-30*S;           // วางสิ่งของ 32x32 ให้กว้าง ~72px ยืนบนพื้นที่ y≈100
+  const S=2.25, X=60-16*S, Y=100-30*S, BOT=Y+30*S-6;
   const fa=FACE_AT[P.prop]||[16,16], fx=X+fa[0]*S, fy=Y+fa[1]*S;
-  const eyeT = mood===1?2 : mood===-1?3 : Math.floor(r()*2), mouthT=Math.floor(r()*3);
-  let s='<svg class="ch" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">';
-  s+='<ellipse cx="60" cy="110" rx="30" ry="5" fill="#000" opacity=".12"/><g class="bob" style="animation-delay:-'+(r()*2.6).toFixed(2)+'s">';
+  const eyeT=Math.floor(r()*2), mouthT=Math.floor(r()*3), base=mood===1?'h':mood===-1?'s':'n';
+  const ay=Y+18*S, sL=X+4, sR=X+32*S-4;
+  let s='<svg class="ch mas x-'+base+'" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">';
+  s+='<ellipse class="shadow" cx="60" cy="110" rx="30" ry="5" fill="#000" opacity=".12"/><g class="bob" style="animation-delay:-'+(r()*2.6).toFixed(2)+'s">';
   if(crownTier) s+='<circle cx="60" cy="64" r="52" fill="#fff3b0" opacity=".4"/>';
-  // ขา
-  s+='<path d="M50 '+(Y+30*S-6)+' v'+(106-(Y+30*S-6))+'M70 '+(Y+30*S-6)+' v'+(106-(Y+30*S-6))+'" stroke="'+K+'" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="47" cy="106" rx="7" ry="3.6" fill="'+K+'"/><ellipse cx="73" cy="106" rx="7" ry="3.6" fill="'+K+'"/>';
-  // แขน
-  const ay=Y+18*S;
-  s+= mood===1 ? '<path d="M'+(X+4)+' '+ay+' Q'+(X-8)+' '+(ay-10)+' '+(X-6)+' '+(ay-24)+'M'+(X+32*S-4)+' '+ay+' Q'+(X+32*S+8)+' '+(ay-10)+' '+(X+32*S+6)+' '+(ay-24)+'" stroke="'+K+'" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="'+(X-6)+'" cy="'+(ay-25)+'" r="4.2" fill="#fff" stroke="'+K+'" stroke-width="2"/><circle cx="'+(X+32*S+6)+'" cy="'+(ay-25)+'" r="4.2" fill="#fff" stroke="'+K+'" stroke-width="2"/>'
-             : '<path d="M'+(X+4)+' '+ay+' Q'+(X-9)+' '+(ay+4)+' '+(X-7)+' '+(ay+16)+'M'+(X+32*S-4)+' '+ay+' Q'+(X+32*S+9)+' '+(ay+4)+' '+(X+32*S+7)+' '+(ay+16)+'" stroke="'+K+'" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="'+(X-7)+'" cy="'+(ay+17)+'" r="4.2" fill="#fff" stroke="'+K+'" stroke-width="2"/><circle cx="'+(X+32*S+7)+'" cy="'+(ay+17)+'" r="4.2" fill="#fff" stroke="'+K+'" stroke-width="2"/>';
+  // ขา (หมุนที่สะโพก)
+  const leg=(cls,hx,fxx)=>'<g class="'+cls+'" style="transform-origin:'+hx+'px '+BOT+'px"><path d="M'+hx+' '+BOT+' L'+hx+' 104" stroke="'+K+'" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="'+fxx+'" cy="106" rx="7" ry="3.6" fill="'+K+'"/></g>';
+  s+=leg('legL',50,47)+leg('legR',70,73);
+  // แขน (หมุนที่ไหล่) ท่าพื้นฐานห้อยลง ถ้าอารมณ์ดีจะชูขึ้นด้วย CSS
+  const arm=(cls,sx,dir)=>'<g class="'+cls+'" style="transform-origin:'+sx+'px '+ay+'px"><path d="M'+sx+' '+ay+' q'+(-11*dir)+' 5 '+(-10*dir)+' 17" stroke="'+K+'" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="'+(sx-10*dir)+'" cy="'+(ay+18)+'" r="4.4" fill="#fff" stroke="'+K+'" stroke-width="2"/></g>';
+  s+=arm('armL',sL,1)+arm('armR',sR,-1);
   // ตัว = สิ่งของ
-  s+='<g transform="translate('+X+' '+Y+') scale('+S+')"'+(hue?' style="filter:hue-rotate('+hue+'deg)"':'')+'>'+P.svg+'</g>';
-  // สิ่งของรูปทรงผอม ใส่วงกลมรองหน้าให้หน้าไม่ลอย
+  s+='<g class="torso" style="transform-origin:60px '+BOT+'px"><g transform="translate('+X+' '+Y+') scale('+S+')"'+(hue?' style="filter:hue-rotate('+hue+'deg)"':'')+'>'+P.svg+'</g>';
   if(['tower','wind','robotarm','compass','pin','microscope','pumpjack','scale','drill','hammer','wrench','tools','laser','cable','dna','grain','syringe','excavator','jet','atom','tree','bulb2','sprout','rocket','pipe','paint','chicken','leaf','copper','plane'].includes(P.prop))
     s+='<circle cx="'+fx+'" cy="'+(fy+1)+'" r="14" fill="#fff" stroke="'+K+'" stroke-width="2"/>';
-  // หน้า (มีขอบขาวให้เห็นชัดบนทุกสี)
-  const ex=[fx-8,fx+8], ey=fy-2;
-  ex.forEach(x=>{
-    if(eyeT===0) s+='<circle cx="'+x+'" cy="'+ey+'" r="5" fill="#fff" stroke="'+K+'" stroke-width="1.5"/><circle cx="'+(x+.6)+'" cy="'+(ey+.6)+'" r="3" fill="'+K+'"/><circle cx="'+(x+1.6)+'" cy="'+(ey-.8)+'" r="1.1" fill="#fff"/>';
-    else if(eyeT===1) s+='<ellipse cx="'+x+'" cy="'+ey+'" rx="4" ry="5" fill="'+K+'" stroke="#fff" stroke-width="1.8"/><circle cx="'+(x+1.3)+'" cy="'+(ey-1.6)+'" r="1.4" fill="#fff"/>';
-    else if(eyeT===2) s+='<path d="M'+(x-4.5)+' '+(ey+1.5)+' Q'+x+' '+(ey-5)+' '+(x+4.5)+' '+(ey+1.5)+'" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M'+(x-4.5)+' '+(ey+1.5)+' Q'+x+' '+(ey-5)+' '+(x+4.5)+' '+(ey+1.5)+'" fill="none" stroke="'+K+'" stroke-width="2.6" stroke-linecap="round"/>';
-    else s+='<circle cx="'+x+'" cy="'+ey+'" r="4.4" fill="#fff" stroke="'+K+'" stroke-width="1.5"/><circle cx="'+x+'" cy="'+(ey+1)+'" r="2.4" fill="'+K+'"/><path d="M'+(x-5)+' '+(ey-7+(x<fx?-1.5:1.5))+' L'+(x+5)+' '+(ey-7+(x<fx?1.5:-1.5))+'" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M'+(x-5)+' '+(ey-7+(x<fx?-1.5:1.5))+' L'+(x+5)+' '+(ey-7+(x<fx?1.5:-1.5))+'" stroke="'+K+'" stroke-width="2" stroke-linecap="round"/>';
-  });
-  s+='<ellipse cx="'+(fx-13)+'" cy="'+(fy+5)+'" rx="3.6" ry="2.2" fill="#ff7aa2" opacity=".55"/><ellipse cx="'+(fx+13)+'" cy="'+(fy+5)+'" rx="3.6" ry="2.2" fill="#ff7aa2" opacity=".55"/>';
-  const my=fy+6, halo=(dd)=>'<path d="'+dd+'" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="'+dd+'" fill="none" stroke="'+K+'" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>';
-  if(mood===1) s+='<path d="M'+(fx-5.5)+' '+my+' Q'+fx+' '+(my+8)+' '+(fx+5.5)+' '+my+'Z" fill="#7a2a3a" stroke="#fff" stroke-width="1.6"/>';
-  else if(mood===-1) s+=halo('M'+(fx-5)+' '+(my+4)+' Q'+fx+' '+(my-1)+' '+(fx+5)+' '+(my+4));
-  else s+=[halo('M'+(fx-5)+' '+my+' Q'+fx+' '+(my+5)+' '+(fx+5)+' '+my),halo('M'+(fx-6)+' '+my+' q3 3.5 6 0 q3 3.5 6 0'),'<ellipse cx="'+fx+'" cy="'+(my+1.5)+'" rx="2.8" ry="3.2" fill="#7a2a3a" stroke="#fff" stroke-width="1.5"/>'][mouthT];
-  if(mood===-1) s+='<path d="M'+(X+32*S-6)+' '+(Y+6)+' q4 7 0 10 q-4 -3 0 -10Z" fill="#8fd3ff" stroke="#3a7fb0" stroke-width="1.5"/>';
-  // ของแต่งตัว (ไม่ซ้ำกันระหว่างตัวที่ใช้สิ่งของแบบเดียวกัน)
+  // ---------- หน้า หลายอารมณ์ (สลับด้วย class x-? บน svg) ----------
+  const ex=[fx-8,fx+8], ey=fy-2, my=fy+6;
+  const halo=(dd,w)=>'<path d="'+dd+'" fill="none" stroke="#fff" stroke-width="'+(w||5)+'" stroke-linecap="round" stroke-linejoin="round"/><path d="'+dd+'" fill="none" stroke="'+K+'" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>';
+  const brow=(x,tilt)=>halo('M'+(x-5)+' '+(ey-7-tilt*(x<fx?1:-1))+' L'+(x+5)+' '+(ey-7+tilt*(x<fx?1:-1)),4.5);
+  const pupilEye=(x,rr)=>'<circle cx="'+x+'" cy="'+ey+'" r="'+(rr||5)+'" fill="#fff" stroke="'+K+'" stroke-width="1.5"/><g class="pup"><circle cx="'+x+'" cy="'+(ey+.5)+'" r="'+((rr||5)*.6)+'" fill="'+K+'"/><circle cx="'+(x+1.4)+'" cy="'+(ey-1)+'" r="1.1" fill="#fff"/></g>';
+  const arcEye=x=>halo('M'+(x-4.5)+' '+(ey+1.5)+' Q'+x+' '+(ey-5)+' '+(x+4.5)+' '+(ey+1.5));
+  const cheeks=(op)=>'<ellipse cx="'+(fx-13)+'" cy="'+(fy+5)+'" rx="3.6" ry="2.2" fill="#ff7aa2" opacity="'+(op||.55)+'"/><ellipse cx="'+(fx+13)+'" cy="'+(fy+5)+'" rx="3.6" ry="2.2" fill="#ff7aa2" opacity="'+(op||.55)+'"/>';
+  const heart=(x)=>'<path d="M'+x+' '+(ey+4)+' l-5 -5 a3 3 0 0 1 5 -4 a3 3 0 0 1 5 4Z" fill="#ff4f7a" stroke="#fff" stroke-width="1.2"/>';
+  const X_={
+   n: ex.map(x=>eyeT===0?pupilEye(x):'<ellipse cx="'+x+'" cy="'+ey+'" rx="4" ry="5" fill="'+K+'" stroke="#fff" stroke-width="1.8"/><circle cx="'+(x+1.3)+'" cy="'+(ey-1.6)+'" r="1.4" fill="#fff"/>').join('')+cheeks()
+      +[halo('M'+(fx-5)+' '+my+' Q'+fx+' '+(my+5)+' '+(fx+5)+' '+my),halo('M'+(fx-6)+' '+my+' q3 3.5 6 0 q3 3.5 6 0'),'<ellipse cx="'+fx+'" cy="'+(my+1.5)+'" rx="2.8" ry="3.2" fill="#7a2a3a" stroke="#fff" stroke-width="1.5"/>'][mouthT],
+   h: ex.map(arcEye).join('')+cheeks(.8)+'<path d="M'+(fx-6)+' '+my+' Q'+fx+' '+(my+9)+' '+(fx+6)+' '+my+'Z" fill="#7a2a3a" stroke="#fff" stroke-width="1.6"/><path d="M'+(fx-3)+' '+(my+4)+' q3 2 6 0" fill="#ff8fa8"/>',
+   s: ex.map(x=>pupilEye(x,4.4)+brow(x,-2.2)).join('')+halo('M'+(fx-5)+' '+(my+4)+' Q'+fx+' '+(my-1)+' '+(fx+5)+' '+(my+4))+'<path class="tear" d="M'+(fx-9)+' '+(ey+5)+' q2 5 0 7 q-2 -2 0 -7Z" fill="#8fd3ff" stroke="#3a7fb0" stroke-width="1"/>',
+   a: ex.map(x=>pupilEye(x,4.2)+brow(x,2.6)).join('')+'<ellipse cx="'+(fx-13)+'" cy="'+(fy+5)+'" rx="4.2" ry="2.6" fill="#ff3b3b" opacity=".55"/><ellipse cx="'+(fx+13)+'" cy="'+(fy+5)+'" rx="4.2" ry="2.6" fill="#ff3b3b" opacity=".55"/>'+halo('M'+(fx-5)+' '+(my+2)+' L'+(fx+5)+' '+(my+2)),
+   o: ex.map(x=>pupilEye(x,6.2)+brow(x,0)).join('')+'<ellipse cx="'+fx+'" cy="'+(my+2.5)+'" rx="3.6" ry="4.6" fill="#7a2a3a" stroke="#fff" stroke-width="1.6"/>',
+   l: ex.map(x=>heart(x)).join('')+cheeks(.9)+halo('M'+(fx-5)+' '+my+' Q'+fx+' '+(my+6)+' '+(fx+5)+' '+my),
+   z: ex.map(x=>halo('M'+(x-4.5)+' '+ey+' Q'+x+' '+(ey+3.5)+' '+(x+4.5)+' '+ey)).join('')+cheeks(.4)+'<ellipse cx="'+fx+'" cy="'+(my+2)+'" rx="2" ry="2.4" fill="#7a2a3a" stroke="#fff" stroke-width="1.2"/>',
+  };
+  Object.keys(X_).forEach(k=>{ s+='<g class="xp xp-'+k+'">'+X_[k]+'</g>'; });
+  s+='<g class="mo"><ellipse cx="'+fx+'" cy="'+(my+2)+'" rx="4.2" ry="3.8" fill="#7a2a3a" stroke="#fff" stroke-width="1.6"/></g>';
+  s+='</g>'; // torso
+  // ของแต่งตัว
   const acc=(rank+Math.floor(r()*3))%6, top=Y;
   if(!crownTier){
     if(acc===1) s+='<g><circle cx="'+(fx-8)+'" cy="'+(fy-2)+'" r="7" fill="none" stroke="'+K+'" stroke-width="2"/><circle cx="'+(fx+8)+'" cy="'+(fy-2)+'" r="7" fill="none" stroke="'+K+'" stroke-width="2"/><path d="M'+(fx-1)+' '+(fy-2)+'h2" stroke="'+K+'" stroke-width="2"/></g>';
-    else if(acc===2) s+='<path d="M52 '+(top-2)+' l8 5 l8 -5 v10 l-8 -5 l-8 5Z" fill="#ff5c7a" stroke="'+K+'" stroke-width="1.5" transform="translate(0 0)"/><circle cx="60" cy="'+(top+3)+'" r="2.5" fill="#ffd23f"/>';
-    else if(acc===3) s+='<path d="M44 '+(top+2)+' Q44 '+(top-12)+' 60 '+(top-12)+' Q76 '+(top-12)+' 76 '+(top+2)+'Z" fill="#5fa2f5" stroke="'+K+'" stroke-width="1.5"/><path d="M72 '+(top)+' h14" stroke="'+K+'" stroke-width="3" stroke-linecap="round"/>';
-    else if(acc===4) s+='<g transform="translate(74 '+(top-6)+')"><circle r="4" fill="#ff8fbd"/><circle cx="6" cy="0" r="4" fill="#ff8fbd"/><circle cx="3" cy="-5" r="4" fill="#ff8fbd"/><circle cx="3" cy="4" r="4" fill="#ff8fbd"/><circle cx="3" cy="0" r="2.6" fill="#ffd23f"/></g>';
+    else if(acc===2) s+='<path d="M52 '+(top-2)+' l8 5 l8 -5 v10 l-8 -5 l-8 5Z" fill="#ff5c7a" stroke="'+K+'" stroke-width="1.5"/><circle cx="60" cy="'+(top+3)+'" r="2.5" fill="#ffd23f"/>';
+    else if(acc===3) s+='<path d="M44 '+(top+2)+' Q44 '+(top-12)+' 60 '+(top-12)+' Q76 '+(top-12)+' 76 '+(top+2)+'Z" fill="#5fa2f5" stroke="'+K+'" stroke-width="1.5"/><path d="M72 '+top+' h14" stroke="'+K+'" stroke-width="3" stroke-linecap="round"/>';
+    else if(acc===4) s+='<g transform="translate(74 '+(top-6)+')"><circle r="4" fill="#ff8fbd"/><circle cx="6" r="4" fill="#ff8fbd"/><circle cx="3" cy="-5" r="4" fill="#ff8fbd"/><circle cx="3" cy="4" r="4" fill="#ff8fbd"/><circle cx="3" r="2.6" fill="#ffd23f"/></g>';
     else if(acc===5) s+='<path d="M'+(X+6)+' '+(Y+30*S-4)+' q'+(16*S-6)+' 8 '+(32*S-12)+' 0" stroke="#d6304f" stroke-width="5" fill="none" stroke-linecap="round"/>';
   }
-  // ชื่อหุ้น
   const tl=d.t.length; s+='<rect x="'+(60-tl*4.2-5)+'" y="'+(Y+30*S-9)+'" width="'+(tl*8.4+10)+'" height="13" rx="6.5" fill="#fff" stroke="'+K+'" stroke-width="1"/><text x="60" y="'+(Y+30*S+1)+'" font-size="10" font-weight="800" text-anchor="middle" fill="'+K+'" font-family="system-ui,sans-serif">'+d.t+'</text>';
-  // ป้ายเทียร์
   if(crownTier) s+='<g transform="translate(0,'+(top-40)+')"><path d="M42 34 L46 18 L53 27 L60 13 L67 27 L74 18 L78 34Z" fill="#ffd23f" stroke="#b07a00" stroke-width="2" stroke-linejoin="round"/><circle cx="60" cy="26" r="3" fill="#ff4f7a"/></g>'
      +[[12,30],[106,26],[14,90],[108,86]].map(([x,y],i)=>'<path class="spk" style="animation-delay:'+(i*.4)+'s" d="M'+x+' '+(y-6)+' l2 4 l4 2 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -2Z" fill="#ffd23f"/>').join('');
   else if(d.tier==='S') s+='<path d="M104 '+(top-4)+' l3 6 l7 1 l-5 5 l1 7 l-6 -3 l-6 3 l1 -7 l-5 -5 l7 -1Z" fill="#c27df0" stroke="#6c2c91" stroke-width="1.5"/>';
   else if(d.tier==='A') s+='<g transform="translate(15,'+(top+2)+')"><path d="M0 0 l8 -5 v10Z M0 0 l-8 -5 v10Z" fill="#5fa2f5" stroke="#1f5fbf" stroke-width="1.5"/><circle r="2.5" fill="#1f5fbf"/></g>';
   return s+'</g></svg>';
 }
+/* CSS ของโครงตัวละคร (ใส่ครั้งเดียว ใช้ได้ทุกหน้า) */
+(function(){ try{ const st=document.createElement('style'); st.textContent=`
+.mas .xp,.mas .mo{display:none}.mas.x-n .xp-n,.mas.x-h .xp-h,.mas.x-s .xp-s,.mas.x-a .xp-a,.mas.x-o .xp-o,.mas.x-l .xp-l,.mas.x-z .xp-z{display:inline}
+.mas .armL,.mas .armR,.mas .legL,.mas .legR,.mas .torso{transition:transform .35s ease}
+.mas.x-h .armL{transform:rotate(115deg)}.mas.x-h .armR{transform:rotate(-115deg)}
+.mas.x-s .armL{transform:rotate(-12deg)}.mas.x-s .armR{transform:rotate(12deg)}.mas.x-s .torso{transform:scale(1,.96) translateY(2px)}
+.mas .pup{transition:transform .3s}.look-l .mas .pup{transform:translateX(-1.6px)}.look-r .mas .pup{transform:translateX(1.6px)}.look-u .mas .pup{transform:translateY(-1.6px)}
+.talking .mas .mo{display:inline;animation:mTalk .32s steps(2,jump-none) infinite}@keyframes mTalk{0%{opacity:1}100%{opacity:0}}
+.moving .mas .legL{animation:lSw .38s ease-in-out infinite alternate}.moving .mas .legR{animation:lSw .38s ease-in-out infinite alternate-reverse}
+.moving .mas .armL{animation:aSwL .38s ease-in-out infinite alternate-reverse}.moving .mas .armR{animation:aSwR .38s ease-in-out infinite alternate}
+@keyframes lSw{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}@keyframes aSwL{from{transform:rotate(-20deg)}to{transform:rotate(25deg)}}@keyframes aSwR{from{transform:rotate(20deg)}to{transform:rotate(-25deg)}}
+.g-wave .mas .armR{animation:gWave .45s ease-in-out infinite alternate}@keyframes gWave{from{transform:rotate(-120deg)}to{transform:rotate(-160deg)}}
+.g-cheer .mas .armL{animation:gChL .3s ease-in-out infinite alternate}.g-cheer .mas .armR{animation:gChR .3s ease-in-out infinite alternate}.g-cheer .mas .legL{transform:rotate(-14deg)}.g-cheer .mas .legR{transform:rotate(14deg)}
+@keyframes gChL{from{transform:rotate(100deg)}to{transform:rotate(150deg)}}@keyframes gChR{from{transform:rotate(-100deg)}to{transform:rotate(-150deg)}}
+.g-droop .mas .armL{transform:rotate(-20deg)}.g-droop .mas .armR{transform:rotate(20deg)}.g-droop .mas .torso{transform:rotate(6deg) translateY(3px)}
+.g-angry .mas .armL{animation:gAnL .16s linear infinite alternate}.g-angry .mas .armR{animation:gAnR .16s linear infinite alternate}.g-angry .mas .torso{animation:gShake .12s linear infinite alternate}
+@keyframes gAnL{from{transform:rotate(60deg)}to{transform:rotate(80deg)}}@keyframes gAnR{from{transform:rotate(-60deg)}to{transform:rotate(-80deg)}}@keyframes gShake{from{transform:translateX(-1.2px)}to{transform:translateX(1.2px)}}
+.g-jump .mas{animation:gJump .5s ease-out}@keyframes gJump{0%{transform:none}40%{transform:translateY(-16px)}100%{transform:none}}.g-jump .mas .armL{transform:rotate(90deg)}.g-jump .mas .armR{transform:rotate(-90deg)}
+.g-think .mas .armR{transform:rotate(-150deg)}.g-think .mas .torso{transform:rotate(-5deg)}
+.g-shrug .mas .armL{transform:rotate(70deg)}.g-shrug .mas .armR{transform:rotate(-70deg)}.g-shrug .mas .torso{transform:translateY(-2px)}
+.g-hug .mas .armL{transform:rotate(80deg)}.g-hug .mas .armR{transform:rotate(-80deg)}
+.g-stretch .mas .armL{transform:rotate(160deg)}.g-stretch .mas .armR{transform:rotate(-160deg)}.g-stretch .mas .torso{transform:scale(.97,1.05)}
+.g-tap .mas .legR{animation:gTap .22s ease-in-out infinite alternate}@keyframes gTap{from{transform:rotate(0)}to{transform:rotate(-18deg)}}
+.g-scratch .mas .armR{animation:gScr .2s ease-in-out infinite alternate}@keyframes gScr{from{transform:rotate(-140deg)}to{transform:rotate(-160deg)}}
+.g-dance .mas .armL{animation:gChL .35s ease-in-out infinite alternate}.g-dance .mas .armR{animation:gAnR .35s ease-in-out infinite alternate}.g-dance .mas .legL{animation:lSw .35s infinite alternate}.g-dance .mas .torso{animation:gSway .7s ease-in-out infinite alternate}
+@keyframes gSway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.card:hover .mas .armR,.pod:hover .mas .armR{animation:gWave .45s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){.mas *{animation:none!important;transition:none!important}}`; document.head.appendChild(st); }catch(e){} })();
