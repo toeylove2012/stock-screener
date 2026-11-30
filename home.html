@@ -40,7 +40,8 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .empty h2{margin:0 0 6px;font-size:18px}.empty p{font-size:13px;color:#5b6477;margin:0 0 12px;line-height:1.6}
 .btn{border:0;font:inherit;font-size:13px;font-weight:700;padding:10px 14px;border-radius:12px;cursor:pointer;background:#1d2230;color:#fff;text-decoration:none;display:inline-block}
 .btn.alt{background:#eef1f7;color:#1d2230}
-.foot{position:fixed;left:12px;bottom:12px;z-index:50;font-size:11px;color:#1d2230;padding:6px 10px}
+.foot{position:fixed;left:12px;bottom:12px;right:12px;max-width:max-content;z-index:50;font-size:11px;color:#1d2230;padding:6px 10px}
+.mbar{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:3px;font-size:11.5px}.mbar i{font-style:normal;font-weight:700}.mbar i.up{color:#1a7f4b}.mbar i.dn{color:#b3372f}
 /* popup */
 .modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(10,15,30,.5);padding:16px}
 .modal.on{display:flex}
@@ -157,6 +158,8 @@ const area=()=>{ const w=innerWidth, h=innerHeight, top=map==='home'?0.58:0.65, 
 function lines(d){
   const ps=personaOf(d), NL=newsSelfLines(d), CL=custLines(d,archOf(d));
   const L=[...NL,...NL,...CL,...CL,pick(SELF[archOf(d)]||SELF.blob),pick(SELF[archOf(d)]||SELF.blob),...(ps?['ผมคือ'+ps.role+' ประจำหมู่บ้าน 😎']:[])];
+  if(d.div!=null&&d.div>=2.5) L.push('ผมจ่ายปันผล '+d.div.toFixed(1)+'% ต่อปีนะ 💰');
+  if(d.pe!=null&&d.pe>0&&d.pe<12) L.push('P/E ผมแค่ '+d.pe.toFixed(1)+' เท่า ถูกจะตาย 🏷️');
   if(d.chg!=null&&Math.abs(d.chg)>=1.5) L.push(d.chg>0?'วันนี้ +'+d.chg.toFixed(1)+'% เย้! 🎉':'วันนี้ '+d.chg.toFixed(1)+'% ฮือ 😢');
   return L;
 }
@@ -168,16 +171,16 @@ const SELF={
  doctor:['กินผักบ้างนะทุกคน 🥦','ความดันพอร์ตใครสูง มาวัดหน่อย 🩺','พักผ่อนบ้าง อย่าเฝ้ากราฟทั้งคืน','อ้าปาก… อ๊าาา'],
  tv:['สัญญาณเต็มขีด 📶','ข่าวด่วน! …ยังไม่มีอะไรด่วน','กดไลก์ กดแชร์ กดกระดิ่ง 🔔','ช่วงนี้มีโฆษณาคั่นนะ'],
  bag:['ช้อปก่อน คิดทีหลัง 🛍️','โปรยังไม่จบ! รีบเลย','เงินเดือนออกยัง 👀','ลดราคา = ประหยัด… ใช่ไหม'],
- fruit:['ยังไงคนก็ต้องกิน 🍎','ผมน่าเบื่อ แต่ปันผลนะ','ตลาดพังผมก็ยังขายของได้','วิตามินซีเต็มเม็ดเต็มหน่วย'],
+ fruit:['ยังไงคนก็ต้องกิน 🍎','ตลาดพังผมก็ยังขายของได้','วิตามินซีเต็มเม็ดเต็มหน่วย'],
  gear:['งานหนักไม่เคยฆ่าใคร ⚙️','ใครเห็นประแจผมบ้าง 🔧','หมุนๆๆ ไม่มีวันหยุด','สร้างอนาคตด้วยมือ (และเครน) 🏗️'],
- bulb:['ไฟดับเมื่อไหร่ค่อยคิดถึงผม 💡','ช้าแต่ชัวร์ ปันผลทุกไตรมาส','ไอเดียบรรเจิด! …ไม่ใช่ ไฟกระชาก','ผมสว่างที่สุดในห้องนี้'],
- house:['ค่าเช่าเดือนนี้ยังไม่จ่ายนะ 🏠','ทำเลดีๆ ไม่มีวันตาย','ดอกเบี้ยลงเมื่อไหร่ ผมบินแน่','ห้องว่าง 1 ห้อง สนใจทักแชท'],
- crystal:['ผมแข็งแกร่งดั่งหิน 🪨','ทองแดงขึ้นเมื่อไหร่ ผมเต้นเลย 💃','ขุดลึกๆ เจอของดี ⛏️','ประกายนี้ของแท้นะ ✨'],
+ bulb:['ไฟดับเมื่อไหร่ค่อยคิดถึงผม 💡','ไอเดียบรรเจิด! …ไม่ใช่ ไฟกระชาก','ผมสว่างที่สุดในห้องนี้'],
+ house:['ค่าเช่าเดือนนี้ยังไม่จ่ายนะ 🏠','ทำเลดีๆ ไม่มีวันตาย','ดอกเบี้ยลงเมื่อไหร่ ผมบินแน่','ทำเลดีๆ หายากนะ'],
+ crystal:['ผมแข็งแกร่งดั่งหิน 🪨','ขุดลึกๆ เจอของดี ⛏️','ประกายนี้ของแท้นะ ✨'],
  battery:['ร้อนแรงตลอดศก 🔥','น้ำมันขึ้น ผมยิ้ม','ชาร์จเต็มพร้อมลุย ⚡'],
  blob:['นุ่มนิ่ม แต่ไม่ยอมแพ้','วันนี้อากาศดีจัง']};
 const SECJOKE={
  'robot>banker':[['ธนาคารยังใช้ระบบ COBOL อยู่ไหมลุง 🤖','แต่ลุงมีเงินสดนะหนู 💰'],['ผมโอนเงินได้ใน 0.1 วิ แล้วลุงล่ะ','ต้องรอวันทำการถัดไป… 😅']],
- 'banker>robot':[['P/E ขนาดนี้ ฟองสบู่หรือเปล่า 🫧','นี่เรียกว่าอนาคตครับลุง 🚀'],['กำไรจริงหรือแค่ใน PowerPoint','บี๊บ… คำถามไม่อยู่ในฐานข้อมูล']],
+ 'banker>robot':[['กำไรจริงหรือแค่ใน PowerPoint','บี๊บ… คำถามไม่อยู่ในฐานข้อมูล']],
  'battery>robot':[['AI ของนายกินไฟฉันทั้งนั้นนะ ⚡','ก็จ่ายค่าไฟแล้วไง! 😤']],
  'bulb>robot':[['Data center นายดูดไฟฉันจนหน้ามืด 💡','ขอบคุณที่สนับสนุนนะครับ 🙏']],
  'robot>bulb':[['ช่วยจ่ายไฟให้แรงๆ หน่อย จะเทรน AI','จ่ายบิลก่อนแล้วค่อยคุยกัน 💸']],
@@ -199,6 +202,7 @@ const STATJOKE=[
  [(a,b)=>a.chg!=null&&a.chg>=2, (a,b)=>['วันนี้ผม +'+a.chg.toFixed(1)+'% ใครจะทำไม 😎','อย่าเพิ่งดีใจ พรุ่งนี้มีขายทำกำไร 🙃']],
  [(a,b)=>gt(a.pp.gro,b.pp.gro,35), (a,b)=>['โตช้าจัง '+b.t+' ช่วงนี้กินน้อยเหรอ','ช้าแต่มีกำไรนะเว้ย 😤']],
  [(a,b)=>gt(a.pp.val,b.pp.val,40)&&b.pp.val<35, (a,b)=>['ราคาแพงขนาดนี้ ขายวิญญาณหรือเปล่า '+b.t,'ของดีต้องแพง! 💅']],
+ [(a,b)=>archOf(a)==='banker'&&b.pe!=null&&b.pe>=45, (a,b)=>['P/E '+Math.round(b.pe)+' เท่า ฟองสบู่หรือเปล่า '+b.t+' 🫧','นี่เรียกว่าอนาคตครับลุง 🚀']],
  [(a,b)=>gt(a.pp.mom,b.pp.mom,40), (a,b)=>['วิ่งตามมาไม่ทันเหรอ '+b.t+' 🏃','ฉันลงทุนระยะยาวย่ะ 🐢']],
  [(a,b)=>gt(a.pp.qua,b.pp.qua,40), (a,b)=>['มาร์จินบางไปนะ '+b.t+' ลดน้ำหนักเหรอ','บางแต่ขายเยอะ! 💪']],
  [(a,b)=>a.ict&&a.ict.st===1, (a,b)=>['Setup ICT ขาขึ้นครบ 5 ข้อนะจ๊ะ 🟢','นิยามใครเนี่ย 🤨']],
@@ -206,7 +210,7 @@ const STATJOKE=[
 const archOf=d=>ARCH[d.sec]||'blob';
 function banter(a,b){
   const RB=relBanter(a,b); if(RB && Math.random()<0.85){ const L=pick(RB.lines); return [(RB.type==='f'?'🤝 ':'⚔️ ')+L[0],L[1]]; }
-  if(Math.random()<0.3) return macroBanter(a,b,archOf(b));
+  if(Math.random()<0.3){ const MB=macroBanter(a,b,archOf(b),J.macro); if(MB) return MB; }
   const k=archOf(a)+'>'+archOf(b), opts=[];
   if(SECJOKE[k]) SECJOKE[k].forEach(x=>{ opts.push(()=>x); opts.push(()=>x); });
   STATJOKE.forEach(([c,f])=>{ try{ if(c(a,b)) opts.push(()=>f(a,b)); }catch(e){} });
@@ -277,7 +281,7 @@ function show(m){
     $('#scene').innerHTML=hallScene();
     $('#mtitle').textContent='👑 หอเกียรติยศ'; $('#msub').textContent='ตัวท็อปเทียร์ S+ ของวันนี้ ('+list.length+' ตัว) · เปลี่ยนตามข้อมูลทุกวัน';
   }
-  $('#foot').textContent='แตะตัวละครเพื่อดูค่าพลัง · ข้อมูลอัปเดต '+new Date(J.updated_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'});
+  { const it=macroBannerItems(J.macro); $('#foot').innerHTML=(it.length?'<div class="mbar">'+it.map(x=>'<span><b>'+x.lab+'</b> <i class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</i></span>').join('')+'</div>':'')+'แตะตัวละครเพื่อดูค่าพลัง · ข้อมูลอัปเดต '+new Date(J.updated_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}); }
   spawn(list);
   try{ history.replaceState(null,'','#'+m); }catch(e){}
 }

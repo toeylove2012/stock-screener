@@ -186,6 +186,8 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
 .mv b{font-size:13px}.mv .h{font-size:12.5px;line-height:1.4}.mv .h small{display:block;color:var(--muted);font-size:11px}
 .mv .bx{text-align:right;font-family:var(--mono);font-size:12px;white-space:nowrap}.mv .bx .imp{display:inline-block}
 @media(max-width:700px){.mv{grid-template-columns:54px 1fr;}.mv .bx{grid-column:2;text-align:left}}
+.mstrip{display:flex;flex-wrap:wrap;gap:6px 16px;padding:9px 14px;font-size:12.5px;align-items:center}.mstrip .t{font-weight:700;margin-right:4px}.mstrip span b{font-weight:600;color:var(--muted);margin-right:4px}.mstrip .up{color:var(--good);font-family:var(--mono)}.mstrip .dn{color:var(--bad);font-family:var(--mono)}
+.mnews{flex-basis:100%;font-size:12px;color:var(--muted)}.mnews a{color:inherit}
 </style>
 </head>
 <body>
@@ -229,6 +231,7 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
 
   <main class="main">
     <section class="tiles" id="tiles"></section>
+    <section class="card mstrip" id="mstrip" hidden></section>
     <section class="presets" id="presets"></section>
     <details class="card movers" id="movers" open><summary>📰 ข่าวที่ขยับราคาแรงสุด <span class="dim">(5 วันล่าสุด · เทียบตลาด)</span></summary><div id="moverList"></div></details>
     <section class="bar">
@@ -256,6 +259,7 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
 <script src="persona.js"></script>
 <script src="newsui.js"></script>
 <script src="relations.js"></script>
+<script src="talk.js"></script>
 <script>async function boot(){
 
 const J = await (await fetch('data.json',{cache:'no-store'})).json();
@@ -767,6 +771,10 @@ $('#copyCsv').onclick=async()=>{
   el.innerHTML=L.map(({d,x,ab})=>'<div class="mv" data-t="'+d.t+'" role="button" tabindex="0"><b>'+d.t+'</b><div class="h"><span class="tpc">'+(TOPIC_TH[x.tp]||'')+'</span>'+newsEsc(x.t)+'<small>'+newsEsc(x.p||'')+' · '+newsAgo(x.ts)+' · ตลาดรับข่าววันที่ '+x.day+'</small></div><div class="bx"><span class="imp '+(x.imp>=0?'pos':'neg')+'">'+fmtP(x.imp)+'</span><br><small style="color:var(--muted)">เทียบตลาด '+fmtP(ab)+'</small></div></div>').join('');
   el.querySelectorAll('.mv').forEach(r=>{ r.onclick=()=>openD(r.dataset.t); r.onkeydown=e=>{ if(e.key==='Enter') openD(r.dataset.t); }; });
   if(matchMedia('(max-width:700px)').matches) $('#movers').removeAttribute('open');
+})();
+(function(){ const M=J.macro, it=macroBannerItems(M); if(!it.length) return; const el=$('#mstrip'); el.hidden=false;
+  el.innerHTML='<span class="t">🌎 ภาพรวมตลาด</span>'+it.map(x=>'<span><b>'+x.lab+'</b><i class="'+(x.v>=0?'up':'dn')+'" style="font-style:normal">'+x.txt+'</i></span>').join('')
+   +((M.news||[]).length?'<div class="mnews">📰 '+M.news.slice(0,3).map(x=>'<a href="'+newsEsc(x.u)+'" target="_blank" rel="noopener noreferrer">'+newsEsc(x.t)+'</a>').join(' · ')+'</div>':'');
 })();
 render();
 if(location.hash){ const t0=decodeURIComponent(location.hash.slice(1)); if(DATA.find(x=>x.t===t0)) openD(t0); }

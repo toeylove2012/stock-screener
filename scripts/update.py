@@ -4,6 +4,7 @@ import json, os, sys, io, time, datetime
 from concurrent.futures import ThreadPoolExecutor
 import ict
 import news as newsmod
+import macro as macromod
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data.json")
@@ -277,11 +278,15 @@ def main(tk_cls=None, universe=None, workers=WORKERS, yf_mod=None):
                 d["nwx"] = (nw.get(d["t"]) or {}).get("big")
         except Exception as e:
             print("ข้ามข่าว:", e)
+    mac = None
+    if yf_mod is not None and os.environ.get("SKIP_NEWS") != "1":
+        try: mac = macromod.build(yf_mod, tk_cls)
+        except Exception as e: print("ข้ามภาพรวมมหภาค:", e)
     print(f"สำเร็จ {ok}/{len(results)}; คงค่าเดิมหรือข้าม {len(kept)} ตัว; แสดง {len(stocks)} ตัว")
     if ok < MIN_OK_RATIO * len(results):
         print("ดึงสำเร็จน้อยเกินไป ไม่เขียนทับ data.json"); sys.exit(1)
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7)))
-    json.dump({"updated_at": now.isoformat(timespec="minutes"), "ok": ok, "kept": kept, "stocks": stocks},
+    json.dump({"updated_at": now.isoformat(timespec="minutes"), "ok": ok, "kept": kept, "macro": mac, "stocks": stocks},
               open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
 if __name__ == "__main__":
