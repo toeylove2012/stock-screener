@@ -25,6 +25,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .plane{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;z-index:99999;text-align:center}.plane svg{display:block;transition:transform .3s}.plane b{display:inline-block;background:#fff;border:2px solid #2b2840;border-radius:8px;padding:0 6px;font-size:13px;margin-top:-4px}
 #citynav{position:fixed;right:14px;bottom:200px;z-index:55}#citynav select{font:inherit;font-size:13px;font-weight:700;border:2px solid #1d2230;border-radius:10px;padding:6px 8px;background:#fff;box-shadow:0 3px 0 #1d2230;max-width:220px}
 @media (max-width:600px){#citynav{bottom:200px;right:8px}#citynav select{font-size:12px;max-width:170px}}
+.hqfx{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%)}.hqfx b{display:block;white-space:nowrap;background:#ffd23f;border:2.5px solid #1d2230;border-radius:999px;padding:6px 14px;font-size:15px;box-shadow:0 4px 0 #1d2230;animation:hqb 2.6s ease forwards}.hqfx i{position:absolute;left:50%;top:50%;font-style:normal;font-size:26px;animation:hqs 1.4s ease-out forwards;transform:rotate(var(--a)) translateY(0)}@keyframes hqb{0%{transform:scale(0)}12%{transform:scale(1.15)}20%{transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}@keyframes hqs{to{transform:rotate(var(--a)) translateY(-110px);opacity:0}}
 .car{position:absolute;left:0;top:0;width:140px;height:100px;transform-origin:0 0;pointer-events:none;will-change:transform}.car .cy{display:none}.car[data-ax=y] .cx{display:none}.car[data-ax=y] .cy{display:block}.car svg{display:block}
 .walker.inside{opacity:0;pointer-events:none}.walker.inside .body{transform:scale(.5) translateY(30px)}
 .walker{transition:opacity .45s;position:absolute;left:0;top:0;will-change:transform;cursor:pointer;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent}
@@ -436,7 +437,7 @@ function declutter(){
 let tick=0;
 function loop(){
   const A=area(), sp=1.1;
-  tick++; if(tick%6===0) declutter(); if(map==='city') carsStep();
+  tick++; if(tick%6===0) declutter();
   walkers.forEach(w=>{
     if(w.talk>0 && --w.talk<=0) w.el.querySelector('.bubble').classList.remove('on');
     if(map==='city'){ cityStep(w); return; }
@@ -633,7 +634,7 @@ function citySetup(){
     w.at=(!w.fav&&HQ_AT[w.d.t])?'hq:'+w.d.t:'home'; const P=placeOf(w.at); w.city=P.city; w.g=P.door.slice(); w.path=[]; w.mode='leave'; w.wait=0;
     setIn(w,true); w.exitAt=Date.now()+800+i*1100+Math.random()*900;
   });
-  makeCars(); placeHotspots(); drawPortraits(); cityNav();
+  placeHotspots(); drawPortraits(); cityNav(); setTimeout(newHQ,900);
 }
 /* ไปที่ไหน: เมืองเดียวกันเดินตามถนน · ต่างเมืองเดินไปจุดขึ้นเครื่อง แล้วบิน */
 function pathTo(w,k){ const C=CITIES[w.city], B=placeOf(k), A=placeOf(w.at), start=onRoad(C,w.g)?w.g:A.road, p=[]; if(!near(start,w.g)) p.push(start);
@@ -697,10 +698,17 @@ function carsStep(){ const f=cityFit(), W=innerWidth, H=innerHeight; CARS.forEac
   const dir=c.dir||[1,0], ax=dir[0]!==0?'x':'y', lane=c.hw?.3:.24, off=ax==='x'?[0,dir[0]>0?lane:-lane]:[dir[1]>0?-lane:lane,0];
   const p=gridToScreen(c.g[0]+off[0],c.g[1]+off[1]), k=f.s*1.05; if(p.x<-200||p.x>W+200||p.y<-200||p.y>H+200){ c.el.style.display='none'; return; } c.el.style.display='';
   c.el.style.transform='translate('+(p.x-70*k)+'px,'+(p.y-60*k)+'px) scale('+k.toFixed(3)+')'; c.el.style.zIndex=Math.round(p.y)-1; c.el.dataset.ax=ax; }); }
+/* หุ้นที่เพิ่งกดดาว: กล้องบินไปที่สำนักงาน แล้วตึกเด้งขึ้นจากพื้น */
+async function newHQ(){ if(map!=='city') return; let seen=[]; try{ seen=JSON.parse(localStorage.getItem('hqSeen')||'[]'); }catch(e){}
+  const fresh=[...getW()].filter(t=>HQ_AT[t]&&!seen.includes(t));
+  for(const t of fresh){ if(map!=='city') return; const H=HQ_AT[t]; await flyCamTo(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2,Math.max(CITY_Z,1.1));
+    const g=document.querySelector('#citysvg .pl[data-pl="hq:'+t+'"]'); if(g){ g.classList.remove('hqpop'); void g.getBBox(); g.classList.add('hqpop'); }
+    const p=gridToScreen(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2), fx=document.createElement('div'); fx.className='hqfx'; fx.style.left=p.x+'px'; fx.style.top=(p.y-60)+'px'; fx.innerHTML='<b>🏗️ สำนักงานใหม่ของ '+t+'!</b>'+['✨','🎉','⭐','✨'].map((e,i)=>'<i style="--a:'+(i*90+20)+'deg">'+e+'</i>').join(''); document.body.appendChild(fx); setTimeout(()=>fx.remove(),2600);
+    seen.push(t); try{ localStorage.setItem('hqSeen',JSON.stringify(seen)); }catch(e){} await new Promise(r=>setTimeout(r,2400)); } }
 /* ปุ่มลัดไปแต่ละเมือง */
 function cityNav(){ let nav=$('#citynav'); if(!nav){ nav=document.createElement('div'); nav.id='citynav'; document.body.appendChild(nav); }
-  nav.innerHTML='<select aria-label="ไปที่เมือง"><option value="">📍 ไปที่เมือง…</option><option value="__all">🗺️ ดูทั้งประเทศ</option>'+Object.values(CITIES).map(C=>{ const n=walkers.filter(w=>w.city===C.id).length; return '<option value="'+C.id+'">'+C.n+(n?' · '+n+' ตัว':'')+'</option>'; }).join('')+'</select>';
-  nav.querySelector('select').onchange=e=>{ const v=e.target.value; if(v==='__all'){ CITY_Z=.3; CITY_PX=0; CITY_PY=0; positionCity(); placeLabel(); } else if(v) flyCam(v,Math.max(CITY_Z,1)); e.target.value=''; e.target.blur(); };
+  nav.innerHTML='<select aria-label="ไปที่เมือง"><option value="">📍 ไปที่เมือง…</option><option value="__all">🗺️ ดูทั้งประเทศ</option>'+[...getW()].filter(t=>HQ_AT[t]).map(t=>'<option value="hq:'+t+'">⭐ สำนักงาน '+t+' ('+CITIES[HQ_AT[t].city].n+')</option>').join('')+Object.values(CITIES).map(C=>{ const n=walkers.filter(w=>w.city===C.id).length; return '<option value="'+C.id+'">'+C.n+(n?' · '+n+' ตัว':'')+'</option>'; }).join('')+'</select>';
+  nav.querySelector('select').onchange=e=>{ const v=e.target.value; if(v.startsWith('hq:')){ const H=HQ_AT[v.slice(3)]; flyCamTo(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2,Math.max(CITY_Z,1.1)).then(()=>setHover(v)); } else if(v==='__all'){ CITY_Z=.3; CITY_PX=0; CITY_PY=0; positionCity(); placeLabel(); } else if(v) flyCam(v,Math.max(CITY_Z,1)); e.target.value=''; e.target.blur(); };
   nav.style.display=map==='city'?'':'none'; }
 function placeHotspots(){
   document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); PL_BOX=null; HOV=null; const dp=$('#dpad'); if(dp) dp.classList.toggle('on',map==='city'); if(map!=='city') return;
@@ -770,7 +778,7 @@ function show(m){
   if(m==='city'){
     const W=getW(), fav=DATA.filter(d=>W.has(d.t)), lim=innerWidth<600?14:26;
     list=[...fav.sort((a,b)=>(b.pw||0)-(a.pw||0)), ...DATA.filter(d=>!W.has(d.t)&&d.pw!=null).sort((a,b)=>b.pw-a.pw)].slice(0,lim);
-    $('#scene').innerHTML=cityScene(list.filter(d=>!W.has(d.t))); positionCity(); $('#scene').style.background=NIGHT_C?'linear-gradient(#16224a 0 35%,#3d6f53 35%)':'linear-gradient(#9bd8ff 0 35%,#8fd77c 35%)';
+    $('#scene').innerHTML=cityScene(list,W); positionCity(); $('#scene').style.background=NIGHT_C?'linear-gradient(#16224a 0 35%,#3d6f53 35%)':'linear-gradient(#9bd8ff 0 35%,#8fd77c 35%)';
     $('#mtitle').textContent='🏙️ เมืองหุ้น'; $('#msub').textContent='หุ้นที่คุณกด ⭐ ('+fav.length+') + ตัวท็อปของวัน · แต่ละตัวไปไหนขึ้นกับตัวเลขจริง · ชี้/แตะตึกเพื่อดูชื่อ · กดค้างลาก หรือปุ่มลูกศร เพื่อเลื่อนเมือง';
   } else if(m==='home'){
     const W=getW(); list=DATA.filter(d=>W.has(d.t)).sort((a,b)=>(b.pw||0)-(a.pw||0)).slice(0,innerWidth<600?15:40);
@@ -805,12 +813,13 @@ function openP(d){
    +(()=>{ const rs=relsFor(d.t).filter(r=>DATA.some(x=>x.t===r.other)); if(!rs.length) return ''; const f=rs.filter(r=>r.type==='f'), r=rs.filter(r=>r.type==='r'); const li=a=>a.map(x=>'<span title="'+x.note+'" style="border-bottom:1px dotted;cursor:help">'+x.other+'</span>').join(', ');
   return '<div style="font-size:12.5px;line-height:1.6;margin:0 0 8px">'+(f.length?'🤝 <b>เพื่อนซี้:</b> '+li(f):'')+(f.length&&r.length?'<br>':'')+(r.length?'⚔️ <b>คู่ปรับ:</b> '+li(r):'')+'</div>'; })()
    +'<div style="margin-top:8px"><b style="font-size:13px">📰 ข่าวล่าสุด</b><div id="pnews" style="font-size:12px;opacity:.7">กำลังโหลด…</div></div>'
-   +'<div class="acts"><a class="btn" href="./#'+encodeURIComponent(d.t)+'">📈 ดูกราฟ</a><button class="btn alt" id="pa">✨ โชว์ท่า</button><button class="btn alt" id="pf">'+(inHome?'🏚️ ย้ายออกจากบ้าน':'🏡 รับเข้าบ้าน')+'</button><button class="btn alt" id="px">ปิด</button></div></div>';
+   +'<div class="acts"><a class="btn" href="./#'+encodeURIComponent(d.t)+'">📈 ดูกราฟ</a><button class="btn alt" id="pa">✨ โชว์ท่า</button>'+(map==='city'&&HQ_AT[d.t]?'<button class="btn alt" id="phq">📍 ดูสำนักงาน</button>':'')+'<button class="btn alt" id="pf">'+(inHome?'🏚️ ย้ายออกจากบ้าน':'🏡 รับเข้าบ้าน')+'</button><button class="btn alt" id="px">ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#px').focus();
   loadNews(d.t).then(n=>{ const b=document.getElementById('pnews'); if(b){ b.style.cssText=''; b.innerHTML=newsListHTML(n,3); } });
   $('#px').onclick=closeP;
   $('#pa').onclick=()=>{ closeP(); const w=walkers.find(x=>x.d.t===d.t); if(w){ w.sleep=false; w.el.classList.remove('sleep'); special(w); setTimeout(()=>situational(w),(DUR[FAM_OF[(personaOf(d)||{}).prop]]||2000)+300); } };
-  $('#pf').onclick=()=>{ const W=getW(); W.has(d.t)?W.delete(d.t):W.add(d.t); setW(W); closeP(); if(map==='home') show('home'); };
+  $('#pf').onclick=()=>{ const W=getW(); W.has(d.t)?W.delete(d.t):W.add(d.t); setW(W); closeP(); if(map==='home'||map==='city') show(map); };
+  const hb=$('#phq'); if(hb) hb.onclick=()=>{ closeP(); const H=HQ_AT[d.t]; flyCamTo(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2,Math.max(CITY_Z,1.1)).then(()=>setHover('hq:'+d.t)); };
 }
 function closeP(){ $('#modal').classList.remove('on'); }
 $('#modal').onclick=e=>{ if(e.target.id==='modal') closeP(); };
