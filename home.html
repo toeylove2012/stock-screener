@@ -110,6 +110,20 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes nod{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
 .orbit{animation:orbit 6s ease-in-out infinite alternate}@keyframes orbit{from{transform:translateX(-60px)}to{transform:translateX(60px)}}
 .hover{animation:flt 3s ease-in-out infinite}
+.roomwrap{width:min(1000px,100%);max-height:94vh;overflow:auto;padding:14px;background:#2b2f3a;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.4);color:#fff}
+.roomwrap .rh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.roomwrap .rh h2{margin:0;font-size:18px}.roomwrap .rh small{color:#c8d0dc;font-size:12px}
+.roomframe{border:6px solid #1d2230;border-radius:12px;overflow:hidden;background:#000;position:relative}
+.roomframe .ritem:hover{filter:drop-shadow(0 0 6px #ffd23f)}
+.rbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;color:#c8d0dc}
+.rexit{font:inherit;font-weight:800;border:0;border-radius:10px;padding:9px 14px;background:#1a9a55;color:#fff;cursor:pointer}
+.guess{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#1d2230;border-radius:14px;padding:14px;width:min(320px,90%);box-shadow:0 10px 30px rgba(0,0,0,.35);text-align:center}
+.guess h3{margin:0 0 4px;font-size:16px}.guess p{margin:0 0 10px;font-size:12px;color:#5b6477}
+.guess button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:8px 12px;margin:3px;background:#eef1f7;cursor:pointer}
+.guess .ok{background:#1a9a55;color:#fff}.guess .no{background:#c43b30;color:#fff}
+.roomframe .rgb{animation:rgb 2s linear infinite}@keyframes rgb{0%{stroke:#ff4fd8}33%{stroke:#3ad7ff}66%{stroke:#7dffb0}100%{stroke:#ff4fd8}}
+.roomframe .sway{animation:sway2 3s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}@keyframes sway2{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.roomframe .orbit2{animation:orbit2 4s ease-in-out infinite alternate}@keyframes orbit2{from{transform:translateX(-12px)}to{transform:translateX(12px) scaleX(-1)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:600px){.walker .body{width:72px;height:72px}.title small{display:none}}
 </style>
@@ -124,7 +138,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
     <button type="button" data-m="home" aria-pressed="false">🏡 บ้านของฉัน</button>
     <button type="button" data-m="hall" aria-pressed="false">👑 หอเกียรติยศ</button>
   </div>
-  <div class="links"><button class="hudbtn" id="deckBtn" type="button">🃏 การ์ดวันนี้</button><button class="hudbtn" id="metBtn" type="button" aria-pressed="false">🎮 ค่าชีวิต</button><a href="cards.html">🎴 โหมดการ์ด</a><a href="./">📊 ตาราง</a></div>
+  <div class="links"><button class="hudbtn" id="roomBtn" type="button" hidden>🚪 เข้าบ้าน</button><button class="hudbtn" id="deckBtn" type="button">🃏 การ์ดวันนี้</button><button class="hudbtn" id="metBtn" type="button" aria-pressed="false">🎮 ค่าชีวิต</button><a href="cards.html">🎴 โหมดการ์ด</a><a href="./">📊 ตาราง</a></div>
 </div>
 <div class="glass foot" id="foot"></div>
 <div id="portraits" class="portraits"></div>
@@ -142,6 +156,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <script src="life.js"></script>
 <script src="city.js"></script>
 <script src="decor.js"></script>
+<script src="interior.js"></script>
 <script>
 (async function(){
 const J = await (await fetch('data.json',{cache:'no-store'})).json();
@@ -424,6 +439,34 @@ function showToast(){
   setTimeout(()=>el.classList.remove('on'),7000);
   if(c.t){ const w=walkers.find(x=>x.d.t===c.t); if(w&&!busy(w)){ w.sleep=false; w.el.classList.remove('sleep'); setTimeout(()=>{ if(c.good){ gesture(w,'cheer',2200); setExp(w,'h',2600); burst(w,'🍀',4,'up'); } else { gesture(w,'droop',2600); setExp(w,'s',2600); burst(w,'💧',3,'fall'); } const L=newsSelfLines(w.d); if(L.length) say(w,L[0]); },600); } }
 }
+/* ---------- ห้องในบ้าน ---------- */
+function houseHotspot(m){
+  document.querySelectorAll('.househot').forEach(e=>e.remove()); if(m!=='home'||!HOME_STYLE) return;
+  const W=innerWidth,H=innerHeight, sc=Math.max(W/1600,H/900), ox=(W-1600*sc)/2, oy=H-900*sc; // xMidYMax slice
+  const sz=HOME_STYLE.style.size, w=(sz===3?440:sz===2?360:300), h=sz*90+140;
+  const b=document.createElement('button'); b.className='hot househot'; b.type='button'; b.setAttribute('aria-label','เข้าบ้าน'); b.title='🚪 เข้าบ้าน';
+  b.style.left=(ox+(330-w/2)*sc)+'px'; b.style.top=(oy+(468-h)*sc)+'px'; b.style.width=(w*sc)+'px'; b.style.height=(h*sc)+'px'; b.onclick=openRoom; world.appendChild(b);
+}
+addEventListener('resize',()=>{ if(map==='home') houseHotspot('home'); });
+function openRoom(){
+  const W=getW(), list=DATA.filter(d=>W.has(d.t)).sort((a,b)=>(b.pw||0)-(a.pw||0));
+  const R=roomSVG(list), nx=[1,3,6,10].find(n=>n>list.length);
+  $('#modal').innerHTML='<div class="roomwrap"><div class="rh"><div><h2>🏠 ห้องของฉัน · '+ROOM_NAME[R.level]+'</h2><small>เลเวล '+R.level+'/4 · มีของ '+R.items.length+' ชิ้น'+(nx?' · มีหุ้นอีก '+(nx-list.length)+' ตัว ห้องจะอัปเกรดเป็น "'+ROOM_NAME[roomLevel(nx)]+'"':' · ห้องเต็มเลเวลแล้ว ✨')+'</small></div><button class="rexit" id="rx" type="button">🏃 ออกจากบ้าน</button></div>'
+   +'<div class="roomframe" id="rf">'+R.svg+'</div>'
+   +'<div class="rbar"><span>'+(list.length?'🤔 แตะของในห้องเพื่อเดาว่ามากับหุ้นตัวไหน':'ห้องยังว่างเปล่า… กด ⭐ ที่หุ้นในหน้าตารางหรือโหมดการ์ด แล้วจะมีของโผล่มาในห้อง')+'</span><span>ของแต่ละชิ้นเลือกจากธุรกิจจริงของหุ้นในบ้าน</span></div></div>';
+  $('#modal').classList.add('on'); $('#rx').onclick=closeP; $('#rx').focus();
+  $('#rf').querySelectorAll('.ritem').forEach(g=>g.addEventListener('click',()=>guessItem(R.items[+g.dataset.i],list)));
+}
+function guessItem(it,list){
+  const ans=it.who[0], pool=list.map(d=>d.t).filter(t=>!it.who.includes(t));
+  const others=[...pool].sort(()=>Math.random()-.5).slice(0,2), opts=[ans,...others].sort(()=>Math.random()-.5);
+  const box=document.createElement('div'); box.className='guess';
+  box.innerHTML='<h3>'+it.name+'</h3><p>ของชิ้นนี้มากับหุ้นตัวไหนนะ?</p><div>'+opts.map(t=>'<button type="button" data-t="'+t+'">'+t+'</button>').join('')+'</div><div id="gres" style="font-size:13px;margin-top:8px"></div>';
+  $('#rf').querySelectorAll('.guess').forEach(e=>e.remove()); $('#rf').appendChild(box);
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const ok=it.who.includes(b.dataset.t); box.querySelectorAll('button').forEach(x=>{ x.disabled=true; if(it.who.includes(x.dataset.t)) x.className='ok'; else if(x===b) x.className='no'; });
+    const ps=personaOf(DATA.find(d=>d.t===ans)); box.querySelector('#gres').innerHTML=(ok?'✅ ถูกต้อง! ':'❌ ไม่ใช่… ')+'ได้มาจาก <b>'+it.who.join(', ')+'</b>'+(ps?'<br><small>'+ps.desc+'</small>':'')+'<br><button type="button" id="gx">ปิด</button>';
+    box.querySelector('#gx').onclick=()=>box.remove(); });
+}
 /* ---------- ท่าพิเศษ ---------- */
 const FAM={glow:['chip','cpu','memory','wafer','server','laser','atom','bolt','bulb2','storage'],buzz:['phone','laptop','gamepad','watch','scanner','calc','code','chartup','database'],float:['cloud','chat','search'],
  spin:['compass','crypto','coin','globe','dice','casino','fan','wind','gauge'],shield:['shield','shieldplus','lock','badge'],pop:['soda','can','beer','bottle','cylinder'],
@@ -545,6 +588,7 @@ function show(m){
   }
   { const it=macroBannerItems(J.macro); $('#foot').innerHTML=(it.length?'<div class="mbar">'+it.map(x=>'<span><b>'+x.lab+'</b> <i class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</i></span>').join('')+'</div>':'')+'แตะตัวละครเพื่อดูค่าพลัง · ข้อมูลอัปเดต '+new Date(J.updated_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}); }
   spawn(list);
+  $('#roomBtn').hidden=(m!=='home'); houseHotspot(m);
   if(m==='city') citySetup(); else { document.querySelectorAll('.hot').forEach(e=>e.remove()); drawPortraits(); }
   buildDeck(); applySky();
   setTimeout(morningRound,800);
@@ -575,6 +619,7 @@ $('#modal').onclick=e=>{ if(e.target.id==='modal') closeP(); };
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeP(); });
 
 $('#deckBtn').onclick=openDeck;
+$('#roomBtn').onclick=openRoom;
 $('#metBtn').onclick=()=>{ const on=!document.body.classList.contains('showmeters'); document.body.classList.toggle('showmeters',on); $('#metBtn').setAttribute('aria-pressed',on); try{ localStorage.setItem('meters',on?'1':'0'); }catch(e){} };
 try{ if(localStorage.getItem('meters')!=='0'&&innerWidth>=600){ document.body.classList.add('showmeters'); $('#metBtn').setAttribute('aria-pressed','true'); } }catch(e){}
 setInterval(showToast,32000); setTimeout(showToast,9000);
