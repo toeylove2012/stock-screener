@@ -461,9 +461,14 @@ function loop(){
 let DECK=[], deckI=0;
 function buildDeck(){ const focus=new Set(walkers.map(w=>w.d.t)); DECK=eventCards(DATA,J.macro,focus); deckI=0; $('#deckBtn').textContent='🃏 การ์ดวันนี้ ('+DECK.length+')'; }
 function openDeck(){ $('#modal').innerHTML='<div class="deck glass"><h2>🃏 การ์ดเหตุการณ์วันนี้</h2><p>สร้างจากข่าวจริงและการขยับของราคาจริง ไม่มีเหตุการณ์สมมติ · ตัวที่อยู่ในแมพนี้ขึ้นก่อน</p>'+(DECK.length?DECK.map(eventCardHTML).join(''):'<p>วันนี้ยังไม่มีเหตุการณ์ที่แรงพอ ตลาดเงียบ 😴</p>')+'<button class="btn alt" id="dx" style="width:100%">ปิด</button></div>'; $('#modal').classList.add('on'); $('#dx').onclick=closeP; $('#dx').focus(); }
+/* การ์ดเหตุการณ์ (จากข้อมูลรอบล่าสุดของบอท ไม่ใช่เรียลไทม์): แต่ละใบเด้งได้ครั้งเดียวต่อวัน */
+function toastSeen(){ try{ const g=JSON.parse(localStorage.getItem('toastSeen')||'null'); if(g&&g.day===TODAY) return g; }catch(e){} return {day:TODAY,ids:[]}; }
 function showToast(){
   if(!DECK.length||$('#modal').classList.contains('on')) return;
-  const c=DECK[deckI++%DECK.length], el=$('#evtoast'); el.innerHTML=eventCardHTML(c); el.classList.add('on'); el.onclick=()=>{ el.classList.remove('on'); openDeck(); };
+  const seen=toastSeen(), key=x=>(x.t||'macro')+':'+x.title, c=DECK.find(x=>!seen.ids.includes(key(x))); if(!c) return;
+  seen.ids.push(key(c)); try{ localStorage.setItem('toastSeen',JSON.stringify(seen)); }catch(e){}
+  const asof=J.updated_at?new Date(J.updated_at).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  const el=$('#evtoast'); el.innerHTML='<div style="display:inline-block;font-size:11px;font-weight:700;color:#3a4256;background:#fff;border:1.5px solid #c8d0dc;border-radius:999px;padding:2px 10px;margin:0 0 6px 4px">🗓️ จากข้อมูลรอบล่าสุด'+(asof?' ('+asof+')':'')+' · ไม่ใช่เรียลไทม์</div>'+eventCardHTML(c); el.classList.add('on'); el.onclick=()=>{ el.classList.remove('on'); openDeck(); };
   setTimeout(()=>el.classList.remove('on'),7000);
   if(c.t){ const w=walkers.find(x=>x.d.t===c.t); if(w&&!busy(w)){ w.sleep=false; w.el.classList.remove('sleep'); setTimeout(()=>{ if(c.good){ gesture(w,'cheer',2200); setExp(w,'h',2600); burst(w,'🍀',4,'up'); } else { gesture(w,'droop',2600); setExp(w,'s',2600); burst(w,'💧',3,'fall'); } const L=newsSelfLines(w.d); if(L.length) say(w,L[0]); },600); } }
 }
@@ -829,7 +834,7 @@ $('#roomBtn').onclick=()=>openRoom(0);
 $('#mornBtn').onclick=()=>{ if(!openMorning()){ $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 6px">📰 ข่าวเช้า</h2><p>ยังไม่มีข่าวของหุ้นในบ้าน ลองกด ⭐ เพิ่มหุ้นก่อน</p><button class="btn alt" id="px">ปิด</button></div>'; $('#modal').classList.add('on'); $('#px').onclick=closeP; } };
 $('#metBtn').onclick=()=>{ const on=!document.body.classList.contains('showmeters'); document.body.classList.toggle('showmeters',on); $('#metBtn').setAttribute('aria-pressed',on); try{ localStorage.setItem('meters',on?'1':'0'); }catch(e){} };
 try{ if(localStorage.getItem('meters')!=='0'&&innerWidth>=600){ document.body.classList.add('showmeters'); $('#metBtn').setAttribute('aria-pressed','true'); } }catch(e){}
-setInterval(showToast,32000); setTimeout(showToast,9000);
+setInterval(showToast,75000); setTimeout(showToast,12000);
 function applySky(){ SKY=applyTint(); const el=document.getElementById('skytint'); if(el) el.style.zIndex='1';
   const ct={dawn:'sepia(.18) saturate(1.15) hue-rotate(-8deg)',evening:'sepia(.32) saturate(1.25) hue-rotate(-12deg) brightness(.98)',dusk:'sepia(.2) brightness(.85) saturate(.9)',night:'brightness(.82) saturate(.85)',day:'none'}[SKY.phase];
   document.documentElement.style.setProperty('--ct',ct); const ttl=document.getElementById('msub'); if(ttl&&!/🕒/.test(ttl.textContent)) ttl.textContent+=' · 🕒 '+SKY.label; }
