@@ -1,19 +1,32 @@
-/* เมืองหุ้น: แผนที่ (วาดใหม่ทั้งหมด) + สถานที่ + กฎว่าใครไปไหน จากข้อมูลจริง */
-const CW=1600, CH=900;
-/* spot = จุดยืนหน้าตึก (พิกัดแผนที่) */
+/* เมืองหุ้น v2: แผนที่มุมเฉียง (isometric) ขนาดใหญ่ เลื่อน/ซูมได้ · วาดใหม่ทั้งหมด ไม่ใช้โลโก้จริง
+   พิกัดในเมืองเป็น "ช่องตาราง" (gx,gy) แล้วค่อยแปลงเป็นพิกัดภาพด้วย iso() */
+const G=22, TW=128, ITH=64, R=[1,6,11,16,21];
+const CW=3300, CH=2050, OX=CW/2, OY=380;
+const iso=(gx,gy,z)=>[OX+(gx-gy)*TW/2, OY+(gx+gy)*ITH/2-(z||0)];
+const K='#2b2840';
+/* บล็อก (bi,bj) 0..3 · ในบล็อกมี 2x2 ช่องย่อย (cx,cy) แต่ละช่อง = 2x2 ช่องตาราง */
+const cellRect=(bi,bj,cx,cy,w,h)=>({gx:R[bi]+.5+cx*2, gy:R[bj]+.5+cy*2, W:(w||1)*2, D:(h||1)*2, bi,bj,cx,cy,w:w||1,h:h||1});
+/* ประตู + จุดบนถนนหน้าตึก: เลือกด้านที่ติดถนนและหันหน้าเข้าหากล้องก่อน */
+function frontOf(c){
+  if(c.cy+c.h===2) return {door:[c.gx+c.W/2,c.gy+c.D], road:[c.gx+c.W/2,R[c.bj+1]]};
+  if(c.cx+c.w===2) return {door:[c.gx+c.W,c.gy+c.D/2], road:[R[c.bi+1],c.gy+c.D/2]};
+  if(c.cy===0) return {door:[c.gx+c.W/2,c.gy], road:[c.gx+c.W/2,R[c.bj]]};
+  return {door:[c.gx,c.gy+c.D/2], road:[R[c.bi],c.gy+c.D/2]};
+}
 const PLACES={
- exchange:{n:'ตลาดหลักทรัพย์',e:'📈',x:800,y:150,ly:-84,spot:[800,238]},
- home:{n:'ย่านที่พัก',e:'🏠',x:470,y:150,ly:-70,spot:[470,238]},
- gym:{n:'ยิม',e:'💪',x:1130,y:160,ly:-66,spot:[1130,238]},
- party:{n:'สวนสนุก',e:'🎡',x:1430,y:230,ly:108,spot:[1400,300]},
- hospital:{n:'โรงพยาบาล',e:'🏥',x:220,y:390,ly:118,spot:[250,470]},
- park:{n:'สวนสาธารณะ',e:'🌳',x:800,y:390,ly:-10,spot:[800,470]},
- bank:{n:'ธนาคาร',e:'🏦',x:1140,y:390,ly:100,spot:[1140,472]},
- fed:{n:'ธนาคารกลาง',e:'🏛️',x:1440,y:470,ly:130,spot:[1440,560]},
- news:{n:'สถานีข่าว',e:'📺',x:210,y:640,ly:120,spot:[260,715]},
- univ:{n:'มหาวิทยาลัย',e:'🎓',x:520,y:630,ly:140,spot:[520,715]},
- office:{n:'ย่านออฟฟิศ',e:'🏢',x:1080,y:630,ly:200,spot:[1080,715]},
+ exchange:{n:'ตลาดหลักทรัพย์',e:'📈',c:cellRect(1,0,0,0,1,2)},
+ home:{n:'ย่านที่พัก',e:'🏠',c:cellRect(0,0,0,0,2,2)},
+ gym:{n:'ยิม',e:'💪',c:cellRect(2,1,0,0)},
+ party:{n:'สวนสนุก',e:'🎡',c:cellRect(3,1,1,0,1,2)},
+ hospital:{n:'โรงพยาบาล',e:'🏥',c:cellRect(0,1,0,0,1,2)},
+ park:{n:'สวนสาธารณะ',e:'🌳',c:cellRect(1,1,0,0,2,2)},
+ bank:{n:'ธนาคาร',e:'🏦',c:cellRect(2,0,0,1)},
+ fed:{n:'ธนาคารกลาง',e:'🏛️',c:cellRect(3,0,0,1,2,1)},
+ news:{n:'สถานีข่าว',e:'📺',c:cellRect(0,2,0,0,2,1)},
+ univ:{n:'มหาวิทยาลัย',e:'🎓',c:cellRect(1,2,0,0,2,1)},
+ office:{n:'ย่านออฟฟิศ',e:'🏢',c:cellRect(1,3,0,0,2,1)},
 };
+Object.values(PLACES).forEach(P=>Object.assign(P,frontOf(P.c)));
 const NIGHT_C=(()=>{ const S=skyState(); return S.phase==='night'; })();
 /* ตัดสินว่าจะไปไหน (เหตุผลเป็นตัวเลขจริง) คืน [[place, เหตุผล], ...] เรียงตามความสำคัญ */
 function placesFor(d,M){
@@ -33,19 +46,16 @@ function placesFor(d,M){
   out.push(['park','แวะเดินเล่นในสวน 🌳']);
   return out;
 }
-/* ---------- วาดเมือง ---------- */
-/* ตึกบริษัท: ตัวที่ไม่ได้อยู่บ้านเรา มีสำนักงานของตัวเองในเมือง (วาดใหม่เอง ไม่ใช้โลโก้จริง) */
-/* จุดตั้งสำนักงาน จัดเป็นกลุ่มตามทำเล (ตึกในกลุ่มเดียวกันอยู่ติดกัน) */
+/* ช่องตั้งสำนักงาน แบ่งเป็นย่าน (ตึกในย่านเดียวกันอยู่ติดกัน) */
 const HQ_CL={
- fin:[[990,224],[1320,226],[1550,214],[1355,345],[1560,345]],          // ข้างตลาดหลักทรัพย์ ธนาคาร ธนาคารกลาง
- tech:[[700,650],[900,650],[610,858],[700,858],[900,858]],              // กลางเมือง รอบหอนาฬิกา
- ind:[[1225,745],[1330,660],[1440,660],[1340,858],[1430,858],[1520,858]],// ข้างตึกสูงและฐานจรวด
- ind2:[[990,858],[1080,858],[1170,858]],
- med:[[60,410],[420,400]],                                              // ข้างโรงพยาบาล
- shop:[[60,640],[60,745],[90,858],[180,858],[270,858],[420,858],[510,858]],
- res:[[95,214],[180,214],[260,214],[610,224]],                           // ข้างย่านที่พัก
+ fin:[[1,0,1,0],[1,0,1,1],[2,0,0,0],[2,0,1,0],[2,0,1,1],[3,0,0,0],[3,0,1,0]],   // รอบตลาดหลักทรัพย์ ธนาคาร ธนาคารกลาง
+ med:[[0,1,1,0],[0,1,1,1]],                                                   // ข้างโรงพยาบาล
+ shop:[[2,1,1,0],[2,1,0,1],[2,1,1,1],[0,3,0,0],[0,3,1,0],[0,3,0,1],[0,3,1,1]],  // ย่านร้านค้า
+ tech:[[1,2,0,1],[1,2,1,1],[2,2,0,0],[2,2,1,0],[2,2,0,1],[2,2,1,1]],            // ย่านเทค ข้างมหาวิทยาลัย
+ ind:[[3,2,0,0],[3,2,1,0],[3,2,0,1],[3,2,1,1],[2,3,0,0],[2,3,1,0]],             // นิคมอุตสาหกรรม ข้างฐานจรวด
+ ind2:[[1,3,0,1],[1,3,1,1],[3,1,0,0],[3,1,0,1]],
+ res:[[0,2,0,1],[0,2,1,1]],
 };
-const HQ_SLOTS=Object.values(HQ_CL).flat();
 const SEC_Z={ 'การเงิน':['💰','#f2c14e',['fin','tech','res','shop','ind2','ind','med']], 'อสังหาริมทรัพย์':['🏘️','#e8956b',['fin','res','shop','tech','ind2','ind','med']],
  'เทคโนโลยี':['💻','#5fa2f5',['tech','ind2','fin','res','shop','ind','med']], 'สื่อสาร':['📡','#c27df0',['tech','res','shop','ind2','fin','ind','med']],
  'เฮลท์แคร์':['🩺','#4fc3a1',['med','shop','res','tech','ind2','fin','ind']], 'อุตสาหกรรม':['🏭','#9aa6b8',['ind','ind2','tech','shop','fin','res','med']],
@@ -53,7 +63,7 @@ const SEC_Z={ 'การเงิน':['💰','#f2c14e',['fin','tech','res','sho
  'สาธารณูปโภค':['💡','#7fc8e8',['ind2','ind','shop','tech','fin','res','med']], 'สินค้าฟุ่มเฟือย':['🛍️','#ff8fbd',['shop','res','tech','ind2','fin','ind','med']],
  'สินค้าจำเป็น':['🛒','#8fd77c',['shop','res','ind2','tech','fin','ind','med']] };
 const secZ=s=>SEC_Z[s]||['🏢','#c8d3df',['shop','res','tech','ind2','fin','ind','med']];
-/* จัดตึก: หมวดเดียวกันลงกลุ่มเดียวกัน (กลุ่มใหญ่ได้เลือกก่อน) ถ้าเต็มค่อยล้นไปกลุ่มถัดไป */
+const hqHue=t=>{ let h=0; for(const ch of t) h=(h*31+ch.charCodeAt(0))%360; return h; };
 function hqAssign(hq){ const free={}; Object.entries(HQ_CL).forEach(([k,v])=>free[k]=v.slice()); const out=[];
   const g={}; hq.forEach(d=>(g[d.sec]=g[d.sec]||[]).push(d));
   Object.entries(g).sort((a,b)=>b[1].length-a[1].length).forEach(([s,ds])=>{ const pref=secZ(s)[2];
@@ -61,99 +71,157 @@ function hqAssign(hq){ const free={}; Object.entries(HQ_CL).forEach(([k,v])=>fre
     ds.forEach(d=>{ const k=order.find(k=>free[k].length); if(k) out.push([d,free[k].shift()]); }); });
   return {out,free:Object.values(free).flat()}; }
 let HQ_AT={}, CITY_HQ_LIST=[];
-const hqHue=t=>{ let h=0; for(const ch of t) h=(h*31+ch.charCodeAt(0))%360; return h; };
-function hqSVG(d,x,y,win){ const z=secZ(d.sec), v=(hqHue(d.t)%5)*.06, c=mixC(z[1],'#ffffff',.42+v), dk=mixC(z[1],'#1d2230',.25), p=(typeof personaOf==='function')?personaOf(d):null, w=58, h=70, L=x-w/2, T=y-h;
-  let s='<g class="pl" data-pl="hq:'+d.t+'"><rect x="'+L+'" y="'+T+'" width="'+w+'" height="'+h+'" fill="'+c+'" stroke="#1d2230" stroke-width="2"/><rect x="'+(L-3)+'" y="'+(T-6)+'" width="'+(w+6)+'" height="8" fill="'+dk+'" stroke="#1d2230" stroke-width="2"/>';
-  for(let i=0;i<4;i++) s+='<rect x="'+(L+7+(i%2)*28)+'" y="'+(T+8+Math.floor(i/2)*18)+'" width="16" height="11" fill="'+win+'" stroke="#1d2230" stroke-width="1"/>';
-  s+='<rect x="'+(x-9)+'" y="'+(y-20)+'" width="18" height="20" fill="'+dk+'" stroke="#1d2230" stroke-width="1.5"/>';
-  s+='<rect x="'+(x-24)+'" y="'+(T+44)+'" width="48" height="12" rx="3" fill="#fff" stroke="#1d2230" stroke-width="1.2"/><text x="'+x+'" y="'+(T+53.5)+'" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1d2230" font-family="system-ui,sans-serif">'+d.t+'</text>';
-  s+='<g transform="translate('+(x-17)+' '+(T-44)+')"><circle cx="17" cy="17" r="18" fill="#fff" stroke="#1d2230" stroke-width="2"/>'+(p&&p.svg?'<g transform="translate(3 3) scale(.875)">'+p.svg+'</g>':'<text x="17" y="22" text-anchor="middle" font-size="14">🏢</text>')+'</g><path d="M'+x+' '+(T-8)+' v-1" stroke="#1d2230" stroke-width="3"/>';
-  return s+'</g>'; }
+
+/* ---------- เครื่องมือวาดแบบมุมเฉียง ---------- */
+const f1=v=>Math.round(v*10)/10;
+const pth=(pts,fill,st)=>'<path d="M'+pts.map(p=>f1(p[0])+' '+f1(p[1])).join('L')+'Z" fill="'+fill+'"'+(st===0?'':' stroke="'+K+'" stroke-width="'+(st||2)+'" stroke-linejoin="round"')+'/>';
+const quad=(gx,gy,w,d,z,fill,st)=>pth([iso(gx,gy,z),iso(gx+w,gy,z),iso(gx+w,gy+d,z),iso(gx,gy+d,z)],fill,st);
+const ishade=(c,t)=>mixC(c,K,t), itint=(c,t)=>mixC(c,'#ffffff',t);
+/* กล่อง 3 มิติ: หน้าซ้าย (ด้าน gy สูงสุด) หน้าขวา (ด้าน gx สูงสุด) และหลังคา */
+function box3(gx,gy,w,d,h,col,z0,top){ z0=z0||0;
+  return pth([iso(gx,gy+d,z0),iso(gx+w,gy+d,z0),iso(gx+w,gy+d,z0+h),iso(gx,gy+d,z0+h)],col)
+   +pth([iso(gx+w,gy,z0),iso(gx+w,gy+d,z0),iso(gx+w,gy+d,z0+h),iso(gx+w,gy,z0+h)],ishade(col,.25))
+   +quad(gx,gy,w,d,z0+h,top||itint(col,.25)); }
+/* หน้าต่างบนผนัง: side 'L' = หน้าซ้าย, 'R' = หน้าขวา */
+function wins(gx,gy,w,d,z0,h,side,rows,cols,col){ let s=''; const len=side==='L'?w:d;
+  for(let i=0;i<cols;i++) for(let j=0;j<rows;j++){
+    const u0=(i+.28)*len/cols, u1=(i+.72)*len/cols, za=z0+(j+.3)*h/rows, zb=z0+(j+.75)*h/rows;
+    const P=(u,z)=>side==='L'?iso(gx+u,gy+d,z):iso(gx+w,gy+u,z);
+    s+=pth([P(u0,za),P(u1,za),P(u1,zb),P(u0,zb)],typeof col==='function'?col(i,j):col,1.2); }
+  return s; }
+/* หลังคาจั่ว (สันตามแกน gx) */
+function gable(gx,gy,w,d,z,rh,col){ const m=gy+d/2;
+  return pth([iso(gx,gy,z),iso(gx+w,gy,z),iso(gx+w,m,z+rh),iso(gx,m,z+rh)],ishade(col,.1))
+   +pth([iso(gx,gy+d,z),iso(gx+w,gy+d,z),iso(gx+w,m,z+rh),iso(gx,m,z+rh)],col)
+   +pth([iso(gx+w,gy,z),iso(gx+w,gy+d,z),iso(gx+w,m,z+rh)],ishade(col,.3)); }
+/* ป้ายบนผนังซ้าย (ตัวอักษรเอียงตามผนัง) */
+function wallSign(gx,gy,w,d,z,txt,bg,fg,size){ const p=iso(gx+w/2,gy+d,z), L=txt.length*(size*.62)+14;
+  return '<g transform="translate('+f1(p[0])+' '+f1(p[1])+') skewY(26.565)"><rect x="'+f1(-L/2)+'" y="'+(-size-5)+'" width="'+f1(L)+'" height="'+(size+8)+'" rx="4" fill="'+bg+'" stroke="'+K+'" stroke-width="1.5"/><text x="0" y="-2" text-anchor="middle" font-size="'+size+'" font-weight="900" fill="'+fg+'" font-family="system-ui,sans-serif">'+txt+'</text></g>'; }
+/* ของชิ้นใหญ่บนหลังคา (ภาพ 32x32 ขยาย) */
+function roofProp(gx,gy,z,size,inner){ const p=iso(gx,gy,z);
+  return '<ellipse cx="'+f1(p[0])+'" cy="'+f1(p[1])+'" rx="'+f1(size*.42)+'" ry="'+f1(size*.18)+'" fill="#000" opacity=".18"/><g transform="translate('+f1(p[0]-size/2)+' '+f1(p[1]-size*.92)+') scale('+f1(size/32*100)/100+')">'+inner+'</g>'; }
+const ICON={
+ dumbbell:'<rect x="7" y="14" width="18" height="4" rx="2" fill="#9aa6b8" stroke="'+K+'" stroke-width="1.2"/><rect x="4" y="7" width="5" height="18" rx="2" fill="#4b5568" stroke="'+K+'" stroke-width="1.2"/><rect x="23" y="7" width="5" height="18" rx="2" fill="#4b5568" stroke="'+K+'" stroke-width="1.2"/><rect x="1" y="11" width="3.5" height="10" rx="1.5" fill="#6b7689" stroke="'+K+'" stroke-width="1.2"/><rect x="27.5" y="11" width="3.5" height="10" rx="1.5" fill="#6b7689" stroke="'+K+'" stroke-width="1.2"/>',
+ pig:'<circle cx="16" cy="5" r="4" fill="#ffd23f" stroke="'+K+'" stroke-width="1.2"/><path d="M14.5 5h3" stroke="#b8860b" stroke-width="1.2"/><ellipse cx="15" cy="19" rx="12" ry="9" fill="#ff9ec4" stroke="'+K+'" stroke-width="1.3"/><circle cx="26" cy="19" r="4" fill="#ffb8d6" stroke="'+K+'" stroke-width="1.2"/><circle cx="25" cy="18.6" r=".8" fill="'+K+'"/><circle cx="27.2" cy="18.6" r=".8" fill="'+K+'"/><path d="M8 12l1.5-5l4 3.5z" fill="#ff9ec4" stroke="'+K+'" stroke-width="1.2"/><rect x="11" y="10.6" width="7" height="1.8" rx=".9" fill="'+K+'"/><circle cx="20.5" cy="15.5" r="1.3" fill="'+K+'"/><rect x="7" y="25.5" width="4" height="5" rx="1" fill="#ff9ec4" stroke="'+K+'" stroke-width="1.1"/><rect x="18" y="25.5" width="4" height="5" rx="1" fill="#ff9ec4" stroke="'+K+'" stroke-width="1.1"/>',
+ cross:'<rect x="4" y="4" width="24" height="24" rx="5" fill="#fff" stroke="'+K+'" stroke-width="1.4"/><path d="M13 8h6v5h5v6h-5v5h-6v-5H8v-6h5z" fill="#e2455f" stroke="'+K+'" stroke-width="1"/>',
+ tv:'<path d="M10 9L6 2M22 9l4-7" stroke="'+K+'" stroke-width="1.4"/><circle cx="6" cy="2" r="1.6" fill="#ffd23f"/><circle cx="26" cy="2" r="1.6" fill="#ffd23f"/><rect x="2" y="9" width="28" height="20" rx="4" fill="#ff7a3d" stroke="'+K+'" stroke-width="1.4"/><rect x="5" y="12" width="18" height="14" rx="2" fill="#1d2230"/><text x="14" y="21.5" text-anchor="middle" font-size="5.5" font-weight="900" fill="#ffd23f" font-family="system-ui">NEWS</text><circle cx="26.5" cy="15" r="1.6" fill="'+K+'"/><circle cx="26.5" cy="21" r="1.6" fill="'+K+'"/>',
+ cap:'<path d="M16 6L31 13L16 20L1 13Z" fill="#2c3350" stroke="'+K+'" stroke-width="1.3"/><path d="M7 16v6c0 3 18 3 18 0v-6l-9 4z" fill="#3a4266" stroke="'+K+'" stroke-width="1.3"/><path d="M27 14v9" stroke="#ffd23f" stroke-width="1.5"/><circle cx="27" cy="24" r="1.8" fill="#ffd23f"/>',
+ chart:'<rect x="2" y="4" width="28" height="20" rx="3" fill="#1d2230" stroke="'+K+'" stroke-width="1.4"/><path d="M5 20l6-6 4 3 6-8 5 3" stroke="#3fd07a" stroke-width="2.2" fill="none" stroke-linejoin="round"/><path d="M23 7h4v4" stroke="#3fd07a" stroke-width="2" fill="none"/><rect x="14" y="24" width="4" height="6" fill="#6b7689" stroke="'+K+'" stroke-width="1"/>',
+ eagle:'<path d="M16 6c3 0 5 2 5 5l9-3-5 8 4 1-8 4-5 7-5-7-8-4 4-1-5-8 9 3c0-3 2-5 5-5z" fill="#ffd23f" stroke="'+K+'" stroke-width="1.2"/><circle cx="16" cy="10" r="1" fill="'+K+'"/>',
+ rocket:'<path d="M16 1c6 5 7 13 5 23h-10C9 14 10 6 16 1z" fill="#fff" stroke="'+K+'" stroke-width="1.3"/><circle cx="16" cy="11" r="3" fill="#5fa2f5" stroke="'+K+'" stroke-width="1.1"/><path d="M11 18l-5 8h5zM21 18l5 8h-5z" fill="#e2455f" stroke="'+K+'" stroke-width="1.1"/><path d="M13 24l3 7 3-7z" fill="#ffb03a"/>',
+};
+/* ต้นไม้ */
+function tree(gx,gy,sz,N,kind){ const p=iso(gx,gy), x=f1(p[0]), y=f1(p[1]), s=sz||1, g1=N?'#2f6b45':'#46a84f', g2=N?'#3c8456':'#68c463', g3=N?'#4a9662':'#8fdc7a';
+  if(kind==='palm') return '<ellipse cx="'+x+'" cy="'+y+'" rx="'+(16*s)+'" ry="'+(7*s)+'" fill="#000" opacity=".15"/><path d="M'+x+' '+y+' q'+(6*s)+' '+(-30*s)+' '+(2*s)+' '+(-62*s)+'" stroke="#9a6b43" stroke-width="'+(6*s)+'" fill="none" stroke-linecap="round"/>'
+    +[[-34,-4],[34,-2],[-22,14],[24,16],[0,-22]].map(([dx,dy])=>'<path d="M'+f1(+x+2*s)+' '+f1(y-62*s)+' q'+f1(dx*s*.5)+' '+f1((dy-18)*s)+' '+f1(dx*s)+' '+f1(dy*s+12*s)+' q'+f1(-dx*s*.35)+' '+f1(-12*s)+' '+f1(-dx*s)+' '+f1(-dy*s-12*s)+'" fill="'+g2+'" stroke="'+K+'" stroke-width="1.3"/>').join('');
+  return '<ellipse cx="'+x+'" cy="'+y+'" rx="'+(20*s)+'" ry="'+(9*s)+'" fill="#000" opacity=".15"/><rect x="'+f1(x-3*s)+'" y="'+f1(y-22*s)+'" width="'+f1(6*s)+'" height="'+f1(22*s)+'" fill="#8a5a3a" stroke="'+K+'" stroke-width="1.2"/><circle cx="'+x+'" cy="'+f1(y-38*s)+'" r="'+f1(21*s)+'" fill="'+g1+'" stroke="'+K+'" stroke-width="1.6"/><circle cx="'+f1(x-6*s)+'" cy="'+f1(y-44*s)+'" r="'+f1(12*s)+'" fill="'+g2+'"/><circle cx="'+f1(x-9*s)+'" cy="'+f1(y-48*s)+'" r="'+f1(5*s)+'" fill="'+g3+'"/>'; }
+/* บ้านเล็ก */
+function house(gx,gy,w,d,N,win,r){ const wall=['#fff1d6','#ffe2c4','#f4f6fb','#fde6ef','#e6f4ff'][Math.floor(r()*5)], roof=['#e8693f','#d4573a','#f08a4b','#c96a3f','#5f86c9'][Math.floor(r()*5)], h=30+r()*14;
+  return box3(gx,gy,w,d,h,wall)+wins(gx,gy,w,d,0,h,'L',1,2,win)+wins(gx,gy,w,d,0,h,'R',1,1,win)+gable(gx-.08,gy-.08,w+.16,d+.16,h,26,roof); }
+function hqSVG(d,c,win){ const z=secZ(d.sec), v=(hqHue(d.t)%5)*.07, col=mixC(z[1],'#ffffff',.3+v), p=(typeof personaOf==='function')?personaOf(d):null;
+  const gx=c.gx+.3, gy=c.gy+.3, w=c.W-.6, dd=c.D-.6, h=58+(hqHue(d.t)%4)*16;
+  let s=box3(gx,gy,w,dd,h,col,0,itint(col,.45))+wins(gx,gy,w,dd,0,h,'L',Math.round(h/30),3,win)+wins(gx,gy,w,dd,0,h,'R',Math.round(h/30),3,win);
+  s+=pth([iso(gx,gy,h),iso(gx+w,gy,h),iso(gx+w,gy+dd,h),iso(gx,gy+dd,h)],'none',2.5);
+  s+=box3(gx+w/2-.35,gy+dd-.02,.7,.04,26,ishade(z[1],.35));   // ประตู
+  s+=wallSign(gx,gy,w,dd,h-6,d.t,'#fff',K,20);
+  s+=roofProp(gx+w/2,gy+dd/2,h,92,p&&p.svg?p.svg:ICON.chart);
+  return s; }
+function placeSVG(k,N,win,r){ const P=PLACES[k], c=P.c; let s='';
+  const B=(i,h,col)=>({gx:c.gx+i,gy:c.gy+i,w:c.W-2*i,d:c.D-2*i,h,col});
+  if(k==='exchange'){ const b=B(.25,92,'#f4f6fb'); s+=box3(b.gx,b.gy,b.w,b.d,b.h,b.col,0,'#e8eef5');
+    for(let i=0;i<6;i++){ const u=b.gx+.25+i*(b.w-.5)/5; s+=pth([iso(u-.07,b.gy+b.d,8),iso(u+.07,b.gy+b.d,8),iso(u+.07,b.gy+b.d,b.h-14),iso(u-.07,b.gy+b.d,b.h-14)],'#dfe6ef',1.2); }
+    for(let i=0;i<8;i++){ const u=b.gy+.3+i*(b.d-.6)/7; s+=pth([iso(b.gx+b.w,u-.07,8),iso(b.gx+b.w,u+.07,8),iso(b.gx+b.w,u+.07,b.h-14),iso(b.gx+b.w,u-.07,b.h-14)],'#cfd7e3',1.2); }
+    s+=gable(b.gx-.1,b.gy-.1,b.w+.2,b.d+.2,b.h,34,'#e8eef5')+roofProp(b.gx+b.w/2,b.gy+b.d/2,b.h+20,130,ICON.chart); }
+  else if(k==='bank'){ const b=B(.3,70,'#ffe7a3'); s+=box3(b.gx,b.gy,b.w,b.d,b.h,b.col)+wins(b.gx,b.gy,b.w,b.d,0,b.h,'L',2,3,'#fff7d6')+wins(b.gx,b.gy,b.w,b.d,0,b.h,'R',2,3,'#fff7d6')+roofProp(b.gx+b.w/2,b.gy+b.d/2,b.h,120,ICON.pig); }
+  else if(k==='fed'){ const b=B(.3,64,'#d9dee8'); s+=box3(b.gx,b.gy,b.w,b.d,b.h,b.col)+wins(b.gx,b.gy,b.w,b.d,0,b.h,'L',2,7,'#eef2f8')+wins(b.gx,b.gy,b.w,b.d,0,b.h,'R',2,3,'#eef2f8');
+    const p=iso(b.gx+b.w/2,b.gy+b.d/2,b.h); s+='<path d="M'+f1(p[0]-70)+' '+f1(p[1])+' A70 62 0 0 1 '+f1(p[0]+70)+' '+f1(p[1])+'Z" fill="#a3acba" stroke="'+K+'" stroke-width="2"/><path d="M'+f1(p[0]-40)+' '+f1(p[1]-40)+' Q'+f1(p[0])+' '+f1(p[1]-75)+' '+f1(p[0]+40)+' '+f1(p[1]-40)+'" stroke="#c8d0dc" stroke-width="5" fill="none"/>'+roofProp(b.gx+b.w/2,b.gy+b.d/2,b.h+58,70,ICON.eagle); }
+  else if(k==='hospital'){ const b=B(.3,110,'#ffffff'); s+=box3(b.gx,b.gy,b.w,b.d,b.h,b.col,0,'#eef3f8')+wins(b.gx,b.gy,b.w,b.d,0,b.h,'L',4,3,'#bfe6ff')+wins(b.gx,b.gy,b.w,b.d,0,b.h,'R',4,6,'#bfe6ff')+box3(b.gx+.3,b.gy+b.d-.05,b.w-.6,.05,8,'#e2455f',b.h-4)+roofProp(b.gx+b.w/2,b.gy+b.d/2,b.h,110,ICON.cross); }
+  else if(k==='gym'){ const b=B(.3,62,'#ff8fbd'); s+=box3(b.gx,b.gy,b.w,b.d,b.h,b.col)+wins(b.gx,b.gy,b.w,b.d,0,b.h,'L',1,2,'#cfeaff')+wins(b.gx,b.gy,b.w,b.d,0,b.h,'R',1,2,'#cfeaff')+roofProp(b.gx+b.w/2,b.gy+b.d/2,b.h,120,ICON.dumbbell); }
+  else if(k==='news'){ const b=B(.3,56,'#ffb37a'); s+=box3(b.gx,b.gy,b.w,b.d,b.h,b.col)+wins(b.gx,b.gy,b.w,b.d,0,b.h,'L',2,6,'#bfe6ff')+wins(b.gx,b.gy,b.w,b.d,0,b.h,'R',2,3,'#bfe6ff')+roofProp(b.gx+b.w/2,b.gy+b.d/2,b.h,130,ICON.tv); }
+  else if(k==='univ'){ const b=B(.3,70,'#d9895f'); s+=box3(b.gx,b.gy,b.w,b.d,b.h,b.col)+wins(b.gx,b.gy,b.w,b.d,0,b.h,'L',2,7,'#fff4d6')+wins(b.gx,b.gy,b.w,b.d,0,b.h,'R',2,3,'#fff4d6')+gable(b.gx-.1,b.gy-.1,b.w+.2,b.d+.2,b.h,30,'#7a3b2a')+roofProp(b.gx+b.w/2,b.gy+b.d/2,b.h+30,120,ICON.cap); }
+  else if(k==='office'){ [[.3,.4,1.4,1.2,190,'#8fb3d9'],[1.9,.3,1.3,1.4,240,'#a9c4e3'],[2.9,2.0,0.9,0.9,130,'#7fa3cc']].forEach(([x,y,w,d,h,col])=>{ s+=box3(c.gx+x,c.gy+y,w,d,h,col)+wins(c.gx+x,c.gy+y,w,d,0,h,'L',Math.round(h/24),3,win)+wins(c.gx+x,c.gy+y,w,d,0,h,'R',Math.round(h/24),3,win); }); }
+  else if(k==='party'){ const b=B(.4,30,'#ffd23f'); s+=box3(b.gx,b.gy+2.2,b.w,b.d-2.2,b.h,'#c27df0');
+    const p=iso(c.gx+1,c.gy+1.6,0), x=f1(p[0]), y=f1(p[1]);
+    s+='<path d="M'+(x-50)+' '+y+' L'+x+' '+(y-150)+' L'+(+x+50)+' '+y+'" stroke="#5c6b80" stroke-width="8" fill="none"/><g transform="translate('+x+' '+(y-150)+')"><g class="wheel" style="transform-box:fill-box;transform-origin:center;animation:spin 22s linear infinite"><circle r="120" fill="none" stroke="#ff5c7a" stroke-width="7"/><circle r="104" fill="none" stroke="#ff8fbd" stroke-width="2"/>'
+      +Array.from({length:10},(_,i)=>{ const a=i/10*Math.PI*2; return '<path d="M0 0 L'+f1(Math.cos(a)*120)+' '+f1(Math.sin(a)*120)+'" stroke="#ff8fbd" stroke-width="2.5"/><rect x="'+f1(Math.cos(a)*120-15)+'" y="'+f1(Math.sin(a)*120-11)+'" width="30" height="22" rx="6" fill="'+['#ffd23f','#5fa2f5','#3fd07a','#c27df0','#ff7a3d'][i%5]+'" stroke="'+K+'" stroke-width="2"/>'; }).join('')+'</g><circle r="12" fill="'+K+'"/></g>'; }
+  else if(k==='park'){ s+=quad(c.gx+.2,c.gy+.2,c.W-.4,c.D-.4,0,N?'#3f7d4f':'#7cd06a',0);
+    s+=pth([iso(c.gx+.2,c.gy+c.D/2-.25),iso(c.gx+c.W-.2,c.gy+c.D/2-.25),iso(c.gx+c.W-.2,c.gy+c.D/2+.25),iso(c.gx+.2,c.gy+c.D/2+.25)],'#eadcbf',0)
+     +pth([iso(c.gx+c.W/2-.25,c.gy+.2),iso(c.gx+c.W/2+.25,c.gy+.2),iso(c.gx+c.W/2+.25,c.gy+c.D-.2),iso(c.gx+c.W/2-.25,c.gy+c.D-.2)],'#eadcbf',0);
+    const m=iso(c.gx+c.W/2,c.gy+c.D/2); s+='<ellipse cx="'+f1(m[0])+'" cy="'+f1(m[1])+'" rx="150" ry="75" fill="#eadcbf"/><ellipse cx="'+f1(m[0])+'" cy="'+f1(m[1])+'" rx="120" ry="60" fill="'+(N?'#2a5c86':'#6ec6f0')+'" stroke="'+K+'" stroke-width="2"/><ellipse cx="'+f1(m[0]-20)+'" cy="'+f1(m[1]-8)+'" rx="50" ry="14" fill="#bfe9ff" opacity=".6"/>'
+      +'<ellipse cx="'+f1(m[0])+'" cy="'+f1(m[1])+'" rx="34" ry="16" fill="#c8d3df" stroke="'+K+'" stroke-width="2"/><rect x="'+f1(m[0]-6)+'" y="'+f1(m[1]-40)+'" width="12" height="40" fill="#a3acba" stroke="'+K+'" stroke-width="1.5"/><circle class="flt" cx="'+f1(m[0])+'" cy="'+f1(m[1]-50)+'" r="10" fill="#8fd3ff" opacity=".85"/>'; }
+  else if(k==='home'){ [[.4,.4],[2.4,.4],[.4,2.4],[2.4,2.4]].forEach(([x,y])=>{ s+=house(c.gx+x,c.gy+y,1.3,1.2,N,win,r); }); }
+  return s; }
 function cityScene(hq){
   if(hq) CITY_HQ_LIST=hq; hq=CITY_HQ_LIST||[];
-  const N=NIGHT_C, r=rng('city'), rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
-  const g=N?'#3d6f53':'#8fd77c', g2=N?'#356349':'#7fcb6c', road=N?'#4c5566':'#8f98a8', sky=N?['#16224a','#2c3d73']:['#9bd8ff','#e4f6ff'];
-  const win=N?'#ffe08a':'#cfeaff';
-  const SK=skyState(); let s=skySVG(SK,'cs',95);
-  s+='<path d="M0 90 Q200 20 420 70 T860 50 T1300 60 T1600 40 V900 H0Z" fill="'+(N?'#2f5a44':'#a5e08e')+'"/>';
-  s+='<rect y="95" width="1600" height="805" fill="'+g+'"/>';
-  // ถนน
-  const rd=(d)=>'<path d="'+d+'" stroke="'+road+'" stroke-width="34" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="'+d+'" stroke="#fff" stroke-width="2" stroke-dasharray="14 12" fill="none" opacity=".7"/>';
-  s+=rd('M40 255 H1560')+rd('M40 525 H1560')+rd('M40 770 H1560')+rd('M340 120 V880')+rd('M1270 120 V880')+rd('M800 255 V320')+rd('M800 460 V880');
-  s+='<ellipse cx="800" cy="390" rx="300" ry="112" fill="none" stroke="'+road+'" stroke-width="34"/>';
-  // สวนกลางเมือง
-  s+='<g class="pl" data-pl="park">';
-  s+='<ellipse cx="800" cy="390" rx="282" ry="96" fill="'+g2+'"/><ellipse cx="860" cy="395" rx="110" ry="48" fill="'+(N?'#2a5c86':'#6ec6f0')+'"/><ellipse cx="840" cy="385" rx="40" ry="10" fill="#fff" opacity=".35"/>';
-  s+='<g transform="translate(690 395)"><ellipse rx="26" ry="10" fill="#c8d3df"/><rect x="-4" y="-26" width="8" height="26" fill="#a3acba"/><circle class="flt" cy="-34" r="7" fill="#8fd3ff" opacity=".8"/></g>';
-  s+=rep(14,i=>{ const a=i/14*Math.PI*2, x=800+Math.cos(a)*240, y=390+Math.sin(a)*74; return '<g transform="translate('+x+' '+y+')"><circle r="13" fill="'+(N?'#2a6044':'#3fa34d')+'"/><circle cx="-5" cy="-4" r="7" fill="'+(N?'#357552':'#5fc46a')+'"/></g>'; });
-  s+='</g>';
-  // ตึกทั่วไปประกอบฉาก
-  const box=(x,y,w,h,c,rf)=>'<g><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" stroke="#1d2230" stroke-width="2"/>'+(rf?'<path d="M'+(x-4)+' '+y+' L'+(x+w/2)+' '+(y-h*.35)+' L'+(x+w+4)+' '+y+'Z" fill="'+rf+'" stroke="#1d2230" stroke-width="2"/>':'')+rep(Math.max(1,Math.floor(w/22))*Math.max(1,Math.floor(h/26)),i=>{ const cols=Math.max(1,Math.floor(w/22)); return '<rect x="'+(x+6+(i%cols)*22)+'" y="'+(y+7+Math.floor(i/cols)*26)+'" width="11" height="12" fill="'+win+'" opacity="'+(N&&r()<.4?.25:1)+'"/>'; })+'</g>';
-  HQ_AT={}; const HA=hqAssign(hq);
-  HA.out.forEach(([d,sl])=>{ s+='<rect x="'+(sl[0]-46)+'" y="'+(sl[1]-80)+'" width="92" height="90" rx="18" fill="'+secZ(d.sec)[1]+'" opacity="'+(N?.22:.3)+'"/>'; });
-  HA.out.forEach(([d,sl])=>{ HQ_AT[d.t]={x:sl[0],y:sl[1],sec:d.sec}; s+=hqSVG(d,sl[0],sl[1],win); });
-  HA.free.forEach((sl,i)=>{ if(i%2===0) s+=box(sl[0]-26,sl[1]-48,52,48,['#ffd2a8','#fff1c9','#e8eef5','#ffe2c4'][i%4],'#e2553f'); });
-  // ป้ายชื่อ
-  const sign=(x,y,t,e)=>''; const _sign=(x,y,t,e)=>'<g transform="translate('+x+' '+y+')"><rect x="'+(-t.length*6.2-20)+'" y="-13" width="'+(t.length*12.4+40)+'" height="26" rx="13" fill="#fff" stroke="#1d2230" stroke-width="2"/><text x="0" y="6" text-anchor="middle" font-size="15" font-weight="800" fill="#1d2230" font-family="system-ui,sans-serif">'+e+' '+t+'</text></g>';
-  const P=PLACES;
-  // ตลาดหลักทรัพย์
-  s+='<g class="pl" data-pl="exchange">';
-  s+='<g transform="translate(800 150)"><path d="M-110 -40 L0 -95 L110 -40Z" fill="#e8eef5" stroke="#1d2230" stroke-width="2.5"/><rect x="-105" y="-40" width="210" height="90" fill="#f4f6fb" stroke="#1d2230" stroke-width="2.5"/>'+rep(6,i=>'<rect x="'+(-90+i*34)+'" y="-32" width="12" height="76" fill="#dfe6ef" stroke="#1d2230" stroke-width="1.5"/>')+'<rect x="-120" y="48" width="240" height="10" fill="#c8d3df" stroke="#1d2230" stroke-width="2"/><rect x="-50" y="-88" width="100" height="22" rx="4" fill="#1d2230"/><path class="tick" d="M-44 -72 l12 -6 l10 4 l14 -10 l12 6 l14 -8 l12 2" stroke="#3fd07a" stroke-width="2.5" fill="none"/></g>'+sign(800,82,P.exchange.n,P.exchange.e);
-  s+='</g>';
-  // ย่านที่พัก
-  s+='<g class="pl" data-pl="home">';
-  s+=rep(3,i=>box(400+i*48,120,42,58,['#ffd2a8','#c9e9ff','#fff1c9'][i],'#e2553f'))+sign(470,92,P.home.n,P.home.e);
-  s+='</g>';
-  // ยิม
-  s+='<g class="pl" data-pl="gym">';
-  s+='<g transform="translate(1130 160)"><rect x="-80" y="-40" width="160" height="80" rx="8" fill="#ff8fbd" stroke="#1d2230" stroke-width="2.5"/><rect x="-70" y="-10" width="140" height="40" fill="'+win+'" stroke="#1d2230" stroke-width="1.5"/><g transform="translate(0 -62)"><rect x="-36" y="-5" width="72" height="10" rx="4" fill="#5c6b80"/><rect x="-48" y="-16" width="14" height="32" rx="4" fill="#1d2230"/><rect x="34" y="-16" width="14" height="32" rx="4" fill="#1d2230"/></g></g>'+sign(1130,214,P.gym.n,P.gym.e).replace('translate(1130 214)','translate(1130 92)');
-  s+='</g>';
-  // สวนสนุก ชิงช้าสวรรค์
-  s+='<g class="pl" data-pl="party">';
-  s+='<g transform="translate(1430 190)"><path d="M-40 70 L0 0 L40 70" stroke="#5c6b80" stroke-width="6" fill="none"/><g class="wheel" style="transform-box:fill-box;transform-origin:center;animation:spin 18s linear infinite"><circle r="62" fill="none" stroke="#ff5c7a" stroke-width="5"/>'+rep(8,i=>{ const a=i/8*Math.PI*2; return '<path d="M0 0 L'+(Math.cos(a)*62)+' '+(Math.sin(a)*62)+'" stroke="#ff8fbd" stroke-width="2"/><rect x="'+(Math.cos(a)*62-9)+'" y="'+(Math.sin(a)*62-7)+'" width="18" height="14" rx="4" fill="'+['#ffd23f','#5fa2f5','#3fd07a','#c27df0'][i%4]+'" stroke="#1d2230" stroke-width="1.5"/>'; })+'</g><circle r="7" fill="#1d2230"/></g>'+sign(1430,92,P.party.n,P.party.e).replace('translate(1430 92)','translate(1430 105)');
-  s+='</g>';
-  // โรงพยาบาล
-  s+='<g class="pl" data-pl="hospital">';
-  s+='<g transform="translate(220 390)"><rect x="-95" y="-55" width="190" height="110" fill="#fff" stroke="#1d2230" stroke-width="2.5"/>'+rep(12,i=>'<rect x="'+(-82+(i%6)*30)+'" y="'+(-44+Math.floor(i/6)*30)+'" width="16" height="16" fill="'+win+'"/>')+'<rect x="-20" y="-95" width="40" height="40" fill="#fff" stroke="#1d2230" stroke-width="2.5"/><rect x="-5" y="-89" width="10" height="28" fill="#e2455f"/><rect x="-14" y="-80" width="28" height="10" fill="#e2455f"/><rect x="-22" y="20" width="44" height="35" fill="#8fd3ff" stroke="#1d2230" stroke-width="2"/></g>'+sign(220,280,P.hospital.n,P.hospital.e);
-  s+='</g>';
-  // ธนาคาร
-  s+='<g class="pl" data-pl="bank">';
-  s+='<g transform="translate(1140 390)"><path d="M-95 -30 L0 -80 L95 -30Z" fill="#ffd86b" stroke="#1d2230" stroke-width="2.5"/><rect x="-90" y="-30" width="180" height="85" fill="#fff6da" stroke="#1d2230" stroke-width="2.5"/>'+rep(5,i=>'<rect x="'+(-78+i*36)+'" y="-22" width="12" height="70" fill="#f1d9a8" stroke="#1d2230" stroke-width="1.5"/>')+'<circle cy="-48" r="15" fill="#ffd23f" stroke="#a87a12" stroke-width="2.5"/><text y="-42" text-anchor="middle" font-size="18" font-weight="900" fill="#a87a12">$</text></g>'+sign(1140,290,P.bank.n,P.bank.e);
-  s+='</g>';
-  // ธนาคารกลาง (โดม)
-  s+='<g class="pl" data-pl="fed">';
-  s+='<g transform="translate(1440 470)"><path d="M-70 -30 A70 60 0 0 1 70 -30Z" fill="#a3acba" stroke="#1d2230" stroke-width="2.5"/><rect x="-6" y="-104" width="12" height="16" fill="#1d2230"/><rect x="-95" y="-30" width="190" height="80" fill="#e8eef5" stroke="#1d2230" stroke-width="2.5"/>'+rep(6,i=>'<rect x="'+(-84+i*32)+'" y="-22" width="10" height="66" fill="#c8d3df" stroke="#1d2230" stroke-width="1.5"/>')+'<path d="M0 -104 v-14 l16 5 l-16 5" fill="#3fa34d" stroke="#1d2230" stroke-width="1.5"/></g>'+sign(1440,370,P.fed.n,P.fed.e).replace('translate(1440 370)','translate(1440 375)');
-  s+='</g>';
-  // สถานีข่าว
-  s+='<g class="pl" data-pl="news">';
-  s+='<g transform="translate(210 640)"><rect x="-90" y="-40" width="180" height="90" rx="14" fill="#ff7a3d" stroke="#1d2230" stroke-width="2.5"/><rect x="-74" y="-28" width="120" height="66" rx="8" fill="#16203a"/><text x="-14" y="2" text-anchor="middle" font-size="15" font-weight="900" fill="#ffd23f" font-family="system-ui,sans-serif">NEWS</text><text x="-14" y="22" text-anchor="middle" font-size="11" fill="#7dffc8" font-family="system-ui,sans-serif" class="flt">LIVE ●</text><circle cx="68" cy="-10" r="7" fill="#1d2230"/><circle cx="68" cy="14" r="7" fill="#1d2230"/><path d="M-30 -40 L-56 -96 M30 -40 L56 -96" stroke="#1d2230" stroke-width="4"/><circle cx="-56" cy="-98" r="6" fill="#ffd23f"/><circle cx="56" cy="-98" r="6" fill="#ffd23f"/></g>'+sign(210,560,P.news.n,P.news.e).replace('translate(210 560)','translate(210 548)');
-  s+='</g>';
-  // มหาวิทยาลัย
-  s+='<g class="pl" data-pl="univ">';
-  s+='<g transform="translate(520 630)"><rect x="-110" y="-45" width="220" height="95" fill="#d9a57a" stroke="#1d2230" stroke-width="2.5"/>'+rep(14,i=>'<rect x="'+(-98+(i%7)*30)+'" y="'+(-34+Math.floor(i/7)*34)+'" width="14" height="20" rx="7" fill="'+win+'"/>')+'<rect x="-30" y="-110" width="60" height="70" fill="#d9a57a" stroke="#1d2230" stroke-width="2.5"/><circle cy="-80" r="18" fill="#fff" stroke="#1d2230" stroke-width="2"/><path d="M0 -80 V-92 M0 -80 H9" stroke="#1d2230" stroke-width="2"/><path d="M-36 -110 L0 -128 L36 -110Z" fill="#8a3a2a" stroke="#1d2230" stroke-width="2"/></g>'+sign(520,540,P.univ.n,P.univ.e).replace('translate(520 540)','translate(520 495)');
-  s+='</g>';
-  // ย่านออฟฟิศ ตึกสูง
-  s+='<g class="pl" data-pl="office">';
-  s+=box(990,520,60,150,'#8fb3d9',null)+box(1060,470,70,200,'#a9c4e3',null)+box(1140,550,55,120,'#7fa3cc',null)+sign(1080,445,P.office.n,P.office.e);
-  s+='</g>';
-  // ท่าเรือ
-  s+='<path d="M0 860 Q60 820 0 790Z" fill="'+(N?'#2a5c86':'#6ec6f0')+'"/><rect x="0" y="860" width="1600" height="40" fill="'+(N?'#2a5c86':'#6ec6f0')+'"/><path d="M200 875 l40 0 l-8 12 h-24Z" fill="#fff" stroke="#1d2230" stroke-width="1.5"/><path d="M220 875 V850 l14 20Z" fill="#ff5c7a"/>';
-  // ฐานจรวด
-  s+='<g transform="translate(1530 640)"><rect x="-30" y="60" width="60" height="12" fill="#5c6b80"/><path d="M0 -40 C14 -26 16 0 12 60 H-12 C-16 0 -14 -26 0 -40Z" fill="#fff" stroke="#1d2230" stroke-width="2.5"/><circle cy="-6" r="6" fill="#5fa2f5" stroke="#1d2230" stroke-width="1.5"/><path d="M-12 40 l-12 22 h12Z M12 40 l12 22 h-12Z" fill="#e2455f" stroke="#1d2230" stroke-width="1.5"/><rect x="26" y="-30" width="8" height="90" fill="#a3acba"/></g>';
-  // หอนาฬิกา (วันที่จริง)
-  const dt=new Date().toLocaleDateString('th-TH',{day:'numeric',month:'short'});
-  s+='<g transform="translate(800 790)"><rect x="-40" y="-70" width="80" height="120" fill="#c0503a" stroke="#1d2230" stroke-width="2.5"/><path d="M-50 -70 L0 -120 L50 -70Z" fill="#8a3a2a" stroke="#1d2230" stroke-width="2.5"/><circle cy="-34" r="24" fill="#fff" stroke="#1d2230" stroke-width="2.5"/><path d="M0 -34 V-50 M0 -34 L10 -28" stroke="#1d2230" stroke-width="2.5"/><rect x="-32" y="0" width="64" height="20" rx="3" fill="#fff" stroke="#1d2230" stroke-width="1.5"/><text y="15" text-anchor="middle" font-size="13" font-weight="800" fill="#1d2230" font-family="system-ui,sans-serif">'+dt+'</text></g>';
+  const N=NIGHT_C, r=rng('city2'), win=N?'#ffe08a':'#bfe6ff', grass=N?'#3d7a4c':'#8fd16a', grass2=N?'#356c43':'#7fc75c', walk=N?'#9b927f':'#eadcbf', asphalt=N?'#4a5060':'#6b7180', sea=N?'#1f4f7a':'#5cc3ee';
+  const SK=skyState(); let s='<defs><linearGradient id="seag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sea+'"/><stop offset="1" stop-color="'+(N?'#16385c':'#3aa6e0')+'"/></linearGradient></defs>';
+  s+='<rect y="0" width="'+CW+'" height="760" fill="url(#cs)"/><g transform="translate('+((CW-1600)/2)+' 0)">'+skySVG(SK,'cs',700)+'</g>';
+  // ทะเล
+  s+='<rect y="560" width="'+CW+'" height="'+(CH-560)+'" fill="url(#seag)"/>';
+  // เนินเขาไกลๆ ด้านหลัง
+  for(let i=0;i<16;i++){ const x=i*(CW/15), y=420+Math.abs(i-7.5)*40; s+='<ellipse cx="'+f1(x)+'" cy="'+f1(y)+'" rx="'+f1(260+r()*80)+'" ry="'+f1(150+r()*40)+'" fill="'+(N?'#2b5a3d':(i%2?'#5fb35a':'#6cc064'))+'"/>'; }
+  // หาด + แผ่นดิน
+  const ring=(a,b,fill,st)=>pth([iso(a,a),iso(b,a),iso(b,b),iso(a,b)],fill,st);
+  s+=ring(-5,G+2.2,N?'#a8956a':'#f3d99b',0)+ring(-5,G+1.2,N?'#2f6a42':'#79c25d',0)+ring(-.2,G+.2,walk,0);
+  // คลื่น
+  for(let i=0;i<40;i++){ const t=r(), side=r()<.5; const p=side?iso(G+2.6+r()*4,-4+t*(G+8)):iso(-4+t*(G+8),G+2.6+r()*4); s+='<path d="M'+f1(p[0])+' '+f1(p[1])+' q12 -8 24 0 q12 8 24 0" stroke="#fff" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round"/>'; }
+  // ถนน + บล็อก
+  s+=pth([iso(R[0]-.5,R[0]-.5),iso(R[4]+.5,R[0]-.5),iso(R[4]+.5,R[4]+.5),iso(R[0]-.5,R[4]+.5)],asphalt,0);
+  const hqCells=new Map(); const HA=hqAssign(hq); HQ_AT={};
+  HA.out.forEach(([d,cl])=>{ const c=cellRect(cl[0],cl[1],cl[2],cl[3]); hqCells.set(cl.join(','),d); HQ_AT[d.t]=Object.assign({c,sec:d.sec},frontOf(c)); });
+  for(let bi=0;bi<4;bi++) for(let bj=0;bj<4;bj++){ const x0=R[bi]+.5, y0=R[bj]+.5;
+    s+=quad(x0,y0,4,4,0,walk,0)+quad(x0+.18,y0+.18,3.64,3.64,0,(bi+bj)%2?grass:grass2,0);
+    for(let cx=0;cx<2;cx++) for(let cy=0;cy<2;cy++){ const d=hqCells.get([bi,bj,cx,cy].join(',')); if(d) s+=quad(x0+cx*2+.25,y0+cy*2+.25,1.5,1.5,0,mixC(secZ(d.sec)[1],grass,.55),0); } }
+  // เส้นถนน + ทางม้าลาย
+  R.forEach(v=>{ for(let i=0;i<4;i++){ const a=R[i]+.9, b=R[i+1]-.9;
+      s+='<path d="M'+iso(v,a).map(f1).join(' ')+' L'+iso(v,b).map(f1).join(' ')+'M'+iso(a,v).map(f1).join(' ')+' L'+iso(b,v).map(f1).join(' ')+'" stroke="#ffd23f" stroke-width="3" stroke-dasharray="16 14" opacity=".9"/>'; }
+    R.forEach(u=>{ for(let k=0;k<5;k++){ const o=-.36+k*.18; s+=pth([iso(u+o-.05,v+.55),iso(u+o+.05,v+.55),iso(u+o+.05,v+.8),iso(u+o-.05,v+.8)],'#f4f6fb',0); } }); });
+  // วัตถุทั้งหมด เรียงตามระยะ (ไกลก่อน)
+  const obj=[]; const add=(depth,str)=>obj.push([depth,str]);
+  // ป่าและบ้านบนเนินรอบนอก (ด้านบนของเกาะ)
+  for(let i=0;i<150;i++){ const a=-4.6+r()*4.3, b=-4.6+r()*(G+6.5); const [gx,gy]=r()<.5?[a,b]:[b,a]; if(gx>G+.8||gy>G+.8) continue;
+    if(r()<.13) add(gx+gy+1.2,house(gx,gy,1,.9,N,win,r)); else add(gx+gy,tree(gx,gy,.8+r()*.5,N,r()<.25?'palm':'round')); }
+  // ปาล์มริมหาด
+  for(let i=0;i<34;i++){ const t=-3+r()*(G+5); const side=r()<.5; const [gx,gy]=side?[G+.6+r()*.8,t]:[t,G+.6+r()*.8]; add(gx+gy,tree(gx,gy,.9+r()*.3,N,'palm')); }
+  // สถานที่
+  Object.keys(PLACES).forEach(k=>{ const c=PLACES[k].c; add(c.gx+c.W+c.gy+c.D-(k==='park'?6:0),'<g class="pl" data-pl="'+k+'">'+placeSVG(k,N,win,r)+'</g>'); });
+  // สำนักงาน
+  HA.out.forEach(([d,cl])=>{ const c=HQ_AT[d.t].c; add(c.gx+c.gy+c.W+c.D,'<g class="pl" data-pl="hq:'+d.t+'">'+hqSVG(d,c,win)+'</g>'); });
+  // ช่องว่าง: บ้าน + ต้นไม้
+  HA.free.forEach(cl=>{ const c=cellRect(cl[0],cl[1],cl[2],cl[3]); add(c.gx+c.gy+3,house(c.gx+.35,c.gy+.4,1.2,1.1,N,win,r)); add(c.gx+c.gy+3.6,tree(c.gx+1.7,c.gy+1.7,.9,N)); });
+  // ต้นไม้ริมทางในบล็อก
+  for(let bi=0;bi<4;bi++) for(let bj=0;bj<4;bj++){ const x0=R[bi]+.5, y0=R[bj]+.5; [[.3,.3],[3.7,.3],[.3,3.7],[3.7,3.7]].forEach(([u,v],i)=>{ if(r()<.55) add(x0+u+y0+v,tree(x0+u,y0+v,.62,N,r()<.4?'palm':'round')); }); }
+  // สวน: ต้นไม้รอบบ่อ
+  const pk=PLACES.park.c; for(let i=0;i<10;i++){ const a=i/10*Math.PI*2, gx=pk.gx+2+Math.cos(a)*1.55, gy=pk.gy+2+Math.sin(a)*1.55; add(gx+gy,tree(gx,gy,.85,N,i%3?'round':'palm')); }
+  // ฐานจรวด + หอนาฬิกา (วันที่จริง)
+  const rk=cellRect(2,3,0,1,2,1); add(rk.gx+rk.gy+4.5,box3(rk.gx+.5,rk.gy+.5,3,1,10,'#9aa6b8')+roofProp(rk.gx+2,rk.gy+1,10,170,ICON.rocket));
+  const ct=cellRect(3,3,0,0); const dt=new Date().toLocaleDateString('th-TH',{day:'numeric',month:'short'});
+  add(ct.gx+ct.gy+3,box3(ct.gx+.6,ct.gy+.6,.9,.9,150,'#c0503a')+gable(ct.gx+.5,ct.gy+.5,1.1,1.1,150,40,'#7a2e22')+(()=>{ const p=iso(ct.gx+1.05,ct.gy+1.5,112); return '<circle cx="'+f1(p[0])+'" cy="'+f1(p[1])+'" r="20" fill="#fff" stroke="'+K+'" stroke-width="2"/><path d="M'+f1(p[0])+' '+f1(p[1])+' v-13 M'+f1(p[0])+' '+f1(p[1])+' l9 5" stroke="'+K+'" stroke-width="2.5"/>'; })()+wallSign(ct.gx+.6,ct.gy+.6,.9,.9,70,dt,'#fff',K,13));
+  [[3,3,1,0],[3,3,0,1],[3,3,1,1],[2,3,1,1]].forEach(cl=>{ const c=cellRect(...cl); if(cl[0]===2) return; add(c.gx+c.gy+3,house(c.gx+.35,c.gy+.4,1.2,1.1,N,win,r)); add(c.gx+c.gy+3.5,tree(c.gx+1.6,c.gy+1.6,.8,N,'palm')); });
+  obj.sort((a,b)=>a[0]-b[0]); s+=obj.map(o=>o[1]).join('');
   s+='<style>@keyframes spin{to{transform:rotate(360deg)}}</style>';
-  return '<svg id="citysvg" viewBox="0 0 1600 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" style="position:absolute">'+s+'</svg>';
+  return '<svg id="citysvg" viewBox="0 0 '+CW+' '+CH+'" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" style="position:absolute">'+s+'</svg>';
 }
-/* ขนาด/ตำแหน่งแผนที่บนจอ: จอกว้างใช้เต็มจอ (slice) จอแคบให้เห็นทั้งเมือง (meet) */
-/* จอกว้าง: เต็มจอ · จอแคบ (มือถือ): เมืองสูง ~64% ของจอ แล้วลากนิ้วเลื่อนซ้าย-ขวาได้ */
-let CITY_PX=0, CITY_PY=0;
+/* ---------- ขนาด/ตำแหน่งบนจอ: ซูมได้ (CITY_Z) เลื่อนได้ (CITY_PX/PY) ---------- */
+let CITY_PX=0, CITY_PY=0, CITY_Z=1;
 const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+const CITY_C=iso(11,11.5);
 function cityFit(){ const W=innerWidth,H=innerHeight, wide=W/H>=1.25, top=wide?70:150, avH=H-top;
-  const s=wide?Math.max(W/CW,avH/CH)*1.3:Math.max(W/CW,(H*.64)/CH), mw=CW*s, mh=CH*s; let ox,oy;
-  if(mw>W+1){ const c=(W-mw)/2; CITY_PX=clampN(CITY_PX,W-mw-c,-c); ox=c+CITY_PX; } else { CITY_PX=0; ox=(W-mw)/2; }
-  if(mh>avH+1){ const c=top+(avH-mh)/2; CITY_PY=clampN(CITY_PY,H-mh-c,top-c); oy=c+CITY_PY; } else { CITY_PY=0; oy=wide?top+(avH-mh)/2:Math.max(150,(H-mh)/2+10); }
+  const s=(wide?clampN(W/2300,.5,.85):.42)*CITY_Z, mw=CW*s, mh=CH*s; let ox,oy;
+  const c=W/2-CITY_C[0]*s; if(mw>W+1){ CITY_PX=clampN(CITY_PX,W-mw-c,-c); ox=c+CITY_PX; } else { CITY_PX=0; ox=(W-mw)/2; }
+  const cy=top+avH/2-CITY_C[1]*s; if(mh>avH+1){ CITY_PY=clampN(CITY_PY,H-mh-cy,top-cy); oy=cy+CITY_PY; } else { CITY_PY=0; oy=top+(avH-mh)/2; }
   return {s,slice:wide,ox,oy}; }
+function zoomCity(f,mx,my){ const a=cityFit(), wx=(mx-a.ox)/a.s, wy=(my-a.oy)/a.s; CITY_Z=clampN(CITY_Z*f,.55,2.2); const b=cityFit();
+  CITY_PX+=(mx-wx*b.s)-b.ox; CITY_PY+=(my-wy*b.s)-b.oy; positionCity(); }
 function positionCity(){ const e=document.getElementById('citysvg'); if(!e) return; const f=cityFit(); e.style.left=f.ox+'px'; e.style.top=f.oy+'px'; e.style.width=(CW*f.s)+'px'; e.style.height=(CH*f.s)+'px'; }
 function cityToScreen(x,y){ const f=cityFit(); return {x:f.ox+x*f.s,y:f.oy+y*f.s,s:f.s}; }
+function gridToScreen(gx,gy){ const p=iso(gx,gy); return cityToScreen(p[0],p[1]); }
+/* ---------- เดินตามถนน ---------- */
+const onV=p=>R.some(v=>Math.abs(p[0]-v)<1e-3), onH=p=>R.some(v=>Math.abs(p[1]-v)<1e-3);
+const bestR=f=>R.reduce((a,b)=>f(b)<f(a)?b:a);
+function route(A,B){
+  if(onV(A)&&onV(B)){ if(Math.abs(A[0]-B[0])<1e-3) return [B]; const v=bestR(v=>Math.abs(A[1]-v)+Math.abs(B[1]-v)); return [[A[0],v],[B[0],v],B]; }
+  if(onV(A)&&onH(B)) return [[A[0],B[1]],B];
+  if(onH(A)&&onV(B)) return [[B[0],A[1]],B];
+  if(Math.abs(A[1]-B[1])<1e-3) return [B]; const v=bestR(v=>Math.abs(A[0]-v)+Math.abs(B[0]-v)); return [[v,A[1]],[v,B[1]],B]; }
+function placeOf(k){ if(k&&k.startsWith('hq:')) return HQ_AT[k.slice(3)]||PLACES.home; return PLACES[k]||PLACES.home; }
