@@ -122,6 +122,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <script src="power.js"></script>
 <script src="persona.js"></script>
 <script src="chars.js"></script>
+<script src="newsui.js"></script>
 <script>
 (async function(){
 const J = await (await fetch('data.json',{cache:'no-store'})).json();
@@ -145,7 +146,7 @@ function cardHTML(d){
    +'<div class="portrait" style="background:radial-gradient(circle at 50% 60%,'+th.cols[0]+'55,'+th.cols[1]+'22 70%)">'+charSVG(d)+'</div>'
    +'<div class="nm"><b>'+d.t+'</b><span class="pw">PWR '+n0(d.pw)+'</span></div><div class="co">'+d.n+'</div>'+(personaOf(d)?'<div class="role">🎭 '+personaOf(d).role+'</div>':'')
    +STATS.map(([k,e,lab,,c])=>{const v=d.pp[k];return '<div class="st"><span>'+e+'</span><span class="k">'+lab+'</span><span class="bar"><i style="width:'+(v==null?0:v)+'%;background:'+c+'"></i></span><span class="v">'+n0(v)+'</span></div>';}).join('')
-   +'<div class="foot"><span>'+px(d.px)+'</span>'+chgH(d)+'</div></div></button>';
+   +'<div class="foot"><span>'+px(d.px)+((d.nw&&d.nw.ts&&Date.now()/1000-d.nw.ts<172800)?' <span title="มีข่าวใหม่">📰</span>':'')+'</span>'+chgH(d)+'</div></div></button>';
 }
 
 /* ---------- state & render ---------- */
@@ -185,11 +186,13 @@ function openM(t){
    +'<div class="portrait" style="background:radial-gradient(circle at 50% 60%,'+th.cols[0]+'66,'+th.cols[1]+'22 70%)">'+charSVG(d)+'</div>'
    +'<div class="nm"><b>'+d.t+'</b><span class="pw" style="font-size:16px">PWR '+n0(d.pw)+'</span></div><div class="co">'+d.n+' · '+th.e+' '+d.sec+'</div>'+(personaOf(d)?'<div class="about"><b>🎭 '+personaOf(d).role+'</b><br>'+personaOf(d).desc+'</div>':'')
    +STATS.map(([k,e,lab,name,c])=>{const v=d.pp[k];return '<div class="st"><span>'+e+'</span><span class="k">'+lab+' '+name+'</span><span class="bar"><i style="width:'+(v==null?0:v)+'%;background:'+c+'"></i></span><span class="v">'+n0(v)+'</span></div><div class="why">'+WHY[k](d)+'</div>';}).join('')
+   +'<div class="about" style="background:#eef5ff"><b style="color:#1f5fbf">📰 ข่าวล่าสุด</b><div id="mnews" style="font-size:12px;opacity:.7">กำลังโหลด…</div></div>'
    +'<div class="foot" style="font-size:15px"><span>'+px(d.px)+'</span>'+chgH(d)+'</div>'
    +'<div class="acts"><a href="./#'+encodeURIComponent(d.t)+'">📈 ดูกราฟ & รายละเอียด</a><button type="button" id="mfav"></button><button type="button" id="mx">ปิด</button></div>'
    +'<div class="note">ค่าพลังแต่ละด้านคือคะแนนเทียบกับหุ้นทั้งหมด (0–100) · หน้าตาตัวละครสุ่มจากชื่อหุ้น สีและของประจำตัวตามหมวด อารมณ์ตาม % วันล่าสุด มงกุฎ = S+ · ไม่ใช่คำแนะนำลงทุน</div>'
    +'</div></div>';
   $('#modal').classList.add('on'); $('#mx').focus();
+  loadNews(d.t).then(n=>{ const b=document.getElementById('mnews'); if(b){ b.style.cssText=''; b.innerHTML=newsListHTML(n,3); } });
   $('#mx').onclick=closeM;
   const fb=$('#mfav'), upd=()=>{ fb.textContent=getW().has(d.t)?'★ อยู่ในบ้านแล้ว':'☆ รับเข้าบ้าน'; }; upd();
   fb.onclick=()=>{ const w=getW(); w.has(d.t)?w.delete(d.t):w.add(d.t); setW(w); upd(); };

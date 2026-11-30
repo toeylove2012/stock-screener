@@ -3,6 +3,7 @@
 import json, os, sys, io, time, datetime
 from concurrent.futures import ThreadPoolExecutor
 import ict
+import news as newsmod
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data.json")
@@ -13,6 +14,7 @@ WORKERS = 4
 UA = {"User-Agent": "Mozilla/5.0 (stock-screener; github-actions)"}
 IDX_TAGS = ("S&P 500", "Nasdaq-100")
 HIST_DIR = os.path.join(ROOT, "history")
+NEWS_DIR = os.path.join(ROOT, "news")
 EMA_SPANS = (9, 20, 50, 100, 200)
 KEEP_BARS = 170        # จำนวนแท่งที่เก็บ (ประมาณ 8 เดือน) EMA คำนวณจากราคา 2 ปีจึงไม่เพี้ยนช่วงต้น
 FIELDS = "px mc ev pe fpe peg ps eve gm om nm rev gp fcf div roe de g".split()
@@ -257,6 +259,13 @@ def main(tk_cls=None, universe=None, workers=WORKERS, yf_mod=None):
                 d["tech"] = techf.get(d["t"])
         except Exception as e:
             print("ข้ามราคาย้อนหลัง:", e)
+    if os.environ.get("SKIP_NEWS") != "1":
+        try:
+            nw = newsmod.write_news(stocks, tk_cls, NEWS_DIR, workers=workers)
+            for d in stocks:
+                d["nw"] = nw.get(d["t"])
+        except Exception as e:
+            print("ข้ามข่าว:", e)
     print(f"สำเร็จ {ok}/{len(results)}; คงค่าเดิมหรือข้าม {len(kept)} ตัว; แสดง {len(stocks)} ตัว")
     if ok < MIN_OK_RATIO * len(results):
         print("ดึงสำเร็จน้อยเกินไป ไม่เขียนทับ data.json"); sys.exit(1)

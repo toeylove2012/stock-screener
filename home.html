@@ -29,11 +29,12 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .walker .ch{width:100%;height:100%}
 .tag{margin-top:-6px;font-size:11px;font-weight:800;background:rgba(255,255,255,.92);padding:1px 7px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.15);white-space:nowrap;display:flex;gap:4px;align-items:center}
 .tag i{font-style:normal;color:#fff;border-radius:5px;padding:0 5px;font-size:10px}
-.bubble{position:absolute;bottom:100%;left:50%;transform:translate(-50%,-4px) scale(0);transform-origin:50% 100%;background:#fff;border-radius:12px;padding:5px 10px;font-size:12px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .25s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
+.bubble{position:absolute;bottom:100%;left:50%;transform:translate(-50%,-4px) scale(0);transform-origin:50% 100%;background:#fff;border-radius:12px;padding:5px 10px;font-size:12px;font-weight:600;white-space:normal;width:max-content;max-width:230px;text-align:center;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .25s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
 .bubble::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#fff}
 .bubble.on{transform:translate(-50%,-4px) scale(1)}
 .zz{position:absolute;top:-4px;right:6px;font-size:16px;animation:zz 2s ease-in-out infinite;display:none}
-.walker.sleep .zz{display:block}.walker.sleep .body{filter:saturate(.8) brightness(.92)}
+.walker.sleep .zz{display:block}
+.nwflag{position:absolute;top:-2px;left:8px;font-size:15px;animation:zz 2.4s ease-in-out infinite;pointer-events:none}.walker.sleep .body{filter:saturate(.8) brightness(.92)}
 @keyframes zz{0%{opacity:0;transform:translate(0,6px)}50%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
 .empty{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;max-width:380px;width:calc(100% - 32px);padding:20px;text-align:center}
 .empty h2{margin:0 0 6px;font-size:18px}.empty p{font-size:13px;color:#5b6477;margin:0 0 12px;line-height:1.6}
@@ -87,6 +88,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <script src="power.js"></script>
 <script src="persona.js"></script>
 <script src="chars.js"></script>
+<script src="newsui.js"></script>
 <script>
 (async function(){
 const J = await (await fetch('data.json',{cache:'no-store'})).json();
@@ -151,8 +153,9 @@ const world=$('#world');
 let walkers=[], map='home', raf=null;
 const area=()=>{ const w=innerWidth, h=innerHeight, top=map==='home'?0.58:0.65, mob=w<600; return {x0:w*0.03, x1:w*0.97-(mob?70:90), y0:h*top, y1:h*(mob?0.9:0.92)}; };
 function lines(d){
-  const ps=personaOf(d);
-  const L=[pick(SELF[archOf(d)]||SELF.blob),...(ps?['ผมคือ'+ps.role+'ประจำหมู่บ้าน 😎','ธุรกิจผม: '+ps.desc]:[]),pick(SELF[archOf(d)]||SELF.blob),'PWR '+n0(d.pw)+'!','เทียร์ '+d.tier+' 😎','⚔️ ATK '+n0(d.pp.mom),'⚡ SPD '+n0(d.pp.gro),'🛡️ DEF '+n0(d.pp.qua),'💎 VAL '+n0(d.pp.val),'อันดับ #'+(d.pwRank||'—')];
+  const ps=personaOf(d), nw=d.nw, short=s=>s.length>58?s.slice(0,56)+'…':s;
+  const NL = nw ? (()=>{ const m=newsMood(nw.t), q='“'+short(nw.t)+'”'; return m>0?['ข่าวดีของผม! 🎉 '+q,'ใครอ่านข่าวผมยัง 😎 '+q]:m<0?['มีข่าวไม่ค่อยดีเลย 😰 '+q,'ข่าวผมวันนี้… อย่าเพิ่งตกใจนะ 🥲']:['ข่าวล่าสุดของผม 📰 '+q,'เพิ่งมีข่าวผมออก '+(nw.ts?newsAgo(nw.ts):'')+' 📰']; })() : [];
+  const L=[...NL,...NL,pick(SELF[archOf(d)]||SELF.blob),...(ps?['ผมคือ'+ps.role+'ประจำหมู่บ้าน 😎','ธุรกิจผม: '+ps.desc]:[]),pick(SELF[archOf(d)]||SELF.blob),'PWR '+n0(d.pw)+'!','เทียร์ '+d.tier+' 😎','⚔️ ATK '+n0(d.pp.mom),'⚡ SPD '+n0(d.pp.gro),'🛡️ DEF '+n0(d.pp.qua),'💎 VAL '+n0(d.pp.val),'อันดับ #'+(d.pwRank||'—')];
   if(d.chg!=null) L.push(d.chg>=1.5?'วันนี้ +'+d.chg.toFixed(1)+'% เย้! 🎉':d.chg<=-1.5?'วันนี้ '+d.chg.toFixed(1)+'% ฮือ 😢':'วันนี้ '+(d.chg>=0?'+':'')+d.chg.toFixed(1)+'% ชิลๆ');
   if(d.ict&&d.ict.st===1) L.push('Setup ขาขึ้นครบ! 🟢');
   if(d.tech&&d.tech.a200===1) L.push('ยืนเหนือ EMA200 💪');
@@ -207,6 +210,8 @@ function banter(a,b){
   const k=archOf(a)+'>'+archOf(b), opts=[];
   if(SECJOKE[k]) SECJOKE[k].forEach(x=>{ opts.push(()=>x); opts.push(()=>x); });
   STATJOKE.forEach(([c,f])=>{ try{ if(c(a,b)) opts.push(()=>f(a,b)); }catch(e){} });
+  if(b.nw&&newsMood(b.nw.t)<0) opts.push(()=>['เห็นข่าวนายแล้วนะ '+b.t+' 👀','ข่าวแค่ข่าว ราคาคือของจริง 😤']);
+  if(b.nw&&newsMood(b.nw.t)>0) opts.push(()=>['ยินดีด้วยกับข่าวดีนะ '+b.t+' 🎉','ขอบคุณ เดี๋ยวเลี้ยงข้าว 😆']);
   if(archOf(a)===archOf(b)) opts.push(()=>['เพื่อนร่วมหมวด! '+b.t+' 🤝','อย่ามาแย่งลูกค้าละกัน 😆']);
   opts.push(()=>['หวัดดี '+b.t+' 👋','หวัดดี '+a.t+'! วันนี้ PWR '+n0(b.pw)+' นะ']);
   return pick(opts)();
@@ -216,7 +221,7 @@ function spawn(list){
   const A=area();
   list.forEach((d,i)=>{
     const el=document.createElement('div'); el.className='walker'; el.setAttribute('role','button'); el.tabIndex=0; el.setAttribute('aria-label',d.t+' เทียร์ '+d.tier);
-    el.innerHTML='<div class="bubble"></div><span class="zz">💤</span><div class="body">'+charSVG(d)+'</div><div class="tag">'+d.t+'<i class="t'+TCLS(d.tier)+'">'+d.tier+'</i></div>';
+    el.innerHTML='<div class="bubble"></div><span class="zz">💤</span>'+((d.nw&&d.nw.ts&&Date.now()/1000-d.nw.ts<172800)?'<span class="nwflag" title="มีข่าวใหม่">📰</span>':'')+'<div class="body">'+charSVG(d)+'</div><div class="tag">'+d.t+'<i class="t'+TCLS(d.tier)+'">'+d.tier+'</i></div>';
     const w={d,el,x:A.x0+Math.random()*(A.x1-A.x0),y:A.y0+Math.random()*(A.y1-A.y0),tx:0,ty:0,wait:Math.random()*120,sleep:false,talk:0};
     w.tx=w.x; w.ty=w.y;
     if(NIGHT && Math.random()<0.35){ w.sleep=true; el.classList.add('sleep'); }
@@ -286,8 +291,10 @@ function openP(d){
    +'<div class="por">'+charSVG(d)+'</div><div class="nm"><b>'+d.t+'</b><b style="font-size:16px">PWR '+n0(d.pw)+'</b></div><div class="co">'+d.n+' · '+th.e+' '+d.sec+' · ร่าง: '+ARCH_NAME[archOf(d)]+'</div>'+(personaOf(d)?'<div style="font-size:13px;line-height:1.5;background:#f4f1ff;border-radius:10px;padding:8px 10px;margin:0 0 8px"><b style="color:#6c2c91">🎭 '+personaOf(d).role+'</b><br>'+personaOf(d).desc+'</div>':'')
    +STATS.map(([k,e,lab,c])=>{const v=d.pp[k];return '<div class="st"><span>'+e+'</span><span>'+lab+'</span><span class="bar"><i style="width:'+(v==null?0:v)+'%;background:'+c+'"></i></span><span class="v">'+n0(v)+'</span></div>';}).join('')
    +'<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:15px"><span>$'+d.px.toFixed(2)+'</span>'+(d.chg==null?'':'<span class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'▲ +':'▼ ')+d.chg.toFixed(2)+'%</span>')+'</div>'
+   +'<div style="margin-top:8px"><b style="font-size:13px">📰 ข่าวล่าสุด</b><div id="pnews" style="font-size:12px;opacity:.7">กำลังโหลด…</div></div>'
    +'<div class="acts"><a class="btn" href="./#'+encodeURIComponent(d.t)+'">📈 ดูกราฟ</a><button class="btn alt" id="pf">'+(inHome?'🏚️ ย้ายออกจากบ้าน':'🏡 รับเข้าบ้าน')+'</button><button class="btn alt" id="px">ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#px').focus();
+  loadNews(d.t).then(n=>{ const b=document.getElementById('pnews'); if(b){ b.style.cssText=''; b.innerHTML=newsListHTML(n,3); } });
   $('#px').onclick=closeP;
   $('#pf').onclick=()=>{ const W=getW(); W.has(d.t)?W.delete(d.t):W.add(d.t); setW(W); closeP(); if(map==='home') show('home'); };
 }

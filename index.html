@@ -248,6 +248,7 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
 
 <script src="vendor/lightweight-charts.standalone.production.js"></script>
 <script src="persona.js"></script>
+<script src="newsui.js"></script>
 <script>async function boot(){
 
 const J = await (await fetch('data.json',{cache:'no-store'})).json();
@@ -440,7 +441,7 @@ function rowHTML(d){
   const star = '<button class="star" type="button" aria-label="ติดดาว '+d.t+'" aria-pressed="'+W.has(d.t)+'" data-star="'+d.t+'">'+(W.has(d.t)?'★':'☆')+'</button>';
   const gcls = d.g==null?'':d.g>=0?'pos':'neg', fcls = d.fm==null?'':d.fm>=0?'':'neg';
   return '<tr class="row" tabindex="0" data-t="'+d.t+'">'
-   +'<td class="l tk">'+star+d.t+'<small>'+d.n+(d.fl.length?' ⚠':'')+'</small></td>'
+   +'<td class="l tk">'+star+d.t+((d.nw&&d.nw.ts&&Date.now()/1000-d.nw.ts<172800)?' <span title="มีข่าวใหม่ใน 48 ชม." style="font-size:12px">📰</span>':'')+'<small>'+d.n+(d.fl.length?' ⚠':'')+'</small></td>'
    +'<td class="l" style="white-space:nowrap">'+tierBadge(d)+'</td>'
    +'<td class="l">'+d.sec+'</td>'
    +'<td class="num">'+price(d.px)+'</td>'
@@ -527,6 +528,7 @@ function openD(t){
        +'<div><div class="big2 num">'+(d.pw==null?'—':d.pw+' <small style="font-size:13px;color:var(--muted)">/ 100</small>')+'</div><div class="help" style="margin:0">'+(d.pwRank?'อันดับ '+d.pwRank+' จาก '+window.__PWN+' · '+TIER_HELP[d.tier]:'ข้อมูลไม่พอคำนวณ')+'</div></div></div>'
        +PILLARS.map(([id,name,w,help])=>{ const v=d.pp[id]; return '<div class="pbar" title="'+help+'"><span>'+name+' <small style="color:var(--muted)">'+w+'%</small></span><div class="tr"><div class="fl" style="width:'+(v==null?0:v)+'%;background:'+col[id]+'"></div></div><span class="num" style="text-align:right">'+(v==null?'—':Math.round(v))+'</span></div>'; }).join('')
        +'<p class="help">แต่ละด้านคือคะแนนเทียบกับหุ้นทั้งหมด (0 = แย่สุด, 100 = ดีสุด) แล้วถ่วงน้ำหนักรวมกัน · เอาเมาส์ชี้ที่แถบเพื่อดูว่าวัดจากอะไร</p></div>'; })()
+   +'<div class="sec"><h3>📰 ข่าวล่าสุด</h3><div id="newsbox" class="help">กำลังโหลดข่าว…</div></div>'
    +'<div class="sec"><h3>กราฟราคา (รายวัน)</h3><div class="chartctl" id="chartctl"></div><div id="chartc"></div><div id="chartlegend"></div><div id="chartfib" style="font-size:12px;margin-top:4px"></div><div id="chartpoc" style="font-size:12px;margin-top:2px"></div><div id="chartmsg">กำลังโหลดกราฟ…</div></div>'
    +ictBox(d)
    +'<div class="sec"><h3>คะแนนตามสูตร (ต่ำ = ถูกเมื่อเทียบกับการเติบโต)</h3>'+scoreBox+'</div>'
@@ -549,7 +551,7 @@ function openD(t){
    +(d.fl.length?'<div class="warnbox">⚠ '+d.fl.join('<br>⚠ ')+'</div>':'')
    +'<p class="help">แถบสีเทียบตำแหน่งกับหุ้นทั้ง '+DATA.length+' ตัวในรายการ ขีดดำคือมัธยฐาน</p>';
   $('#drawer').classList.add('on'); $('#scrim').classList.add('on'); $('#drawer').setAttribute('aria-hidden','false');
-  $('#xd').onclick=closeD; $('#xd').focus(); initChart(d);
+  $('#xd').onclick=closeD; $('#xd').focus(); initChart(d); loadNews(d.t).then(n=>{ const b=document.getElementById('newsbox'); if(b&&cur===d.t){ b.className=''; b.innerHTML=newsListHTML(n,6); } });
 }
 function closeD(){ disposeChart(); $('#drawer').classList.remove('on'); $('#scrim').classList.remove('on'); $('#drawer').setAttribute('aria-hidden','true'); cur=null; if(lastFocus&&lastFocus.focus) try{lastFocus.focus();}catch(e){} }
 
