@@ -325,7 +325,7 @@ function spawn(list){
   const A=area();
   list.forEach((d,i)=>{
     const el=document.createElement('div'); el.className='walker'; el.setAttribute('role','button'); el.tabIndex=0; el.setAttribute('aria-label',d.t+' เทียร์ '+d.tier);
-    el.innerHTML='<div class="fx"></div>'+(d.chg!=null&&d.chg<=-2?'<span class="raincloud" title="ร่วงแรงเมื่อวาน">🌧️</span>':'')+'<div class="bubble"></div><span class="zz">💤</span>'+((d.nw&&d.nw.ts&&Date.now()/1000-d.nw.ts<172800)?'<span class="nwflag" title="มีข่าวใหม่">📰</span>':'')+'<div class="body">'+charSVG(d)+'</div><div class="tag">'+d.t+'<i class="t'+TCLS(d.tier)+'">'+d.tier+'</i></div><div class="meters">'+LIFE.map(([k,e,n,c])=>'<span title="'+e+' '+n+' '+n0(d.life[k])+'"><i style="width:'+(d.life[k]==null?0:d.life[k])+'%;background:'+c+'"></i></span>').join('')+'</div>';
+    el.innerHTML='<div class="fx"></div>'+(d.chg!=null&&d.chg<=-2?'<span class="raincloud" title="ร่วงแรงเมื่อวาน">🌧️</span>':'')+'<div class="bubble"></div><span class="zz">💤</span>'+((d.nw&&d.nw.ts&&Date.now()/1000-d.nw.ts<172800)?'<span class="nwflag" title="มีข่าวใหม่">📰</span>':'')+'<div class="body">'+charSVG(d)+'</div><div class="meters">'+LIFE.map(([k,e,n,c])=>'<span title="'+e+' '+n+' '+n0(d.life[k])+'"><i style="width:'+(d.life[k]==null?0:d.life[k])+'%;background:'+c+'"></i></span>').join('')+'</div>';
     const w={d,el,x:A.x0+Math.random()*(A.x1-A.x0),y:A.y0+Math.random()*(A.y1-A.y0),tx:0,ty:0,wait:Math.random()*120,sleep:false,talk:0};
     w.tx=w.x; w.ty=w.y;
     if(NIGHT && Math.random()<0.35){ w.sleep=true; el.classList.add('sleep'); }
@@ -699,12 +699,15 @@ function carsStep(){ const f=cityFit(), W=innerWidth, H=innerHeight; CARS.forEac
   const p=gridToScreen(c.g[0]+off[0],c.g[1]+off[1]), k=f.s*1.05; if(p.x<-200||p.x>W+200||p.y<-200||p.y>H+200){ c.el.style.display='none'; return; } c.el.style.display='';
   c.el.style.transform='translate('+(p.x-70*k)+'px,'+(p.y-60*k)+'px) scale('+k.toFixed(3)+')'; c.el.style.zIndex=Math.round(p.y)-1; c.el.dataset.ax=ax; }); }
 /* หุ้นที่เพิ่งกดดาว: กล้องบินไปที่สำนักงาน แล้วตึกเด้งขึ้นจากพื้น */
-async function newHQ(){ if(map!=='city') return; let seen=[]; try{ seen=JSON.parse(localStorage.getItem('hqSeen')||'[]'); }catch(e){}
-  const fresh=[...getW()].filter(t=>HQ_AT[t]&&!seen.includes(t));
-  for(const t of fresh){ if(map!=='city') return; const H=HQ_AT[t]; await flyCamTo(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2,Math.max(CITY_Z,1.1));
-    const g=document.querySelector('#citysvg .pl[data-pl="hq:'+t+'"]'); if(g){ g.classList.remove('hqpop'); void g.getBBox(); g.classList.add('hqpop'); }
-    const p=gridToScreen(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2), fx=document.createElement('div'); fx.className='hqfx'; fx.style.left=p.x+'px'; fx.style.top=(p.y-60)+'px'; fx.innerHTML='<b>🏗️ สำนักงานใหม่ของ '+t+'!</b>'+['✨','🎉','⭐','✨'].map((e,i)=>'<i style="--a:'+(i*90+20)+'deg">'+e+'</i>').join(''); document.body.appendChild(fx); setTimeout(()=>fx.remove(),2600);
-    seen.push(t); try{ localStorage.setItem('hqSeen',JSON.stringify(seen)); }catch(e){} await new Promise(r=>setTimeout(r,2400)); } }
+async function newHQ(){ if(map!=='city') return; let seen=null; try{ seen=JSON.parse(localStorage.getItem('hqSeen2')||'null'); }catch(e){}
+  const act=walkers.map(w=>w.d.t).filter(t=>HQ_AT[t]); try{ localStorage.setItem('hqSeen2',JSON.stringify(act)); }catch(e){}
+  if(!seen) seen=act.filter(t=>!getW().has(t));   // ครั้งแรก: โชว์เฉพาะตัวที่กดดาว
+  const fresh=act.filter(t=>!seen.includes(t)), W=getW();
+  const rise=t=>{ const g=document.querySelector('#citysvg .pl[data-pl="hq:'+t+'"]'); if(g){ g.classList.remove('hqpop'); void g.getBBox(); g.classList.add('hqpop'); } };
+  fresh.filter(t=>!W.has(t)).forEach(rise);   // ตัวท็อปใหม่: งอกขึ้นเงียบๆ
+  for(const t of fresh.filter(t=>W.has(t))){ if(map!=='city') return; const H=HQ_AT[t]; await flyCamTo(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2,Math.max(CITY_Z,1.1)); rise(t);
+    const p=gridToScreen(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2), fx=document.createElement('div'); fx.className='hqfx'; fx.style.left=p.x+'px'; fx.style.top=(p.y-60)+'px'; fx.innerHTML='<b>🎉 เปิดบริษัท '+t+' แล้ว!</b>'+['✨','🎉','⭐','✨'].map((e,i)=>'<i style="--a:'+(i*90+20)+'deg">'+e+'</i>').join(''); document.body.appendChild(fx); setTimeout(()=>fx.remove(),2600);
+    await new Promise(r=>setTimeout(r,2400)); } }
 /* ปุ่มลัดไปแต่ละเมือง */
 function cityNav(){ let nav=$('#citynav'); if(!nav){ nav=document.createElement('div'); nav.id='citynav'; document.body.appendChild(nav); }
   nav.innerHTML='<select aria-label="ไปที่เมือง"><option value="">📍 ไปที่เมือง…</option><option value="__all">🗺️ ดูทั้งประเทศ</option>'+[...getW()].filter(t=>HQ_AT[t]).map(t=>'<option value="hq:'+t+'">⭐ สำนักงาน '+t+' ('+CITIES[HQ_AT[t].city].n+')</option>').join('')+Object.values(CITIES).map(C=>{ const n=walkers.filter(w=>w.city===C.id).length; return '<option value="'+C.id+'">'+C.n+(n?' · '+n+' ตัว':'')+'</option>'; }).join('')+'</select>';
@@ -722,7 +725,7 @@ function hitPlace(cx,cy){ const f=cityFit(), mx=(cx-f.ox)/f.s, my=(cy-f.oy)/f.s;
   plBoxes().forEach(b=>{ if(mx>=b.x-6&&mx<=b.x+b.w+6&&my>=b.y-6&&my<=b.y+b.h+6&&(!best||b.w*b.h<best.w*best.h)) best=b; }); return best?best.k:null; }
 function setHover(k){ const lb=$('#plab'); HOV=k; document.querySelectorAll('#citysvg .plo').forEach(e=>e.remove()); const hb=k&&plBoxes().find(b=>b.k===k); if(hb){ const c=hb.g.cloneNode(true); c.removeAttribute('data-pl'); c.setAttribute('class','plo'); c.querySelectorAll('text').forEach(t=>t.remove()); hb.g.parentNode.insertBefore(c,hb.g); } world.classList.toggle('ptr',!!k);
   if(!lb) return; if(!k){ lb.classList.remove('on'); return; } placeLabel(); lb.classList.add('on'); }
-function placeLabel(){ const lb=$('#plab'); if(!lb||!HOV) return; const b=plBoxes().find(x=>x.k===HOV); if(!b) return; const inside=walkers.filter(w=>w.in&&w.at===HOV).length; if(HOV.startsWith('hq:')){ const t=HOV.slice(3), w=walkers.find(x=>x.d.t===t); const zz=HQ_AT[t]?secZ(HQ_AT[t].sec):null; lb.textContent=(zz?zz[0]:'🏢')+' สำนักงาน '+t+(zz?' · โซน'+HQ_AT[t].sec:'')+(w?(w.in&&w.at===HOV?' · อยู่ข้างใน':' · ออกไปข้างนอก'):''); } else { const P=PLACES[HOV]; lb.textContent=P.e+' '+P.n+(inside?' · 👥 '+inside:''); }
+function placeLabel(){ const lb=$('#plab'); if(!lb||!HOV) return; const b=plBoxes().find(x=>x.k===HOV); if(!b) return; const inside=walkers.filter(w=>w.in&&w.at===HOV).length; if(HOV.startsWith('hq:')){ const t=HOV.slice(3), w=walkers.find(x=>x.d.t===t); const zz=HQ_AT[t]?secZ(HQ_AT[t].sec):null; lb.textContent=(HQ_AT[t]&&!HQ_AT[t].open?'🟫 ที่ดินของ '+t+' · รอเปิดบริษัท (กดดาวหรือติดท็อป)':(zz?zz[0]:'🏢')+' สำนักงาน '+t+(zz?' · โซน'+HQ_AT[t].sec:'')+(w?(w.in&&w.at===HOV?' · อยู่ข้างใน':' · ออกไปข้างนอก'):'')); } else { const P=PLACES[HOV]; lb.textContent=P.e+' '+P.n+(inside?' · 👥 '+inside:''); }
   let q=cityToScreen(b.x+b.w/2,b.y), y=q.y-8; if(y<110){ q=cityToScreen(b.x+b.w/2,b.y+b.h); y=q.y+lb.offsetHeight+8; } lb.style.left=clampN(q.x,70,innerWidth-70)+'px'; lb.style.top=y+'px'; }
 function openPlace(k){
   if(k.startsWith('hq:')){ const d=DATA.find(x=>x.t===k.slice(3)); if(d) openP(d); return; }
@@ -778,7 +781,7 @@ function show(m){
   if(m==='city'){
     const W=getW(), fav=DATA.filter(d=>W.has(d.t)), lim=innerWidth<600?14:26;
     list=[...fav.sort((a,b)=>(b.pw||0)-(a.pw||0)), ...DATA.filter(d=>!W.has(d.t)&&d.pw!=null).sort((a,b)=>b.pw-a.pw)].slice(0,lim);
-    $('#scene').innerHTML=cityScene(list,W); positionCity(); $('#scene').style.background=NIGHT_C?'linear-gradient(#16224a 0 35%,#3d6f53 35%)':'linear-gradient(#9bd8ff 0 35%,#8fd77c 35%)';
+    $('#scene').innerHTML=cityScene(list,W,DATA); positionCity(); $('#scene').style.background=NIGHT_C?'linear-gradient(#16224a 0 35%,#3d6f53 35%)':'linear-gradient(#9bd8ff 0 35%,#8fd77c 35%)';
     $('#mtitle').textContent='🏙️ เมืองหุ้น'; $('#msub').textContent='หุ้นที่คุณกด ⭐ ('+fav.length+') + ตัวท็อปของวัน · แต่ละตัวไปไหนขึ้นกับตัวเลขจริง · ชี้/แตะตึกเพื่อดูชื่อ · กดค้างลาก หรือปุ่มลูกศร เพื่อเลื่อนเมือง';
   } else if(m==='home'){
     const W=getW(); list=DATA.filter(d=>W.has(d.t)).sort((a,b)=>(b.pw||0)-(a.pw||0)).slice(0,innerWidth<600?15:40);
