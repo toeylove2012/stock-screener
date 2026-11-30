@@ -92,6 +92,13 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .walker .body.a-pose{animation:aPose 2s ease-in-out}@keyframes aPose{0%,100%{transform:none;filter:none}30%,70%{transform:scale(1.15) rotate(-6deg);filter:drop-shadow(0 0 12px #ffd23f)}}
 .paper{position:absolute;left:0;top:-14px;font-size:34px;transform:translate(-50%,-50%);animation:paper 2.4s ease-in-out forwards}@keyframes paper{0%{opacity:0;transform:translate(-50%,20px) scale(.5)}20%,80%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-4deg)}50%{transform:translate(-50%,-50%) rotate(4deg)}100%{opacity:0;transform:translate(-50%,10px) scale(.6)}}
 .midfx{position:absolute;font-size:30px;pointer-events:none;z-index:3000;transform:translate(-50%,-50%);animation:pOut 1.8s ease-out forwards;--dx:0px;--dy:-40px}
+.meters{display:none;grid-template-columns:repeat(4,12px);gap:2px;margin-top:2px;padding:2px 3px;background:rgba(255,255,255,.9);border-radius:5px}.showmeters .meters{display:grid}.meters span{height:5px;background:#e4e8f0;border-radius:3px;overflow:hidden}.meters i{display:block;height:100%}
+.hudbtn{font:inherit;font-size:12px;font-weight:700;border:0;cursor:pointer;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.85);color:#5c4aa8;box-shadow:0 4px 14px rgba(20,30,60,.15)}
+.hudbtn[aria-pressed="true"]{background:#5c4aa8;color:#fff}
+.evtoast{position:fixed;left:50%;top:76px;z-index:70;width:min(340px,calc(100% - 24px));transform:translate(-50%,-140%) rotateX(80deg);opacity:0;transition:transform .5s cubic-bezier(.3,1.4,.5,1),opacity .3s;pointer-events:auto;cursor:pointer}
+.evtoast.on{transform:translate(-50%,0) rotateX(0);opacity:1}
+.deck{width:min(420px,100%);max-height:88vh;overflow:auto;padding:16px;background:#f6f1e7}
+.deck h2{margin:0 0 4px;font-size:18px}.deck p{margin:0 0 12px;font-size:12px;color:#5b6477}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:600px){.walker .body{width:72px;height:72px}.title small{display:none}}
 </style>
@@ -105,11 +112,12 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
     <button type="button" data-m="home" aria-pressed="true">🏡 บ้านของฉัน</button>
     <button type="button" data-m="hall" aria-pressed="false">👑 หอเกียรติยศ</button>
   </div>
-  <div class="links"><a href="cards.html">🎴 โหมดการ์ด</a><a href="./">📊 ตาราง</a></div>
+  <div class="links"><button class="hudbtn" id="deckBtn" type="button">🃏 การ์ดวันนี้</button><button class="hudbtn" id="metBtn" type="button" aria-pressed="false">🎮 ค่าชีวิต</button><a href="cards.html">🎴 โหมดการ์ด</a><a href="./">📊 ตาราง</a></div>
 </div>
 <div class="glass foot" id="foot"></div>
 <div id="emptyBox"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="ข้อมูลหุ้น"></div>
+<div class="evtoast" id="evtoast" role="status" aria-live="polite"></div>
 
 <script src="power.js"></script>
 <script src="persona.js"></script>
@@ -117,11 +125,13 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <script src="newsui.js"></script>
 <script src="relations.js"></script>
 <script src="talk.js"></script>
+<script src="life.js"></script>
 <script>
 (async function(){
 const J = await (await fetch('data.json',{cache:'no-store'})).json();
 const DATA = J.stocks.filter(d=>d.px!=null);
 const P = computePower(DATA);
+computeLife(DATA);
 const $ = s=>document.querySelector(s);
 const getW=()=>{ try{ return new Set(JSON.parse(localStorage.getItem('wl')||'[]')); }catch(e){ return new Set(); } };
 const setW=w=>{ try{ localStorage.setItem('wl',JSON.stringify([...w])); }catch(e){} };
@@ -183,6 +193,14 @@ const area=()=>{ const w=innerWidth, h=innerHeight, top=map==='home'?0.58:0.65, 
 function lines(d){
   const ps=personaOf(d), NL=newsSelfLines(d), CL=custLines(d,archOf(d));
   const L=[...NL,...NL,...CL,...CL,pick(SELF[archOf(d)]||SELF.blob),pick(SELF[archOf(d)]||SELF.blob),...(ps?['ผมคือ'+ps.role+' ประจำหมู่บ้าน 😎']:[])];
+  if(d.life){ const l=d.life;
+    if(l.cash!=null&&l.cash>=85&&d.fm!=null) L.push('กระเป๋าตุงมาก 💰 FCF margin ตั้ง '+d.fm.toFixed(0)+'%');
+    if(l.cash!=null&&l.cash<=15) L.push('ช่วงนี้เงินช็อต 💸 ต้องรัดเข็มขัดหน่อย');
+    if(l.edu!=null&&l.edu>=90&&d.g!=null) L.push('ผมเรียนเก่งสุดในห้อง 🎓 รายได้โต '+d.g.toFixed(0)+'%');
+    if(l.edu!=null&&l.edu<=10&&d.g!=null) L.push('สอบตกวิชาการเติบโต 📉 รายได้ '+(d.g>=0?'+':'')+d.g.toFixed(1)+'%');
+    if(l.health!=null&&l.health>=90&&d.gm!=null) L.push('สุขภาพแข็งแรงมาก 💪 มาร์จินขั้นต้น '+d.gm.toFixed(0)+'%');
+    if(l.happy!=null&&l.happy<=10) L.push('ความสุขเหลือน้อยมาก 😮‍💨');
+    if(l.happy!=null&&l.happy>=90) L.push('ความสุขล้นหลอด 🥳'); }
   if(d.div!=null&&d.div>=2.5) L.push('ผมจ่ายปันผล '+d.div.toFixed(1)+'% ต่อปีนะ 💰');
   if(d.pe!=null&&d.pe>0&&d.pe<12) L.push('P/E ผมแค่ '+d.pe.toFixed(1)+' เท่า ถูกจะตาย 🏷️');
   if(d.chg!=null&&Math.abs(d.chg)>=1.5) L.push(d.chg>0?'วันนี้ +'+d.chg.toFixed(1)+'% เย้! 🎉':'วันนี้ '+d.chg.toFixed(1)+'% ฮือ 😢');
@@ -248,7 +266,7 @@ function spawn(list){
   const A=area();
   list.forEach((d,i)=>{
     const el=document.createElement('div'); el.className='walker'; el.setAttribute('role','button'); el.tabIndex=0; el.setAttribute('aria-label',d.t+' เทียร์ '+d.tier);
-    el.innerHTML='<div class="fx"></div>'+(d.chg!=null&&d.chg<=-2?'<span class="raincloud" title="ร่วงแรงเมื่อวาน">🌧️</span>':'')+'<div class="bubble"></div><span class="zz">💤</span>'+((d.nw&&d.nw.ts&&Date.now()/1000-d.nw.ts<172800)?'<span class="nwflag" title="มีข่าวใหม่">📰</span>':'')+'<div class="body">'+charSVG(d)+'</div><div class="tag">'+d.t+'<i class="t'+TCLS(d.tier)+'">'+d.tier+'</i></div>';
+    el.innerHTML='<div class="fx"></div>'+(d.chg!=null&&d.chg<=-2?'<span class="raincloud" title="ร่วงแรงเมื่อวาน">🌧️</span>':'')+'<div class="bubble"></div><span class="zz">💤</span>'+((d.nw&&d.nw.ts&&Date.now()/1000-d.nw.ts<172800)?'<span class="nwflag" title="มีข่าวใหม่">📰</span>':'')+'<div class="body">'+charSVG(d)+'</div><div class="tag">'+d.t+'<i class="t'+TCLS(d.tier)+'">'+d.tier+'</i></div><div class="meters">'+LIFE.map(([k,e,n,c])=>'<span title="'+e+' '+n+' '+n0(d.life[k])+'"><i style="width:'+(d.life[k]==null?0:d.life[k])+'%;background:'+c+'"></i></span>').join('')+'</div>';
     const w={d,el,x:A.x0+Math.random()*(A.x1-A.x0),y:A.y0+Math.random()*(A.y1-A.y0),tx:0,ty:0,wait:Math.random()*120,sleep:false,talk:0};
     w.tx=w.x; w.ty=w.y;
     if(NIGHT && Math.random()<0.35){ w.sleep=true; el.classList.add('sleep'); }
@@ -383,6 +401,16 @@ function loop(){
   raf=requestAnimationFrame(loop);
 }
 
+/* ---------- การ์ดเหตุการณ์ ---------- */
+let DECK=[], deckI=0;
+function buildDeck(){ const focus=new Set(walkers.map(w=>w.d.t)); DECK=eventCards(DATA,J.macro,focus); deckI=0; $('#deckBtn').textContent='🃏 การ์ดวันนี้ ('+DECK.length+')'; }
+function openDeck(){ $('#modal').innerHTML='<div class="deck glass"><h2>🃏 การ์ดเหตุการณ์วันนี้</h2><p>สร้างจากข่าวจริงและการขยับของราคาจริง ไม่มีเหตุการณ์สมมติ · ตัวที่อยู่ในแมพนี้ขึ้นก่อน</p>'+(DECK.length?DECK.map(eventCardHTML).join(''):'<p>วันนี้ยังไม่มีเหตุการณ์ที่แรงพอ ตลาดเงียบ 😴</p>')+'<button class="btn alt" id="dx" style="width:100%">ปิด</button></div>'; $('#modal').classList.add('on'); $('#dx').onclick=closeP; $('#dx').focus(); }
+function showToast(){
+  if(!DECK.length||$('#modal').classList.contains('on')) return;
+  const c=DECK[deckI++%DECK.length], el=$('#evtoast'); el.innerHTML=eventCardHTML(c); el.classList.add('on'); el.onclick=()=>{ el.classList.remove('on'); openDeck(); };
+  setTimeout(()=>el.classList.remove('on'),7000);
+  if(c.t){ const w=walkers.find(x=>x.d.t===c.t); if(w&&!busy(w)){ w.sleep=false; w.el.classList.remove('sleep'); setTimeout(()=>{ if(c.good){ gesture(w,'cheer',2200); setExp(w,'h',2600); burst(w,'🍀',4,'up'); } else { gesture(w,'droop',2600); setExp(w,'s',2600); burst(w,'💧',3,'fall'); } const L=newsSelfLines(w.d); if(L.length) say(w,L[0]); },600); } }
+}
 /* ---------- ท่าพิเศษ ---------- */
 const FAM={glow:['chip','cpu','memory','wafer','server','laser','atom','bolt','bulb2','storage'],buzz:['phone','laptop','gamepad','watch','scanner','calc','code','chartup','database'],float:['cloud','chat','search'],
  spin:['compass','crypto','coin','globe','dice','casino','fan','wind','gauge'],shield:['shield','shieldplus','lock','badge'],pop:['soda','can','beer','bottle','cylinder'],
@@ -448,6 +476,7 @@ function show(m){
   }
   { const it=macroBannerItems(J.macro); $('#foot').innerHTML=(it.length?'<div class="mbar">'+it.map(x=>'<span><b>'+x.lab+'</b> <i class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</i></span>').join('')+'</div>':'')+'แตะตัวละครเพื่อดูค่าพลัง · ข้อมูลอัปเดต '+new Date(J.updated_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}); }
   spawn(list);
+  buildDeck();
   setTimeout(morningRound,800);
   try{ history.replaceState(null,'','#'+m); }catch(e){}
 }
@@ -459,7 +488,7 @@ function openP(d){
   const th=TH[d.sec]||TH.all, inHome=getW().has(d.t);
   $('#modal').innerHTML='<div class="glass pop"><div style="display:flex;justify-content:space-between;font-size:12px;color:#5b6477"><span>'+(d.pwRank?'อันดับ #'+d.pwRank+' จาก '+P.PWN:'')+'</span><span class="tb t'+TCLS(d.tier)+'">'+d.tier+'</span></div>'
    +'<div class="por">'+charSVG(d)+'</div><div class="nm"><b>'+d.t+'</b><b style="font-size:16px">PWR '+n0(d.pw)+'</b></div><div class="co">'+d.n+' · '+th.e+' '+d.sec+(personaOf(d)?'':' · ร่าง: '+ARCH_NAME[archOf(d)])+'</div>'+(personaOf(d)?'<div style="font-size:13px;line-height:1.5;background:#f4f1ff;border-radius:10px;padding:8px 10px;margin:0 0 8px"><b style="color:#6c2c91">🎭 '+personaOf(d).role+'</b><br>'+personaOf(d).desc+'</div>':'')
-   +STATS.map(([k,e,lab,c])=>{const v=d.pp[k];return '<div class="st"><span>'+e+'</span><span>'+lab+'</span><span class="bar"><i style="width:'+(v==null?0:v)+'%;background:'+c+'"></i></span><span class="v">'+n0(v)+'</span></div>';}).join('')
+   +'<div style="font-size:12px;font-weight:700;margin:2px 0">🎮 4 เสาหลักชีวิต · คะแนนรวม '+n0(d.life.score)+'</div>'+lifeBarsHTML(d,true)
    +'<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:15px"><span>$'+d.px.toFixed(2)+'</span>'+(d.chg==null?'':'<span class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'▲ +':'▼ ')+d.chg.toFixed(2)+'%</span>')+'</div>'
    +(()=>{ const rs=relsFor(d.t).filter(r=>DATA.some(x=>x.t===r.other)); if(!rs.length) return ''; const f=rs.filter(r=>r.type==='f'), r=rs.filter(r=>r.type==='r'); const li=a=>a.map(x=>'<span title="'+x.note+'" style="border-bottom:1px dotted;cursor:help">'+x.other+'</span>').join(', ');
   return '<div style="font-size:12.5px;line-height:1.6;margin:0 0 8px">'+(f.length?'🤝 <b>เพื่อนซี้:</b> '+li(f):'')+(f.length&&r.length?'<br>':'')+(r.length?'⚔️ <b>คู่ปรับ:</b> '+li(r):'')+'</div>'; })()
@@ -475,6 +504,10 @@ function closeP(){ $('#modal').classList.remove('on'); }
 $('#modal').onclick=e=>{ if(e.target.id==='modal') closeP(); };
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeP(); });
 
+$('#deckBtn').onclick=openDeck;
+$('#metBtn').onclick=()=>{ const on=!document.body.classList.contains('showmeters'); document.body.classList.toggle('showmeters',on); $('#metBtn').setAttribute('aria-pressed',on); try{ localStorage.setItem('meters',on?'1':'0'); }catch(e){} };
+try{ if(localStorage.getItem('meters')!=='0'&&innerWidth>=600){ document.body.classList.add('showmeters'); $('#metBtn').setAttribute('aria-pressed','true'); } }catch(e){}
+setInterval(showToast,32000); setTimeout(showToast,9000);
 show(location.hash==='#hall'?'hall':'home');
 loop();
 })();
