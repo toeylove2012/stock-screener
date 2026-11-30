@@ -106,6 +106,9 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .port b{display:block;font-size:11px;margin-top:2px}.port small{display:block;font-size:9px;color:#5b6477;letter-spacing:-.2px}
 @media (max-width:600px){.portraits{top:196px;left:8px;flex-direction:row}.port{width:62px}.port .pring{width:50px;height:50px}.port .face{width:44px;height:44px;top:8px}.port small{display:none}}
 @media (max-width:600px){.hudbtn{font-size:11px;padding:6px 9px}.links a{font-size:11px;padding:6px 9px}.mbar{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;max-width:calc(100vw - 44px)}.maps button{padding:7px 10px;font-size:12px}}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes nod{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+.orbit{animation:orbit 6s ease-in-out infinite alternate}@keyframes orbit{from{transform:translateX(-60px)}to{transform:translateX(60px)}}
+.hover{animation:flt 3s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:600px){.walker .body{width:72px;height:72px}.title small{display:none}}
 </style>
@@ -136,6 +139,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <script src="talk.js"></script>
 <script src="life.js"></script>
 <script src="city.js"></script>
+<script src="decor.js"></script>
 <script>
 (async function(){
 const J = await (await fetch('data.json',{cache:'no-store'})).json();
@@ -150,21 +154,17 @@ const TCLS = t=>t==='S+'?'SP':t==='—'?'NA':t;
 const n0 = v=>v==null?'—':Math.round(v);
 
 /* ---------- scenes ---------- */
-function homeScene(){
+let HOME_STYLE=null;
+function homeScene(list){
   const r=rng('home'+(NIGHT?'n':'d')), W=1600, rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
   const sky = NIGHT ? ['#0f1a3d','#3b3f7a'] : ['#8fd3ff','#e6f6ff'];
   let s='<defs><linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sky[0]+'"/><stop offset="1" stop-color="'+sky[1]+'"/></linearGradient></defs><rect width="1600" height="900" fill="url(#hs)"/>';
   if(NIGHT) s+=rep(70,()=>'<circle cx="'+(r()*W)+'" cy="'+(r()*330)+'" r="'+(r()*1.8+.4)+'" fill="#fff" opacity="'+(.3+r()*.7).toFixed(2)+'"/>')+'<circle cx="1320" cy="110" r="46" fill="#fff6c4"/><circle cx="1340" cy="98" r="40" fill="'+sky[0]+'"/>';
   else s+='<circle cx="1330" cy="120" r="60" fill="#ffe066"/>'+rep(5,i=>'<g class="drift" style="animation-delay:-'+(i*12)+'s;animation-duration:'+(55+i*9)+'s"><g transform="translate(0,'+(50+i*45)+')" fill="#fff" opacity=".9"><ellipse rx="60" ry="22"/><ellipse cx="34" cy="-12" rx="38" ry="26"/><ellipse cx="-34" cy="-5" rx="30" ry="18"/></g></g>');
   s+='<path d="M0 420 Q250 330 520 400 T1050 380 T1600 400 V900 H0Z" fill="'+(NIGHT?'#2d5a4a':'#9be3a8')+'"/>';
-  // house
-  const win = NIGHT?'#ffd86b':'#bfe6ff';
-  s+='<g transform="translate(140,170)"><rect x="40" y="150" width="300" height="220" rx="8" fill="'+(NIGHT?'#c9a98a':'#ffe2c4')+'"/><path d="M10 160 L190 30 L370 160Z" fill="'+(NIGHT?'#8f3b3b':'#e2553f')+'"/><rect x="270" y="50" width="34" height="70" fill="#8f3b3b"/>'
-    +'<rect x="160" y="250" width="64" height="120" rx="32" fill="#8a5a3c"/><circle cx="210" cy="312" r="5" fill="#ffd86b"/>'
-    +'<rect x="70" y="200" width="60" height="56" rx="8" fill="'+win+'" stroke="#fff" stroke-width="6"/><rect x="254" y="200" width="60" height="56" rx="8" fill="'+win+'" stroke="#fff" stroke-width="6"/>'
-    +'<circle cx="190" cy="110" r="22" fill="'+win+'" stroke="#fff" stroke-width="5"/>'
-    +'<g opacity=".7" fill="#fff">'+rep(3,i=>'<circle class="flt" style="animation-delay:-'+i*2+'s" cx="'+(290+i*10)+'" cy="'+(30-i*28)+'" r="'+(10+i*5)+'"/>')+'</g>'
-    +'<text x="190" y="400" text-anchor="middle" font-size="22" font-weight="800" fill="#8a5a3c">MY HOME</text></g>';
+  const D=homeDecorSVG(list||[],NIGHT); HOME_STYLE=D;
+  s+=D.house;
+  s+=D.back;
   // fence
   s+='<g fill="'+(NIGHT?'#cfc3b0':'#fff')+'">'+rep(38,i=>'<path d="M'+(560+i*28)+' 470 v-50 l10 -12 l10 12 v50Z"/>')+'<rect x="560" y="432" width="1064" height="8"/><rect x="560" y="455" width="1064" height="8"/></g>';
   s+='<path d="M0 470 H1600 V900 H0Z" fill="'+(NIGHT?'#3f7a5c':'#7cd389')+'"/>';
@@ -172,6 +172,7 @@ function homeScene(){
   s+='<path d="M300 540 Q520 640 760 700 T1300 900 H1000 Q760 760 520 680 T250 560Z" fill="'+(NIGHT?'#a68b6a':'#f1d9a8')+'" opacity=".9"/>';
   // pond
   s+='<ellipse cx="1300" cy="600" rx="190" ry="60" fill="'+(NIGHT?'#2a4f7a':'#6ec6f0')+'"/><ellipse cx="1260" cy="590" rx="60" ry="10" fill="#fff" opacity=".35"/>';
+  s+=D.front;
   // trees & flowers
   s+=rep(4,i=>{const x=[60,1500,620,980][i],y=[520,520,470,470][i],k=[1.2,1.1,.8,.8][i];return '<g transform="translate('+x+','+y+') scale('+k+')"><rect x="-10" y="0" width="20" height="70" fill="#8a5a3c"/><circle cy="-20" r="60" fill="'+(NIGHT?'#2f6b4a':'#4fb96b')+'"/><circle cx="-30" cy="0" r="40" fill="'+(NIGHT?'#2a6044':'#45a95f')+'"/><circle cx="32" cy="-4" r="38" fill="'+(NIGHT?'#2a6044':'#45a95f')+'"/></g>';});
   s+=rep(60,()=>{const x=r()*W,y=500+r()*390,c=['#ff8fbd','#ffd36b','#fff','#c9b6ff'][Math.floor(r()*4)];return '<g transform="translate('+x+','+y+')"><circle r="4" fill="'+c+'"/><circle r="1.6" fill="#ffb020"/></g>';});
@@ -473,7 +474,7 @@ function meetFx(a,b){
 const jit=(p,r)=>({x:p[0]+(Math.random()*2-1)*r,y:p[1]+(Math.random()*.8-.4)*r*.6});
 function citySetup(){
   walkers.forEach((w,i)=>{
-    w.plans=placesFor(w.d,J.macro); w.pi=0; const st=jit(PLACES[NIGHT_C?'home':'park'].spot,90); w.mx=st.x; w.my=st.y;
+    w.plans=placesFor(w.d,J.macro); w.pi=0; const keys=Object.keys(PLACES), st=jit(PLACES[NIGHT_C?'home':keys[Math.floor(Math.random()*keys.length)]].spot,90); w.mx=st.x; w.my=st.y;
     w.dest=jit(PLACES[w.plans[0][0]].spot,70); w.wait=Math.random()*200; w.el.style.transformOrigin='0 0'; w.said={};
   });
   placeHotspots(); drawPortraits();
@@ -532,8 +533,8 @@ function show(m){
     $('#mtitle').textContent='🏙️ เมืองหุ้น'; $('#msub').textContent='หุ้นที่คุณกด ⭐ ('+fav.length+') + ตัวท็อปของวัน · แต่ละตัวไปไหนขึ้นกับตัวเลขจริง · แตะตึกเพื่อดูว่าใครอยู่';
   } else if(m==='home'){
     const W=getW(); list=DATA.filter(d=>W.has(d.t)).sort((a,b)=>(b.pw||0)-(a.pw||0)).slice(0,innerWidth<600?15:40);
-    $('#scene').innerHTML=homeScene();
-    $('#mtitle').textContent='🏡 บ้านของฉัน'; $('#msub').textContent='ผู้อยู่อาศัย = หุ้นที่คุณกด ⭐ ('+list.length+' ตัว)'+(NIGHT?' · กลางคืนแล้ว บางตัวหลับ 💤':'');
+    $('#scene').innerHTML=homeScene(list);
+    $('#mtitle').textContent='🏡 บ้านของฉัน'; $('#msub').textContent='ผู้อยู่อาศัย = หุ้นที่คุณกด ⭐ ('+list.length+' ตัว) · บ้านและของตกแต่งเปลี่ยนตามหุ้นในบ้าน ('+(HOME_STYLE?HOME_STYLE.n:0)+' ชิ้น)'+(NIGHT?' · กลางคืนแล้ว บางตัวหลับ 💤':'');
     if(!list.length) $('#emptyBox').innerHTML='<div class="glass empty"><h2>บ้านยังว่างอยู่ 🏚️</h2><p>กด ⭐ ที่หุ้นในหน้าตาราง หรือกด "รับเข้าบ้าน" ในโหมดการ์ด แล้วตัวละครจะย้ายมาอยู่ที่นี่</p><button class="btn" id="adopt">รับ 5 ตัวท็อปเข้าบ้านเลย</button> <a class="btn alt" href="cards.html">ไปเลือกในโหมดการ์ด</a></div>';
     const ad=$('#adopt'); if(ad) ad.onclick=()=>{ const W2=getW(); DATA.filter(d=>d.pw!=null).sort((a,b)=>b.pw-a.pw).slice(0,5).forEach(d=>W2.add(d.t)); setW(W2); show('home'); };
   } else {
