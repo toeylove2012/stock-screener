@@ -197,9 +197,10 @@ function hqBody(d,c,win){ const z=secZ(d.sec), hh=hqHue(d.t), sd=hqSeed(d.t), ac
   if(!sg) sg=[gx,gy,w,dd,top[2]];
   return {s,top,sg,big}; }
 /* ที่ดินว่างที่จองไว้ (ยังไม่เปิดบริษัท): ดินเปล่า + ป้ายปักชื่อหุ้น */
-function hqClosed(d,c,N){ const gx=c.gx+.35, gy=c.gy+.35, w=c.W-.7, dd=c.D-.7, p=iso(gx+w*.7,gy+dd*.8), x=f1(p[0]), y=f1(p[1]), L=d.t.length*10+16;
-  return quad(gx,gy,w,dd,0,N?'#6b5a44':'#c9a77c',0)+quad(gx+.12,gy+.12,w-.24,dd-.24,0,N?'#5e4f3c':'#b8946a',0)
-   +'<path d="M'+x+' '+y+' v-30" stroke="#8a5a3a" stroke-width="4"/><rect x="'+f1(x-L/2)+'" y="'+f1(y-46)+'" width="'+L+'" height="20" rx="3" fill="#fff6dc" stroke="'+K+'" stroke-width="1.5"/><text x="'+x+'" y="'+f1(y-31)+'" text-anchor="middle" font-size="14" font-weight="800" fill="#6b4a2a" font-family="system-ui,sans-serif">'+d.t+'</text>'; }
+function hqClosed(d,c,N){ const gx=c.gx+.3, gy=c.gy+.3, w=c.W-.6, dd=c.D-.6, sd=hqSeed(d.t);
+  let s=quad(gx,gy,w,dd,0,N?'#3f7d4f':'#93d36e',0);   // หญ้าเรียบ (มองแทบไม่ออก ชี้แล้วค่อยรู้ว่าเป็นที่ของใคร)
+  const k=sd%5; if(k===0) s+=tree(gx+w*.5,gy+dd*.5,.7,N); else if(k===1) s+=tree(gx+w*.3,gy+dd*.7,.55,N,'palm'); else if(k===2){ const p=iso(gx+w*.55,gy+dd*.5); s+='<ellipse cx="'+f1(p[0])+'" cy="'+f1(p[1])+'" rx="22" ry="10" fill="'+(N?'#356c43':'#6fbf55')+'"/>'; }
+  return s; }
 function hqSVG(d,c,win,fav){ const p=(typeof personaOf==='function')?personaOf(d):null, B=hqBody(d,c,win), big=B.big||(['พลังงาน','วัสดุ','สาธารณูปโภค'].includes(d.sec)?72:92);
   const flag=fav?(()=>{ const q=iso(B.sg[0]+.15,B.sg[1]+.15,B.top[2]); return '<path d="M'+f1(q[0])+' '+f1(q[1])+' v-86" stroke="'+K+'" stroke-width="4"/><path class="wave" d="M'+f1(q[0])+' '+f1(q[1]-86)+' h50 l-10 16 l10 16 h-50Z" fill="#ffd23f" stroke="'+K+'" stroke-width="2.5"/><text x="'+f1(q[0]+20)+'" y="'+f1(q[1]-62)+'" text-anchor="middle" font-size="20">⭐</text>'; })():'';
   return B.s+flag+wallSign(B.sg[0],B.sg[1],B.sg[2],B.sg[3],Math.max(18,B.sg[4]-6),d.t,'#fff',K,20)+roofProp(B.top[0],B.top[1],B.top[2],big,p&&p.svg?p.svg:ICON.chart); }
