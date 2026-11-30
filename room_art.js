@@ -6,7 +6,7 @@ const rhandle=(x,y,v)=>v?rp('M'+x+' '+y+'v14',null,{sw:4}):rp('M'+x+' '+y+'h16',
 function rbooks(x,y,w,h,seed){ let s='', cx=x; const cols=['#5a4a8a','#c0603a','#3f7a5c','#2f5ea8','#d9a33a','#8a3a4a','#e8dcc0','#4a6a8a']; let i=seed||0;
   while(cx<x+w-8){ const bw=8+(i*7)%9, bh=h-((i*5)%14); if(cx+bw>x+w) break; s+=rr(cx,y+h-bh,bw,bh,cols[i%cols.length],{sw:2}); if(i%3===0) s+=rp('M'+(cx+2)+' '+(y+h-bh+8)+'h'+(bw-4),null,{sw:1.5,st:'#ffffff',op:.6}); cx+=bw; i++; }
   if(cx<x+w-14) s+=rp('M'+cx+' '+(y+h)+'l14 -'+(h-4)+'l8 2l-14 '+(h-6)+'z','#c9a24a',{sw:2}); return s; }
-function rplant(x,y,k){ k=k||1; const g=(a,l,c)=>{ const ex=x+a*k, ey=y-l*k; return rp('M'+x+' '+y+' Q'+(x+a*1.25*k)+' '+(y-l*.3*k)+' '+ex+' '+ey+' Q'+(x+a*.05*k)+' '+(y-l*.55*k)+' '+x+' '+y+'Z',c,{sw:2})+rp('M'+x+' '+y+' Q'+(x+a*.7*k)+' '+(y-l*.45*k)+' '+ex+' '+ey,null,{sw:1.2,op:.5}); };
+function rplant(x,y0,k){ k=k||1; const y=y0-40*k; const g=(a,l,c)=>{ const ex=x+a*k, ey=y-l*k; return rp('M'+x+' '+y+' Q'+(x+a*1.25*k)+' '+(y-l*.3*k)+' '+ex+' '+ey+' Q'+(x+a*.05*k)+' '+(y-l*.55*k)+' '+x+' '+y+'Z',c,{sw:2})+rp('M'+x+' '+y+' Q'+(x+a*.7*k)+' '+(y-l*.45*k)+' '+ex+' '+ey,null,{sw:1.2,op:.5}); };
   return g(-40,70,'#5fb35a')+g(36,80,'#4fa34a')+g(-14,96,'#6cc064')+g(20,60,'#7cd06a')+g(-28,50,'#4fa34a')+rp('M'+(x-26*k)+' '+y+'h'+52*k+'l-8 '+40*k+'h-'+36*k+'z','#d2694a')+rp('M'+(x-28*k)+' '+y+'h'+56*k,null,{sw:4}); }
 function rposter(x,y,w,h,kind){ let s=rr(x,y,w,h,'#f4e6c8',{sw:3})+rp('M'+(x+6)+' '+(y+4)+'l-3 -5 M'+(x+w-6)+' '+(y+4)+'l3 -5',null,{sw:2});
   if(kind===0) s+='<rect x="'+(x+8)+'" y="'+(y+8)+'" width="'+(w-16)+'" height="'+(h-30)+'" fill="#7cc6ff"/>'+rp('M'+(x+10)+' '+(y+h-26)+'l'+(w*.3)+' -'+(h*.35)+' l'+(w*.15)+' '+(h*.15)+' l'+(w*.25)+' -'+(h*.25)+' l'+(w*.2)+' '+(h*.45)+'z','#3f7a5c',{sw:2})+'<circle cx="'+(x+w-20)+'" cy="'+(y+22)+'" r="8" fill="#ffd23f"/>'+'<text x="'+(x+w/2)+'" y="'+(y+h-8)+'" text-anchor="middle" font-size="13" font-weight="900" fill="#c0603a" font-family="system-ui">TO THE MOON</text>';
@@ -54,7 +54,6 @@ const ROOM_ART={
    [180,245,310,375].forEach(y=>{ s+=rr(516,y,128,8,'#9a6a3c',{sw:2}); });
    s+=rbooks(524,320,112,55,1)+rbooks(524,385,112,32,4);
    if(L>=2) s+=rfish(580,150);
-   if(L>=2) s+=rplant(580,108,.8);
    // ตู้วางทีวี
    s+=rr(220,330,250,100,'#8a5a36')+rp('M345 330V430M220 380H470',null,{sw:2})+rhandle(325,372,1)+rhandle(365,372,1)+rr(232,392,100,30,'#6a4226',{sw:2})+rr(360,392,98,30,'#6a4226',{sw:2});
    // อาร์มแชร์ + โต๊ะกลม
@@ -97,7 +96,7 @@ const ROOM_ART={
    if(L>=2) s+=rplant(940,520,.9);
    return s; },
  bedroom:L=>{ let s=rshell(L,{lampX:560});
-   if(L>=1) s+=rposter(220,110,90,120,2); if(L>=2) s+=rposter(330,124,80,100,0);
+   if(L>=1) s+=rposter(340,106,90,120,2); if(L>=2) s+=rposter(446,116,80,100,0);
    // ตู้เสื้อผ้า
    s+=rr(180,150,0,0,'none');
    // เตียง
