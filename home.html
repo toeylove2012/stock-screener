@@ -89,6 +89,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <script src="persona.js"></script>
 <script src="chars.js"></script>
 <script src="newsui.js"></script>
+<script src="relations.js"></script>
 <script>
 (async function(){
 const J = await (await fetch('data.json',{cache:'no-store'})).json();
@@ -207,6 +208,7 @@ const STATJOKE=[
  [(a,b)=>a.div!=null&&a.div>=3&&!(b.div>=1), (a,b)=>['ฉันปันผล '+a.div.toFixed(1)+'% ทุกปีเลยนะ','ฉันเอาเงินไปโตต่อ ไม่แจกหรอก 🙅']]];
 const archOf=d=>ARCH[d.sec]||'blob';
 function banter(a,b){
+  const RB=relBanter(a,b); if(RB && Math.random()<0.85){ const L=pick(RB.lines); return [(RB.type==='f'?'🤝 ':'⚔️ ')+L[0],L[1]]; }
   const k=archOf(a)+'>'+archOf(b), opts=[];
   if(SECJOKE[k]) SECJOKE[k].forEach(x=>{ opts.push(()=>x); opts.push(()=>x); });
   STATJOKE.forEach(([c,f])=>{ try{ if(c(a,b)) opts.push(()=>f(a,b)); }catch(e){} });
@@ -239,7 +241,7 @@ function loop(){
     else if(w.wait>0){ w.wait--; w.el.classList.remove('moving'); }
     else {
       const dx=w.tx-w.x, dy=w.ty-w.y, dist=Math.hypot(dx,dy);
-      if(dist<2){ w.wait=60+Math.random()*220; w.tx=A.x0+Math.random()*(A.x1-A.x0); w.ty=A.y0+Math.random()*(A.y1-A.y0); }
+      if(dist<2){ w.wait=60+Math.random()*220; const fr=walkers.filter(o=>o!==w&&!o.sleep&&relOf(w.d.t,o.d.t)); if(fr.length&&Math.random()<0.45){ const o=pick(fr); w.tx=Math.min(Math.max(o.x+(Math.random()<.5?-55:55),A.x0),A.x1); w.ty=Math.min(Math.max(o.y+(Math.random()*30-15),A.y0),A.y1); } else { w.tx=A.x0+Math.random()*(A.x1-A.x0); w.ty=A.y0+Math.random()*(A.y1-A.y0); } }
       else { w.x+=dx/dist*sp; w.y+=dy/dist*sp*0.7; w.el.classList.add('moving'); w.el.style.setProperty('--lean',(dx>0?6:-6)+'deg'); }
     }
     w.x=Math.min(Math.max(w.x,A.x0),A.x1); w.y=Math.min(Math.max(w.y,A.y0),A.y1);
@@ -255,7 +257,8 @@ function loop(){
   // greetings when close
   if(tick%40===0) greet: for(let i=0;i<walkers.length;i++) for(let j=i+1;j<walkers.length;j++){
     const a=walkers[i], b=walkers[j]; if(a.sleep||b.sleep||a.talk>0||b.talk>0) continue;
-    if(Math.hypot(a.x-b.x,a.y-b.y)<90 && Math.random()<0.12){ const [l1,l2]=banter(a.d,b.d); say(a,l1,3000); a.wait=Math.max(a.wait,260); b.wait=Math.max(b.wait,260); b.talk=999; setTimeout(()=>{ if(b.el.isConnected) say(b,l2,3000); },1700); break greet; }
+    const rel=relOf(a.d.t,b.d.t);
+    if(Math.hypot(a.x-b.x,a.y-b.y)<(rel?120:90) && Math.random()<(rel?0.35:0.12)){ const [l1,l2]=banter(a.d,b.d); say(a,l1,3000); a.wait=Math.max(a.wait,260); b.wait=Math.max(b.wait,260); b.talk=999; setTimeout(()=>{ if(b.el.isConnected) say(b,l2,3000); },1700); break greet; }
   }
   raf=requestAnimationFrame(loop);
 }
@@ -290,6 +293,8 @@ function openP(d){
    +'<div class="por">'+charSVG(d)+'</div><div class="nm"><b>'+d.t+'</b><b style="font-size:16px">PWR '+n0(d.pw)+'</b></div><div class="co">'+d.n+' · '+th.e+' '+d.sec+' · ร่าง: '+ARCH_NAME[archOf(d)]+'</div>'+(personaOf(d)?'<div style="font-size:13px;line-height:1.5;background:#f4f1ff;border-radius:10px;padding:8px 10px;margin:0 0 8px"><b style="color:#6c2c91">🎭 '+personaOf(d).role+'</b><br>'+personaOf(d).desc+'</div>':'')
    +STATS.map(([k,e,lab,c])=>{const v=d.pp[k];return '<div class="st"><span>'+e+'</span><span>'+lab+'</span><span class="bar"><i style="width:'+(v==null?0:v)+'%;background:'+c+'"></i></span><span class="v">'+n0(v)+'</span></div>';}).join('')
    +'<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:15px"><span>$'+d.px.toFixed(2)+'</span>'+(d.chg==null?'':'<span class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'▲ +':'▼ ')+d.chg.toFixed(2)+'%</span>')+'</div>'
+   +(()=>{ const rs=relsFor(d.t).filter(r=>DATA.some(x=>x.t===r.other)); if(!rs.length) return ''; const f=rs.filter(r=>r.type==='f'), r=rs.filter(r=>r.type==='r'); const li=a=>a.map(x=>'<span title="'+x.note+'" style="border-bottom:1px dotted;cursor:help">'+x.other+'</span>').join(', ');
+  return '<div style="font-size:12.5px;line-height:1.6;margin:0 0 8px">'+(f.length?'🤝 <b>เพื่อนซี้:</b> '+li(f):'')+(f.length&&r.length?'<br>':'')+(r.length?'⚔️ <b>คู่ปรับ:</b> '+li(r):'')+'</div>'; })()
    +'<div style="margin-top:8px"><b style="font-size:13px">📰 ข่าวล่าสุด</b><div id="pnews" style="font-size:12px;opacity:.7">กำลังโหลด…</div></div>'
    +'<div class="acts"><a class="btn" href="./#'+encodeURIComponent(d.t)+'">📈 ดูกราฟ</a><button class="btn alt" id="pf">'+(inHome?'🏚️ ย้ายออกจากบ้าน':'🏡 รับเข้าบ้าน')+'</button><button class="btn alt" id="px">ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#px').focus();

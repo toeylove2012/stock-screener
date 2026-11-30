@@ -34,7 +34,7 @@ jobs:
       - name: รวมไฟล์เว็บ
         run: |
           mkdir -p _site
-          cp index.html cards.html home.html power.js chars.js persona.js newsui.js data.json _site/
+          cp index.html cards.html home.html power.js chars.js persona.js newsui.js relations.js data.json _site/
           cp -r vendor _site/vendor
           if [ -d history ]; then cp -r history _site/history; fi
           if [ -d news ]; then cp -r news _site/news; fi

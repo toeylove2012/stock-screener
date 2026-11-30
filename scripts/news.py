@@ -89,6 +89,29 @@ def impact(ts, closes):
     return None, None
 
 
+STOP = {"inc", "corp", "corporation", "company", "group", "holdings", "holding", "the", "technologies", "technology",
+        "international", "financial", "systems", "global", "american", "national", "services", "energy", "class",
+        "brands", "industries", "resources", "trust", "solutions", "partners", "capital", "united", "general", "first",
+        "health", "healthcare", "communications", "entertainment", "properties", "realty", "plc", "ltd", "n.v.", "common", "lab", "labs", "platforms", "pharmaceuticals", "pharmaceutical", "motor", "materials", "products", "foods", "markets", "data", "software", "power", "water", "electric", "gas", "bank", "insurance", "life", "air", "lines", "homes", "home", "residential"}
+ALIASES = {"GOOGL": {"google", "youtube", "gemini", "waymo"}, "GOOG": {"google", "youtube", "gemini", "waymo"}, "AAPL": {"iphone", "ipad", "mac"}, "AMZN": {"aws"}, "META": {"facebook", "instagram", "whatsapp"}, "MSFT": {"azure", "windows", "xbox", "copilot"}, "BRK.B": {"berkshire", "buffett"}, "TSLA": {"musk", "cybertruck"}, "SPCX": {"spacex", "starlink"}, "XYZ": {"block", "square", "cash app"}, "LLY": {"zepbound", "mounjaro"}, "V": {"visa"}, "T": {"at&t"}, "F": {"ford"}, "C": {"citi", "citigroup"}, "O": {"realty income"}, "D": {"dominion"}, "L": {"loews"}, "A": {"agilent"}, "J": {"jacobs"}, "P": {"everpure", "pure storage"}, "Q": {"qnity"}}
+
+
+def name_keys(t, name):
+    toks = re.findall(r"[A-Za-z][A-Za-z&'.-]+", name or "")
+    keys = {w.strip(".'").lower() for w in toks if len(w.strip(".'")) >= 3 and w.strip(".'").lower() not in STOP}
+    keys.add(t.split(".")[0].lower())
+    if len(t.split(".")[0]) <= 1: keys.discard(t.split(".")[0].lower())
+    keys |= ALIASES.get(t, set())
+    return keys
+
+
+def relevant(title, keys):
+    low = title.lower().replace("’", "'")
+    words = set(re.findall(r"[a-z0-9&'-]+", low))
+    words |= {w[:-2] for w in words if w.endswith("'s")}
+    return bool(words & keys) or any(" " in k and k in low for k in keys)
+
+
 def fetch_one(t, tk_cls):
     for attempt in range(2):
         try:
@@ -114,8 +137,11 @@ def write_news(stocks, tk_cls, out_dir, workers=4, now=None, closes=None):
         ok += 1
         items = [x for x in items if not x["ts"] or now - x["ts"] <= MAX_AGE_D * 86400][:KEEP]
         closes = closes or {}
+        nm = next((d.get("n", "") for d in stocks if d["t"] == t), "")
+        keys = name_keys(t, nm)
         for x in items:
             x["tp"] = topic(x["t"])
+            x["rel"] = 1 if relevant(x["t"], keys) else 0
             imp, day = impact(x["ts"], closes.get(t))
             if imp is not None:
                 mk, _ = impact(x["ts"], closes.get("^MKT"))
@@ -125,8 +151,9 @@ def write_news(stocks, tk_cls, out_dir, workers=4, now=None, closes=None):
         if items:
             n24 = sum(1 for x in items if x["ts"] and now - x["ts"] <= 86400)
             pick = lambda x: {k: x[k] for k in ("t", "p", "u", "ts", "tp", "imp", "mk", "day") if k in x}
-            last = dict(pick(items[0]), n24=n24)
-            rec = [x for x in items if x.get("imp") is not None and x["ts"] and now - x["ts"] <= 5 * 86400]
+            relv = [x for x in items if x.get("rel")]
+            last = dict(pick(relv[0] if relv else items[0]), n24=n24, rel=1 if relv else 0)
+            rec = [x for x in relv if x.get("imp") is not None and x["ts"] and now - x["ts"] <= 5 * 86400]
             big = max(rec, key=lambda x: abs(x["imp"] - (x.get("mk") or 0)), default=None)
             summ[t] = {"last": last, "big": pick(big) if big and abs(big["imp"]) >= 2 else None}
     print(f"ข่าว: ดึงสำเร็จ {ok}/{len(tick)} ตัว, มีข่าว {len(summ)} ตัว")

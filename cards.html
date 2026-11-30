@@ -123,6 +123,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <script src="persona.js"></script>
 <script src="chars.js"></script>
 <script src="newsui.js"></script>
+<script src="relations.js"></script>
 <script>
 (async function(){
 const J = await (await fetch('data.json',{cache:'no-store'})).json();
@@ -186,6 +187,8 @@ function openM(t){
    +'<div class="portrait" style="background:radial-gradient(circle at 50% 60%,'+th.cols[0]+'66,'+th.cols[1]+'22 70%)">'+charSVG(d)+'</div>'
    +'<div class="nm"><b>'+d.t+'</b><span class="pw" style="font-size:16px">PWR '+n0(d.pw)+'</span></div><div class="co">'+d.n+' · '+th.e+' '+d.sec+'</div>'+(personaOf(d)?'<div class="about"><b>🎭 '+personaOf(d).role+'</b><br>'+personaOf(d).desc+'</div>':'')
    +STATS.map(([k,e,lab,name,c])=>{const v=d.pp[k];return '<div class="st"><span>'+e+'</span><span class="k">'+lab+' '+name+'</span><span class="bar"><i style="width:'+(v==null?0:v)+'%;background:'+c+'"></i></span><span class="v">'+n0(v)+'</span></div><div class="why">'+WHY[k](d)+'</div>';}).join('')
+   +(()=>{ const rs=relsFor(d.t).filter(r=>DATA.some(x=>x.t===r.other)); if(!rs.length) return ''; const f=rs.filter(r=>r.type==='f'), r=rs.filter(r=>r.type==='r'); const li=a=>a.map(x=>'<span title="'+x.note+'" style="border-bottom:1px dotted;cursor:help">'+x.other+'</span>').join(', ');
+  return '<div style="font-size:12.5px;line-height:1.6;margin:0 0 8px">'+(f.length?'🤝 <b>เพื่อนซี้:</b> '+li(f):'')+(f.length&&r.length?'<br>':'')+(r.length?'⚔️ <b>คู่ปรับ:</b> '+li(r):'')+'</div>'; })()
    +'<div class="about" style="background:#eef5ff"><b style="color:#1f5fbf">📰 ข่าวล่าสุด</b><div id="mnews" style="font-size:12px;opacity:.7">กำลังโหลด…</div></div>'
    +'<div class="foot" style="font-size:15px"><span>'+px(d.px)+'</span>'+chgH(d)+'</div>'
    +'<div class="acts"><a href="./#'+encodeURIComponent(d.t)+'">📈 ดูกราฟ & รายละเอียด</a><button type="button" id="mfav"></button><button type="button" id="mx">ปิด</button></div>'
