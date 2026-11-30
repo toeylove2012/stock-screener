@@ -145,7 +145,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .househot:hover{background:rgba(255,255,255,.12)}
 .plabel{position:fixed;z-index:30;transform:translate(-50%,-100%) scale(.85);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;font:inherit;font-size:14px;font-weight:800;color:#1d2230;background:rgba(255,255,255,.95);border:2px solid #1d2230;border-radius:999px;padding:4px 12px;white-space:nowrap;cursor:pointer;box-shadow:0 3px 0 #1d2230}
 .plabel.on{opacity:1;transform:translate(-50%,-100%) scale(1);pointer-events:auto}.plabel:hover{background:#ffd23f}
-#citysvg .pl{transition:filter .15s}#citysvg .pl.hl{filter:drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(0 0 8px rgba(255,255,255,.9))}
+#citysvg .plo{pointer-events:none;animation:plo .18s ease-out}#citysvg .plo *{fill:#fff!important;stroke:#fff!important;stroke-width:11px!important;stroke-linejoin:round;animation:none!important;transition:none!important}@keyframes plo{from{opacity:0}to{opacity:1}}
 #world.grab{cursor:grab}#world.grabbing{cursor:grabbing}#world.ptr{cursor:pointer}
 .dpad{position:fixed;right:14px;bottom:70px;z-index:55;display:none;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px);gap:3px}.dpad.on{display:grid}.dpad button{border:2px solid #1d2230;border-radius:10px;background:rgba(255,255,255,.92);font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #1d2230;color:#1d2230;padding:0;touch-action:none}.dpad button:active{transform:translateY(2px);box-shadow:0 1px 0 #1d2230}.dpad .u{grid-column:2}.dpad .l{grid-column:1;grid-row:2}.dpad .r{grid-column:3;grid-row:2}.dpad .d{grid-column:2;grid-row:3}
 @media (max-width:600px){.dpad{grid-template-columns:repeat(3,32px);grid-template-rows:repeat(3,32px);bottom:86px;right:8px}}
@@ -645,7 +645,7 @@ function plBoxes(){ const svg=$('#citysvg'); if(!svg) return []; if(PL_BOX&&PL_B
   const list=[...svg.querySelectorAll('.pl')].map(g=>{ const b=g.getBBox(); return {k:g.dataset.pl,g,x:b.x,y:b.y,w:b.width,h:b.height}; }); PL_BOX={svg,list}; return list; }
 function hitPlace(cx,cy){ const f=cityFit(), mx=(cx-f.ox)/f.s, my=(cy-f.oy)/f.s; let best=null;
   plBoxes().forEach(b=>{ if(mx>=b.x-6&&mx<=b.x+b.w+6&&my>=b.y-6&&my<=b.y+b.h+6&&(!best||b.w*b.h<best.w*best.h)) best=b; }); return best?best.k:null; }
-function setHover(k){ const lb=$('#plab'); HOV=k; plBoxes().forEach(b=>b.g.classList.toggle('hl',b.k===k)); world.classList.toggle('ptr',!!k);
+function setHover(k){ const lb=$('#plab'); HOV=k; document.querySelectorAll('#citysvg .plo').forEach(e=>e.remove()); const hb=k&&plBoxes().find(b=>b.k===k); if(hb){ const c=hb.g.cloneNode(true); c.removeAttribute('data-pl'); c.setAttribute('class','plo'); c.querySelectorAll('text').forEach(t=>t.remove()); hb.g.parentNode.insertBefore(c,hb.g); } world.classList.toggle('ptr',!!k);
   if(!lb) return; if(!k){ lb.classList.remove('on'); return; } placeLabel(); lb.classList.add('on'); }
 function placeLabel(){ const lb=$('#plab'); if(!lb||!HOV) return; const b=plBoxes().find(x=>x.k===HOV); if(!b) return; const P=PLACES[HOV]; lb.textContent=P.e+' '+P.n;
   let q=cityToScreen(b.x+b.w/2,b.y), y=q.y-8; if(y<110){ q=cityToScreen(b.x+b.w/2,b.y+b.h); y=q.y+lb.offsetHeight+8; } lb.style.left=clampN(q.x,70,innerWidth-70)+'px'; lb.style.top=y+'px'; }
