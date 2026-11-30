@@ -457,7 +457,8 @@ function flyCamTo(gx,gy,z){ if(z) CITY_Z=z; const f0=cityFit(), tgt=iso(gx,gy), 
 /* เลื่อนแผนที่ด้วย transform (การ์ดจอเลื่อนภาพเดิม ไม่ต้องวาดใหม่) · เปลี่ยนขนาดเฉพาะตอนซูม */
 function positionCity(){ const e=document.getElementById('citysvg'); if(!e) return; const f=cityFit();
   if(e._s!==f.s){ e._s=f.s; e.style.left='0'; e.style.top='0'; e.style.willChange='transform'; e.style.width=(CW*f.s)+'px'; e.style.height=(CH*f.s)+'px'; }
-  e.style.transform='translate3d('+f.ox.toFixed(1)+'px,'+f.oy.toFixed(1)+'px,0)'; }
+  e.style.transform='translate3d('+f.ox.toFixed(1)+'px,'+f.oy.toFixed(1)+'px,0)';
+  const fx=document.getElementById('fxl'); if(fx) fx.style.transform='translate3d('+f.ox.toFixed(1)+'px,'+f.oy.toFixed(1)+'px,0) scale('+f.s.toFixed(4)+')'; }
 function cityToScreen(x,y){ const f=cityFit(); return {x:f.ox+x*f.s,y:f.oy+y*f.s,s:f.s}; }
 function gridToScreen(gx,gy){ const p=iso(gx,gy); return cityToScreen(p[0],p[1]); }
 /* ---------- เดินตามถนนในเมือง ---------- */
