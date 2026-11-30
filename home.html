@@ -232,7 +232,10 @@ function spawn(list){
     world.appendChild(el); walkers.push(w);
   });
 }
-function say(w,text,ms){ const b=w.el.querySelector('.bubble'); b.textContent=text; b.classList.add('on'); w.talk=ms/16; }
+// เวลาแสดงตามความยาวข้อความ (อ่านทัน): ขั้นต่ำ ~4.5 วิ สูงสุด 11 วิ
+const readMs=t=>Math.min(11000,4500+t.length*90);
+const talking=()=>walkers.filter(w=>w.talk>0).length;
+function say(w,text,ms){ const b=w.el.querySelector('.bubble'); b.textContent=text; b.classList.add('on'); w.talk=(ms||readMs(text))/16; }
 let tick=0;
 function loop(){
   const A=area(), sp=1.1;
@@ -252,15 +255,15 @@ function loop(){
     w.el.style.zIndex=Math.round(w.y)+(w.talk>0?2000:0);
   });
   // chatter
-  if(tick%150===0 && walkers.length){
+  if(tick%360===0 && walkers.length && talking()<2){
     const w=walkers[Math.floor(Math.random()*walkers.length)];
-    if(w.sleep) say(w,'Zzz… 💤',2500); else { const L=lines(w.d); say(w,L[Math.floor(Math.random()*L.length)],3200); }
+    if(w.talk>0){} else if(w.sleep) say(w,'Zzz… 💤',4000); else { const L=lines(w.d); say(w,L[Math.floor(Math.random()*L.length)]); }
   }
   // greetings when close
-  if(tick%40===0) greet: for(let i=0;i<walkers.length;i++) for(let j=i+1;j<walkers.length;j++){
+  if(tick%60===0 && talking()<2) greet: for(let i=0;i<walkers.length;i++) for(let j=i+1;j<walkers.length;j++){
     const a=walkers[i], b=walkers[j]; if(a.sleep||b.sleep||a.talk>0||b.talk>0) continue;
     const rel=relOf(a.d.t,b.d.t);
-    if(Math.hypot(a.x-b.x,a.y-b.y)<(rel?120:90) && Math.random()<(rel?0.35:0.12)){ const [l1,l2]=banter(a.d,b.d); say(a,l1,3000); a.wait=Math.max(a.wait,260); b.wait=Math.max(b.wait,260); b.talk=999; setTimeout(()=>{ if(b.el.isConnected) say(b,l2,3000); },1700); break greet; }
+    if(Math.hypot(a.x-b.x,a.y-b.y)<(rel?120:90) && Math.random()<(rel?0.3:0.08)){ const [l1,l2]=banter(a.d,b.d); const t1=readMs(l1), gap=Math.min(4500,1800+l1.length*45), t2=readMs(l2); say(a,l1,t1+t2*0.5); const stay=Math.round((gap+t2+800)/16); a.wait=Math.max(a.wait,stay); b.wait=Math.max(b.wait,stay); b.talk=stay; setTimeout(()=>{ if(b.el.isConnected) say(b,l2,t2); },gap); break greet; }
   }
   raf=requestAnimationFrame(loop);
 }
