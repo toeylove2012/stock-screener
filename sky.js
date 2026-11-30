@@ -40,6 +40,6 @@ function skySVG(S,id,horizonY){
 function applyTint(){
   const S=skyState(); let el=document.getElementById('skytint');
   if(!el){ el=document.createElement('div'); el.id='skytint'; el.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:3;mix-blend-mode:multiply;transition:background 2s,opacity 2s'; document.body.appendChild(el); }
-  el.style.background=S.phase==='evening'||S.phase==='dawn'?'linear-gradient(180deg,'+S.tint+'00 0%,'+S.tint+' 100%)':S.tint; el.style.opacity=S.op*(S.phase==='evening'||S.phase==='dawn'?1.6:1);
+  el.style.background=S.phase==='evening'||S.phase==='dawn'?'linear-gradient(180deg,'+S.tint+'00 0%,'+S.tint+' 100%)':S.tint; el.style.opacity=S.op*(S.phase==='evening'||S.phase==='dawn'?1.6:1); el.style.display=(S.op||0)<0.02?'none':'';  // กลางวันไม่ต้องผสมสีทั้งจอ (ประหยัดเครื่อง)
   return S;
 }

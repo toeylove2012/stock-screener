@@ -28,6 +28,9 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .hqfx{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%)}.hqfx b{display:block;white-space:nowrap;background:#ffd23f;border:2.5px solid #1d2230;border-radius:999px;padding:6px 14px;font-size:15px;box-shadow:0 4px 0 #1d2230;animation:hqb 2.6s ease forwards}.hqfx i{position:absolute;left:50%;top:50%;font-style:normal;font-size:26px;animation:hqs 1.4s ease-out forwards;transform:rotate(var(--a)) translateY(0)}@keyframes hqb{0%{transform:scale(0)}12%{transform:scale(1.15)}20%{transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}@keyframes hqs{to{transform:rotate(var(--a)) translateY(-110px);opacity:0}}
 .car{position:absolute;left:0;top:0;width:140px;height:100px;transform-origin:0 0;pointer-events:none;will-change:transform}.car .cy{display:none}.car[data-ax=y] .cx{display:none}.car[data-ax=y] .cy{display:block}.car svg{display:block}
 .walker.jog .body{animation:jogb .35s ease-in-out infinite alternate}@keyframes jogb{to{transform:translateY(-6px)}}
+.walker.off *{animation:none!important}
+.lowfx #citysvg *{animation:none!important}.lowfx .walker:not(.moving) .ch *{animation:none!important}.lowfx .drift,.lowfx .flt{animation:none!important}
+#fxbtn{position:fixed;right:14px;bottom:242px;z-index:55;font:inherit;font-size:12px;font-weight:800;border:2px solid #1d2230;border-radius:10px;padding:5px 9px;background:#fff;box-shadow:0 3px 0 #1d2230;cursor:pointer}#fxbtn[aria-pressed=true]{background:#ffd23f}@media (max-width:600px){#fxbtn{right:8px;bottom:240px}}
 .walker.inside{opacity:0;pointer-events:none}.walker.inside .body{transform:scale(.5) translateY(30px)}
 .walker{transition:opacity .45s;position:absolute;left:0;top:0;will-change:transform;cursor:pointer;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent}
 .walker .body{width:96px;height:96px;transition:transform .2s}
@@ -664,6 +667,8 @@ function cityStep(w){
   }
   const C=CITIES[w.city], off=(onV(C,w.g)&&!onH(C,w.g))?[w.lane,0]:(onH(C,w.g)&&!onV(C,w.g))?[0,w.lane]:[0,0];
   const p=gridToScreen(w.g[0]+off[0],w.g[1]+off[1]), k=clampN(p.s*1.15,.14,1.1);
+  const vis=p.x>-150&&p.x<innerWidth+150&&p.y>-150&&p.y<innerHeight+250; if(vis!==w._vis){ w._vis=vis; w.el.style.visibility=vis?'':'hidden'; w.el.classList.toggle('off',!vis); }
+  if(!vis){ w.x=p.x-48; w.y=p.y; return; }
   w.el.style.transform='translate('+(p.x-48*k)+'px,'+(p.y-112*k)+'px) scale('+k.toFixed(3)+')';
   w.x=p.x-48; w.y=p.y; w.el.style.zIndex=Math.round(p.y)+(w.talk>0?2000:0);
 }
@@ -697,7 +702,13 @@ async function newHQ(){ if(map!=='city') return; let seen=null; try{ seen=JSON.p
 function cityNav(){ let nav=$('#citynav'); if(!nav){ nav=document.createElement('div'); nav.id='citynav'; document.body.appendChild(nav); }
   nav.innerHTML='<select aria-label="ไปที่เมือง"><option value="">📍 ไปที่เมือง…</option><option value="__all">🗺️ ดูทั้งประเทศ</option>'+[...getW()].filter(t=>HQ_AT[t]).map(t=>'<option value="hq:'+t+'">⭐ สำนักงาน '+t+' ('+CITIES[HQ_AT[t].city].n+')</option>').join('')+Object.values(CITIES).map(C=>{ const n=walkers.filter(w=>w.city===C.id).length; return '<option value="'+C.id+'">'+C.n+(n?' · '+n+' ตัว':'')+'</option>'; }).join('')+'</select>';
   nav.querySelector('select').onchange=e=>{ const v=e.target.value; if(v.startsWith('hq:')){ const H=HQ_AT[v.slice(3)]; flyCamTo(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2,Math.max(CITY_Z,1.1)).then(()=>setHover(v)); } else if(v==='__all'){ CITY_Z=.3; CITY_PX=0; CITY_PY=0; positionCity(); placeLabel(); } else if(v) flyCam(v,Math.max(CITY_Z,1)); e.target.value=''; e.target.blur(); };
-  nav.style.display=map==='city'?'':'none'; }
+  nav.style.display=map==='city'?'':'none';
+  let fb=$('#fxbtn'); if(!fb){ fb=document.createElement('button'); fb.id='fxbtn'; fb.type='button'; document.body.appendChild(fb); fb.onclick=()=>setLowFx(!document.body.classList.contains('lowfx'),true); }
+  fb.style.display=map==='city'?'':'none'; setLowFx(lowPref(),false);
+  if(lowPref()===null&&!FPS_CHECKED){ FPS_CHECKED=true; setTimeout(()=>{ let n=0; const t0=performance.now(); const f=()=>{ n++; if(performance.now()-t0<2500) requestAnimationFrame(f); else if(n/2.5<45&&map==='city'){ setLowFx(true,false); const t=document.createElement('div'); t.className='hqfx'; t.style.left='50%'; t.style.top='120px'; t.innerHTML='<b>⚡ เครื่องหน่วงนิดนึง เปิดโหมดลื่นให้อัตโนมัติ</b>'; document.body.appendChild(t); setTimeout(()=>t.remove(),2600); } }; requestAnimationFrame(f); },4000); } }
+let FPS_CHECKED=false;
+const lowPref=()=>{ try{ const v=localStorage.getItem('lowfx'); return v===null?null:v==='1'; }catch(e){ return null; } };
+function setLowFx(on,save){ document.body.classList.toggle('lowfx',!!on); const fb=$('#fxbtn'); if(fb){ fb.setAttribute('aria-pressed',!!on); fb.textContent=on?'⚡ โหมดลื่น: เปิด':'⚡ โหมดลื่น: ปิด'; } if(save) try{ localStorage.setItem('lowfx',on?'1':'0'); }catch(e){} }
 function placeHotspots(){
   document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); PL_BOX=null; HOV=null; const dp=$('#dpad'); if(dp) dp.classList.toggle('on',map==='city'); if(map!=='city') return;
   const lb=document.createElement('button'); lb.type='button'; lb.className='plabel'; lb.id='plab'; lb.onclick=()=>{ if(HOV) openPlace(HOV); }; document.body.appendChild(lb);
@@ -783,7 +794,7 @@ function show(m){
   spawn(list);
   $('#roomBtn').hidden=true; $('#mornBtn').hidden=(m!=='home'); houseHotspot(m);
   if(m==='home') setTimeout(maybeMorning,700);
-  if(m==='city') citySetup(); else { document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); HOV=null; const dp=$('#dpad'); if(dp) dp.classList.remove('on'); const cn=$('#citynav'); if(cn) cn.style.display='none'; walkers.forEach(w=>{ if(w.planeEl) w.planeEl.remove(); }); drawPortraits(); }
+  if(m==='city') citySetup(); else { document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); HOV=null; const dp=$('#dpad'); if(dp) dp.classList.remove('on'); const cn=$('#citynav'); if(cn) cn.style.display='none'; const fb=$('#fxbtn'); if(fb) fb.style.display='none'; walkers.forEach(w=>{ if(w.planeEl) w.planeEl.remove(); }); drawPortraits(); }
   buildDeck(); applySky();
   setTimeout(morningRound,800);
   try{ history.replaceState(null,'','#'+m); }catch(e){}
