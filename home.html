@@ -67,6 +67,31 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 @keyframes flt{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
 .drift{animation:drift 60s linear infinite}
 @keyframes drift{from{transform:translateX(-200px)}to{transform:translateX(1800px)}}
+.fx{position:absolute;left:50%;top:40%;width:0;height:0;pointer-events:none;z-index:5}
+.pt{position:absolute;left:0;top:0;font-size:18px;line-height:1;transform:translate(-50%,-50%);animation:pOut 1.6s ease-out forwards;--dx:0px;--dy:-60px;--r:0deg}
+@keyframes pOut{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}15%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1) rotate(var(--r))}}
+.pt.fall{animation-name:pFall}@keyframes pFall{0%{opacity:0;transform:translate(calc(-50% + var(--dx)),-120px)}15%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),10px)}}
+.pt.bug{animation:bugIn 1.4s ease-in forwards}@keyframes bugIn{0%{opacity:1;transform:translate(-160px,-30px) rotate(-20deg)}70%{opacity:1;transform:translate(-30px,-10px)}100%{opacity:0;transform:translate(-120px,-90px) rotate(200deg)}}
+.ring{position:absolute;left:0;top:0;width:20px;height:20px;border:3px solid #2f7de1;border-radius:50%;transform:translate(-50%,-50%);animation:ring 1.4s ease-out forwards;opacity:.8}
+@keyframes ring{to{width:150px;height:150px;opacity:0;border-width:1px}}
+.tagfx{position:absolute;left:0;top:-30px;transform:translateX(-50%);background:#1a9a55;color:#fff;font-weight:800;font-size:12px;padding:2px 8px;border-radius:8px;animation:pOut 1.8s ease-out forwards;--dx:0px;--dy:-30px}
+.raincloud{position:absolute;top:-16px;right:4px;font-size:20px;animation:zz 3s ease-in-out infinite;pointer-events:none}
+.walker .body.a-glow{animation:aGlow 2.2s ease-in-out}@keyframes aGlow{0%,100%{filter:none}30%,70%{filter:drop-shadow(0 0 10px #7dffb0) drop-shadow(0 0 18px #3ad7ff) brightness(1.15)}}
+.walker .body.a-buzz{animation:aBuzz 1.2s linear}@keyframes aBuzz{0%,100%{transform:none}10%,30%,50%,70%,90%{transform:translateX(-3px) rotate(-3deg)}20%,40%,60%,80%{transform:translateX(3px) rotate(3deg)}}
+.walker .body.a-float{animation:aFloat 2.4s ease-in-out}@keyframes aFloat{0%,100%{transform:none}50%{transform:translateY(-28px)}}
+.walker .body.a-spin{animation:aSpin 1.6s ease-in-out}@keyframes aSpin{0%{transform:scaleX(1)}25%{transform:scaleX(-1)}50%{transform:scaleX(1)}75%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+.walker .body.a-flip{animation:aFlip 1.3s cubic-bezier(.3,.7,.4,1)}@keyframes aFlip{0%{transform:none}40%{transform:translateY(-50px) rotate(180deg)}80%{transform:translateY(0) rotate(360deg)}90%{transform:scale(1.1,.9)}100%{transform:none}}
+.walker .body.a-zoom{animation:aZoom 1.8s ease-in-out}@keyframes aZoom{0%,100%{transform:none}10%{transform:translateX(-10px) skewX(10deg)}45%{transform:translateX(120px) skewX(-12deg)}55%{transform:translateX(120px) scaleX(-1)}90%{transform:translateX(0) scaleX(-1) skewX(-12deg)}}
+.walker .body.a-launch{animation:aLaunch 3s cubic-bezier(.5,0,.5,1)}@keyframes aLaunch{0%,100%{transform:none}10%{transform:scale(1.1,.85)}45%,55%{transform:translateY(-480px)}90%{transform:translateY(0) scale(1.1,.9)}}
+.walker .body.a-hop{animation:aHop 1.2s ease-out}@keyframes aHop{0%,100%{transform:none}20%{transform:scale(1.15,.85)}50%{transform:translateY(-34px) scale(.95,1.05)}80%{transform:scale(1.1,.9)}}
+.walker .body.a-roll{animation:aRoll 2s ease-in-out}@keyframes aRoll{0%,100%{transform:none}45%{transform:translateX(90px) rotate(360deg)}55%{transform:translateX(90px) rotate(360deg)}}
+.walker .body.a-pump{animation:aPump 1.8s ease-in-out}@keyframes aPump{0%,100%{transform:none}15%,45%,75%{transform:rotate(-10deg) translateY(4px)}30%,60%,90%{transform:rotate(8deg) translateY(-2px)}}
+.walker .body.a-sway{animation:aSway 2.2s ease-in-out}@keyframes aSway{0%,100%{transform:none}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.walker .body.a-dance{animation:aDance 2s ease-in-out}@keyframes aDance{0%,100%{transform:none}12%{transform:translateY(-14px) rotate(-12deg)}25%{transform:rotate(0)}37%{transform:translateY(-14px) rotate(12deg)}50%{transform:none}62%{transform:translateY(-20px) scale(1.08)}75%{transform:none}87%{transform:translateY(-10px) rotate(-360deg)}}
+.walker .body.a-sulk{animation:aSulk 2.2s ease-in-out}@keyframes aSulk{0%,100%{transform:none}20%,80%{transform:scale(1.06,.82) translateY(8px) rotate(-4deg)}}
+.walker .body.a-pose{animation:aPose 2s ease-in-out}@keyframes aPose{0%,100%{transform:none;filter:none}30%,70%{transform:scale(1.15) rotate(-6deg);filter:drop-shadow(0 0 12px #ffd23f)}}
+.paper{position:absolute;left:0;top:-14px;font-size:34px;transform:translate(-50%,-50%);animation:paper 2.4s ease-in-out forwards}@keyframes paper{0%{opacity:0;transform:translate(-50%,20px) scale(.5)}20%,80%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-4deg)}50%{transform:translate(-50%,-50%) rotate(4deg)}100%{opacity:0;transform:translate(-50%,10px) scale(.6)}}
+.midfx{position:absolute;font-size:30px;pointer-events:none;z-index:3000;transform:translate(-50%,-50%);animation:pOut 1.8s ease-out forwards;--dx:0px;--dy:-40px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:600px){.walker .body{width:72px;height:72px}.title small{display:none}}
 </style>
@@ -216,15 +241,14 @@ function banter(a,b){
   STATJOKE.forEach(([c,f])=>{ try{ if(c(a,b)) opts.push(()=>f(a,b)); }catch(e){} });
   const NB=newsBanter(a,b); if(NB){ opts.push(()=>NB); opts.push(()=>NB); opts.push(()=>NB); }
   if(archOf(a)===archOf(b)) opts.push(()=>['เพื่อนร่วมหมวด! '+b.t+' 🤝','อย่ามาแย่งลูกค้าละกัน 😆']);
-  opts.push(()=>['หวัดดี '+b.t+' 👋','หวัดดี '+a.t+'! วันนี้เป็นไงบ้าง 😊']);
-  return pick(opts)();
+  return opts.length?pick(opts)():null;
 }
 function spawn(list){
   world.innerHTML=''; walkers=[];
   const A=area();
   list.forEach((d,i)=>{
     const el=document.createElement('div'); el.className='walker'; el.setAttribute('role','button'); el.tabIndex=0; el.setAttribute('aria-label',d.t+' เทียร์ '+d.tier);
-    el.innerHTML='<div class="bubble"></div><span class="zz">💤</span>'+((d.nw&&d.nw.ts&&Date.now()/1000-d.nw.ts<172800)?'<span class="nwflag" title="มีข่าวใหม่">📰</span>':'')+'<div class="body">'+charSVG(d)+'</div><div class="tag">'+d.t+'<i class="t'+TCLS(d.tier)+'">'+d.tier+'</i></div>';
+    el.innerHTML='<div class="fx"></div>'+(d.chg!=null&&d.chg<=-2?'<span class="raincloud" title="ร่วงแรงเมื่อวาน">🌧️</span>':'')+'<div class="bubble"></div><span class="zz">💤</span>'+((d.nw&&d.nw.ts&&Date.now()/1000-d.nw.ts<172800)?'<span class="nwflag" title="มีข่าวใหม่">📰</span>':'')+'<div class="body">'+charSVG(d)+'</div><div class="tag">'+d.t+'<i class="t'+TCLS(d.tier)+'">'+d.tier+'</i></div>';
     const w={d,el,x:A.x0+Math.random()*(A.x1-A.x0),y:A.y0+Math.random()*(A.y1-A.y0),tx:0,ty:0,wait:Math.random()*120,sleep:false,talk:0};
     w.tx=w.x; w.ty=w.y;
     if(NIGHT && Math.random()<0.35){ w.sleep=true; el.classList.add('sleep'); }
@@ -234,7 +258,58 @@ function spawn(list){
 }
 // เวลาแสดงตามความยาวข้อความ (อ่านทัน): ขั้นต่ำ ~4.5 วิ สูงสุด 11 วิ
 const readMs=t=>Math.min(11000,4500+t.length*90);
-const talking=()=>walkers.filter(w=>w.talk>0).length;
+const busy=w=>w.talk>0||(w.busy||0)>Date.now();
+const talking=()=>{ const ids=new Set(); walkers.forEach(w=>{ if(busy(w)) ids.add(w.conv||w.d.t); }); return ids.size; };
+
+/* ---------- บทสนทนาหลายประโยค ---------- */
+const TODAY=new Date().toLocaleDateString('en-CA');
+function greetStore(){ try{ const g=JSON.parse(localStorage.getItem('greeted')||'null'); if(g&&g.day===TODAY) return g; }catch(e){} return {day:TODAY,pairs:[],rounds:[]}; }
+function greetSave(g){ try{ localStorage.setItem('greeted',JSON.stringify(g)); }catch(e){} }
+const pairKey=(a,b)=>[a,b].sort().join('|');
+const greeted=(a,b)=>greetStore().pairs.includes(pairKey(a,b));
+function markGreeted(a,b){ const g=greetStore(); const k=pairKey(a,b); if(!g.pairs.includes(k)) g.pairs.push(k); greetSave(g); }
+function hello(){ const h=new Date().getHours(); return h<11?pick(['อรุณสวัสดิ์','มอร์นิ่ง','หวัดดีตอนเช้า']):h<17?pick(['หวัดดี','หวัดดีตอนบ่าย']):h<22?pick(['หวัดดีตอนค่ำ','ดีจ้า']):pick(['ยังไม่นอนอีกเหรอ','ดึกแล้วนะ']); }
+function howAmI(d){
+  const c=d.chg, m=d.tech&&d.tech.r1m, x=newsOf(d), P=v=>(v>=0?'+':'')+v.toFixed(1)+'%';
+  if(c!=null&&c>=2) return {m:1,t:pick(['ดีมาก! เมื่อวานขึ้น '+P(c)+' 😆','ฟินสุดๆ เมื่อวาน '+P(c)+' เลย 🥳','ยิ้มไม่หุบ '+P(c)+' 😁'])};
+  if(c!=null&&c<=-2) return {m:-1,t:pick(['ไม่ค่อยดีเลย เมื่อวานร่วง '+P(c)+' 😢','เหนื่อยใจ '+P(c)+' เมื่อวาน 🥲','อย่าถามเลย '+P(c)+' 😮‍💨'])};
+  if(x&&x.imp!=null&&Math.abs(x.imp)>=2) return x.imp>0?{m:1,t:'มีข่าว'+(TOPIC_TH[x.tp]&&x.tp!=='gen'?(/^[A-Za-z]/.test(TOPIC_TH[x.tp])?' ':'')+TOPIC_TH[x.tp]:'')+'ดันหุ้นผม '+P(x.imp)+' อารมณ์ดีเลย 😎'}:{m:-1,t:'โดนข่าว'+(TOPIC_TH[x.tp]&&x.tp!=='gen'?(/^[A-Za-z]/.test(TOPIC_TH[x.tp])?' ':'')+TOPIC_TH[x.tp]:'')+'ไป '+P(x.imp)+' ปวดหัว 😵‍💫'};
+  if(m!=null&&m>=10) return {m:1,t:'ช่วงนี้ไฟแรง เดือนนี้ '+P(m)+' 🔥'};
+  if(m!=null&&m<=-10) return {m:-1,t:'ช่วงนี้แย่ เดือนนี้ '+P(m)+' 😩'};
+  if(c!=null&&c>0.3) return {m:0,t:pick(['สบายดี เมื่อวานเขียวนิดๆ '+P(c)+' ☺️','ชิลๆ บวกนิดหน่อย '+P(c)])};
+  if(c!=null&&c<-0.3) return {m:0,t:pick(['ก็เรื่อยๆ แดงนิดหน่อย '+P(c)+' 😌','ไม่เป็นไร ย่อนิดเดียว '+P(c)])};
+  return {m:0,t:pick(['ชิลๆ สบายดี 😌','เรื่อยๆ ไม่หวือหวา ☕','นิ่งๆ ไว้ก่อน 😎'])};
+}
+function reactTo(st,type){
+  if(type==='r') return st.m>0?pick(['ฟลุคละมั้ง 🙄','อย่าเพิ่งเหลิงนะ 😏','เดี๋ยวก็ลงแล้ว 😤']):st.m<0?pick(['สมน้ำหน้า… ล้อเล่นๆ 😏','ไม่ได้ดีใจนะ (แอบยิ้ม) 🤭','เป็นกำลังใจให้… มั้ง 😅']):pick(['งั้นเหรอ หึ 🙄','ก็ดีแล้ว 😒']);
+  if(type==='f') return st.m>0?pick(['ดีใจด้วยเพื่อนซี้! 🎉','สุดยอด เลี้ยงข้าวด้วย 🍜','ภูมิใจในตัวนายนะ 🥹']):st.m<0?pick(['สู้ๆ นะเพื่อน เดี๋ยวก็เด้ง 💪','มาๆ กอดหน่อย 🫂','มีอะไรบอกได้นะ ฉันอยู่ตรงนี้ 🤝']):pick(['ชิลๆ แบบนี้แหละดี 😄','ดีแล้ว อยู่นิ่งๆ ปลอดภัย ☺️']);
+  return st.m>0?pick(['อิจฉาจัง 😤','เก่งมาก 👏','โห เลี้ยงด้วยนะ 🍜']):st.m<0?pick(['ไม่เป็นไร พรุ่งนี้ยังมี 🫂','สู้ๆ นะ 💪','เดี๋ยวก็ฟื้น อย่าคิดมาก 🙏']):pick(['ดีแล้ว ไม่ต้องหวือหวา 😄','ชิลๆ แบบนี้แหละดี 👍']);
+}
+function greetTurns(a,b){
+  const R=relOf(a.t,b.t), ty=R?R.type:null, sa=howAmI(a), sb=howAmI(b);
+  const hi=ty==='f'?pick(['เพื่อนซี้','บัดดี้']):'';
+  return [[0,hello()+' '+(hi?hi+' ':'')+b.t+' 👋'],[1,hello()+' '+a.t+'! '+pick(['วันนี้เป็นไงบ้าง?','สบายดีไหม?','ช่วงนี้เป็นไงบ้าง?'])],[0,sa.t],[1,reactTo(sa,ty)],[1,'ส่วนผม'+(sb.t.startsWith('ช่วง')||sb.t.startsWith('มี')||sb.t.startsWith('โดน')?' ':'นะ ')+sb.t],[0,reactTo(sb,ty)]];
+}
+const COMEBACK=['555 ยอมแพ้ 😂','เออ จริงของนาย 😅','ไม่เถียงละ 🤐','จำไว้เลยนะ 😤','ฮ่าๆ เอาที่สบายใจ 😆','โอเคๆ ไม่ว่ากัน 🙌'];
+function converse(a,b,turns){
+  const W=[a,b], id=a.d.t+'~'+b.d.t; let t=0;
+  turns.forEach(([who,text],i)=>{ const dur=readMs(text); setTimeout(()=>{ const w=W[who]; if(w.el.isConnected) say(w,text,dur); },t); t+= i===turns.length-1?dur:Math.min(dur-800,2200+text.length*60); });
+  const end=Date.now()+t+500; W.forEach(w=>{ w.busy=end; w.conv=id; w.wait=Math.max(w.wait,Math.round((t+500)/16)); });
+}
+function startGreet(a,b){ markGreeted(a.d.t,b.d.t); burst(a,'👋',1,'up'); converse(a,b,greetTurns(a.d,b.d)); setTimeout(()=>meetFx(a,b),1500); }
+function startBanter(a,b){
+  const r=banter(a.d,b.d); if(!r) return false;
+  const turns=[[0,r[0]],[1,r[1]]]; if(Math.random()<0.45) turns.push([0,pick(COMEBACK)]);
+  converse(a,b,turns); if(relOf(a.d.t,b.d.t)) setTimeout(()=>meetFx(a,b),600); return true;
+}
+/* ทักกันรอบเช้า: เปิดหน้าครั้งแรกของวัน (ต่อแมพ) */
+function morningRound(){
+  const g=greetStore(); if(g.rounds.includes(map)) return; g.rounds.push(map); greetSave(g);
+  const awake=walkers.filter(w=>!w.sleep), used=new Set(), pairs=[];
+  awake.forEach(a=>{ if(used.has(a)) return; const fr=awake.find(o=>o!==a&&!used.has(o)&&relOf(a.d.t,o.d.t)); if(fr){ used.add(a); used.add(fr); pairs.push([a,fr]); } });
+  const rest=awake.filter(w=>!used.has(w)); for(let i=0;i+1<rest.length;i+=2) pairs.push([rest[i],rest[i+1]]);
+  pairs.filter(([a,b])=>!greeted(a.d.t,b.d.t)).slice(0,4).forEach(([a,b],k)=>setTimeout(()=>{ if(!a.el.isConnected||greeted(a.d.t,b.d.t)||busy(a)||busy(b)) return; b.tx=Math.min(Math.max(a.x+60,area().x0),area().x1); b.ty=a.y; a.wait=Math.max(a.wait,150); setTimeout(()=>{ if(a.el.isConnected&&!greeted(a.d.t,b.d.t)) startGreet(a,b); },2200); },1200+k*14000));
+}
 function say(w,text,ms){ const b=w.el.querySelector('.bubble'); b.textContent=text; b.classList.add('on'); w.talk=(ms||readMs(text))/16; }
 let tick=0;
 function loop(){
@@ -254,20 +329,72 @@ function loop(){
     w.el.style.transform='translate('+w.x+'px,'+(w.y-96*k)+'px) scale('+k.toFixed(3)+')';
     w.el.style.zIndex=Math.round(w.y)+(w.talk>0?2000:0);
   });
+  // ท่าพิเศษแบบสุ่ม
+  if(tick%420===210 && walkers.length){ const c=walkers.filter(w=>!w.sleep&&!busy(w)); if(c.length){ const w=pick(c); if(Math.random()<0.4&&situational(w)){} else special(w); } }
   // chatter
   if(tick%360===0 && walkers.length && talking()<2){
     const w=walkers[Math.floor(Math.random()*walkers.length)];
-    if(w.talk>0){} else if(w.sleep) say(w,'Zzz… 💤',4000); else { const L=lines(w.d); say(w,L[Math.floor(Math.random()*L.length)]); }
+    if(busy(w)){} else if(w.sleep) say(w,'Zzz… 💤',4000); else { const L=lines(w.d); say(w,L[Math.floor(Math.random()*L.length)]); }
   }
   // greetings when close
   if(tick%60===0 && talking()<2) greet: for(let i=0;i<walkers.length;i++) for(let j=i+1;j<walkers.length;j++){
-    const a=walkers[i], b=walkers[j]; if(a.sleep||b.sleep||a.talk>0||b.talk>0) continue;
+    const a=walkers[i], b=walkers[j]; if(a.sleep||b.sleep||busy(a)||busy(b)) continue;
     const rel=relOf(a.d.t,b.d.t);
-    if(Math.hypot(a.x-b.x,a.y-b.y)<(rel?120:90) && Math.random()<(rel?0.3:0.08)){ const [l1,l2]=banter(a.d,b.d); const t1=readMs(l1), gap=Math.min(4500,1800+l1.length*45), t2=readMs(l2); say(a,l1,t1+t2*0.5); const stay=Math.round((gap+t2+800)/16); a.wait=Math.max(a.wait,stay); b.wait=Math.max(b.wait,stay); b.talk=stay; setTimeout(()=>{ if(b.el.isConnected) say(b,l2,t2); },gap); break greet; }
+    if(Math.hypot(a.x-b.x,a.y-b.y)<(rel?120:90) && Math.random()<(rel?0.3:0.1)){
+      if(!greeted(a.d.t,b.d.t)){ startGreet(a,b); break greet; }
+      if(startBanter(a,b)) break greet;
+    }
   }
   raf=requestAnimationFrame(loop);
 }
 
+/* ---------- ท่าพิเศษ ---------- */
+const FAM={glow:['chip','cpu','memory','wafer','server','laser','atom','bolt','bulb2','storage'],buzz:['phone','laptop','gamepad','watch','scanner','calc','code','chartup','database'],float:['cloud','chat','search'],
+ spin:['compass','crypto','coin','globe','dice','casino','fan','wind','gauge'],shield:['shield','shieldplus','lock','badge'],pop:['soda','can','beer','bottle','cylinder'],
+ flip:['burger','pizza','burrito','chicken','meat','candy','cereal','toy'],steam:['coffee','fuel'],zoom:['car','evplug','truck','train','cart','pin','shoe'],launch:['rocket','plane','jet'],
+ vault:['vault','vaultbox','briefcase','box','cardbox','locker','handbag','mall','warehouse'],swipe:['card','paycheck','ticket'],pump:['pipe','pumpjack','drill','excavator','tractor','hammer','wrench','tools','elevator','robotarm','scale'],
+ roll:['barrel','rock','gold','steel','copper'],heal:['pill','syringe','heart','bandaid','hospital','dna','microscope','flask','tooth','paw','people'],
+ cast:['bell','tower','news','megaphone','play','film','cable','network','wrestle'],grow:['sprout','tree','grain','leaf','solar','drop','flame'],build:['build','building','apartment','key','map'],
+ paint:['paint','lipstick','shirt','glass'],clean:['soap','bin','umbrella'],stay:['bed','ship']};
+const FAM_OF={}; Object.entries(FAM).forEach(([f,a])=>a.forEach(p=>FAM_OF[p]=f));
+const EMO={bell:'🔔',pipe:'💨',chip:'⚡',cpu:'⚡',memory:'💾',wafer:'✨',server:'⚡',laser:'✨',atom:'⚛️',bolt:'⚡',bulb2:'💡',storage:'💾',phone:'🔔',laptop:'💬',gamepad:'🎮',watch:'⏱️',scanner:'📦',calc:'🧮',code:'💻',chartup:'📈',database:'🗂️',
+ cloud:'💧',chat:'💬',search:'🔎',compass:'📐',crypto:'₿',coin:'🪙',globe:'✈️',dice:'🎲',casino:'🎰',fan:'❄️',wind:'🍃',gauge:'📊',shield:'💥',shieldplus:'➕',lock:'🔐',badge:'⭐',
+ soda:'🫧',can:'⚡',beer:'🍺',bottle:'🥃',cylinder:'🫧',burger:'🍟',pizza:'🍕',burrito:'🌶️',chicken:'🍗',meat:'🥩',candy:'🍫',cereal:'🥣',toy:'🧸',coffee:'☕',fuel:'⛽',
+ car:'💨',evplug:'⚡',truck:'💨',train:'💨',cart:'🛍️',pin:'📍',shoe:'💨',rocket:'💨',plane:'☁️',jet:'💨',vault:'🪙',vaultbox:'📄',briefcase:'💵',box:'📦',cardbox:'📦',locker:'🔑',handbag:'💎',mall:'🛍️',warehouse:'📦',
+ card:'💳',paycheck:'💵',ticket:'🎟️',pumpjack:'🛢️',drill:'🔩',excavator:'🪨',tractor:'🌾',hammer:'🔨',wrench:'🔧',tools:'⚙️',elevator:'⬆️',robotarm:'⚙️',scale:'⚖️',barrel:'🛢️',rock:'🪨',gold:'✨',steel:'🔩',copper:'✨',
+ pill:'💊',syringe:'💉',heart:'💗',bandaid:'🩹',hospital:'➕',dna:'🧬',microscope:'🔬',flask:'🫧',tooth:'✨',paw:'🐾',people:'🤝',tower:'📶',news:'📰',megaphone:'📢',play:'🍿',film:'🎬',cable:'📶',network:'📶',wrestle:'🥊',
+ sprout:'🌱',tree:'🍃',grain:'🌾',leaf:'🍃',solar:'☀️',drop:'💧',flame:'🔥',build:'🧱',building:'🏢',apartment:'🔑',key:'🔑',map:'📍',paint:'🎨',lipstick:'💄',shirt:'✨',glass:'✨',soap:'🫧',bin:'♻️',umbrella:'💧',bed:'💤',ship:'🌊'};
+const MOTION={glow:'a-glow',buzz:'a-buzz',float:'a-float',spin:'a-spin',shield:'a-hop',pop:'a-buzz',flip:'a-flip',steam:'a-sway',zoom:'a-zoom',launch:'a-launch',vault:'a-hop',swipe:'a-zoom',pump:'a-pump',roll:'a-roll',heal:'a-float',cast:'a-hop',grow:'a-sway',build:'a-hop',paint:'a-spin',clean:'a-sway',stay:'a-sway'};
+const DUR={launch:3000,zoom:1800,roll:2000,float:2400,glow:2200};
+function pt(w,txt,dx,dy,cls,delay){ const fx=w.el.querySelector('.fx'); if(!fx) return; const e=document.createElement('span'); e.className='pt'+(cls?' '+cls:''); e.textContent=txt; e.style.setProperty('--dx',dx+'px'); e.style.setProperty('--dy',dy+'px'); e.style.setProperty('--r',(Math.random()*80-40)+'deg'); if(delay) e.style.animationDelay=delay+'ms'; fx.appendChild(e); setTimeout(()=>e.remove(),2200+(delay||0)); }
+function burst(w,emo,n,mode){ for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, r=40+Math.random()*40; if(mode==='up') pt(w,emo,(Math.random()*80-40),-(50+Math.random()*60),'',i*120); else if(mode==='fall') pt(w,emo,(Math.random()*90-45),0,'fall',i*150); else pt(w,emo,Math.cos(a)*r,Math.sin(a)*r-20,'',i*60); } }
+function bodyAnim(w,cls,ms){ const b=w.el.querySelector('.body'); b.classList.remove(cls); void b.offsetWidth; b.classList.add(cls); w.el.classList.remove('moving'); w.wait=Math.max(w.wait,Math.round(ms/16)+20); w.busy=Math.max(w.busy||0,Date.now()+ms); setTimeout(()=>b.classList.remove(cls),ms); }
+function special(w){
+  const P=personaOf(w.d), prop=P?P.prop:null, f=FAM_OF[prop]||'hop', emo=EMO[prop]||'✨', ms=DUR[f]||2000;
+  bodyAnim(w,MOTION[f]||'a-hop',ms);
+  if(f==='shield'){ pt(w,'🦠',0,0,'bug'); setTimeout(()=>burst(w,'💥',3),900); }
+  else if(f==='cast'){ const fx=w.el.querySelector('.fx'); [0,350,700].forEach(dl=>setTimeout(()=>{ const r=document.createElement('span'); r.className='ring'; fx.appendChild(r); setTimeout(()=>r.remove(),1500); },dl)); burst(w,emo,3,'up'); }
+  else if(f==='swipe'){ const fx=w.el.querySelector('.fx'); setTimeout(()=>{ const t=document.createElement('span'); t.className='tagfx'; t.textContent='ติ๊ด ✓'; fx.appendChild(t); setTimeout(()=>t.remove(),1900); },900); }
+  else if(f==='float'||f==='clean'&&prop==='umbrella') burst(w,emo,7,'fall');
+  else if(f==='launch'||f==='zoom') burst(w,emo,5,'up');
+  else if(f==='pop'){ setTimeout(()=>burst(w,emo,9,'up'),700); }
+  else if(f==='steam'||f==='heal'||f==='grow'||f==='glow') burst(w,emo,6,'up');
+  else burst(w,emo,7);
+}
+function situational(w){
+  const d=w.d;
+  if(d.chg!=null&&d.chg>=2){ bodyAnim(w,'a-dance',2000); burst(w,'🎉',4); burst(w,'🎊',4,'up'); return true; }
+  if(d.chg!=null&&d.chg<=-2){ bodyAnim(w,'a-sulk',2200); burst(w,'💧',3,'fall'); return true; }
+  if(d.nw&&d.nw.ts&&Date.now()/1000-d.nw.ts<172800){ const fx=w.el.querySelector('.fx'); const p=document.createElement('span'); p.className='paper'; p.textContent='📰'; fx.appendChild(p); setTimeout(()=>p.remove(),2500); bodyAnim(w,'a-sway',2400); return true; }
+  if(d.tier==='S+'){ bodyAnim(w,'a-pose',2000); burst(w,'✨',6); return true; }
+  return false;
+}
+function midFx(a,b,txt){ const e=document.createElement('span'); e.className='midfx'; e.textContent=txt; e.style.left=((a.x+b.x)/2+48)+'px'; e.style.top=(Math.min(a.y,b.y)-90)+'px'; world.appendChild(e); setTimeout(()=>e.remove(),1900); }
+function meetFx(a,b){
+  const R=relOf(a.d.t,b.d.t); if(!R) return;
+  if(R.type==='f'){ bodyAnim(a,'a-hop',1200); bodyAnim(b,'a-hop',1200); midFx(a,b,'🙌'); setTimeout(()=>midFx(a,b,'💕'),500); }
+  else { bodyAnim(a,'a-buzz',1200); bodyAnim(b,'a-buzz',1200); midFx(a,b,'⚡'); setTimeout(()=>midFx(a,b,'😤'),400); }
+}
 /* ---------- maps ---------- */
 function show(m){
   map=m; document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
@@ -286,6 +413,7 @@ function show(m){
   }
   { const it=macroBannerItems(J.macro); $('#foot').innerHTML=(it.length?'<div class="mbar">'+it.map(x=>'<span><b>'+x.lab+'</b> <i class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</i></span>').join('')+'</div>':'')+'แตะตัวละครเพื่อดูค่าพลัง · ข้อมูลอัปเดต '+new Date(J.updated_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}); }
   spawn(list);
+  setTimeout(morningRound,800);
   try{ history.replaceState(null,'','#'+m); }catch(e){}
 }
 document.querySelectorAll('.maps button').forEach(b=>b.onclick=()=>show(b.dataset.m));
@@ -301,10 +429,11 @@ function openP(d){
    +(()=>{ const rs=relsFor(d.t).filter(r=>DATA.some(x=>x.t===r.other)); if(!rs.length) return ''; const f=rs.filter(r=>r.type==='f'), r=rs.filter(r=>r.type==='r'); const li=a=>a.map(x=>'<span title="'+x.note+'" style="border-bottom:1px dotted;cursor:help">'+x.other+'</span>').join(', ');
   return '<div style="font-size:12.5px;line-height:1.6;margin:0 0 8px">'+(f.length?'🤝 <b>เพื่อนซี้:</b> '+li(f):'')+(f.length&&r.length?'<br>':'')+(r.length?'⚔️ <b>คู่ปรับ:</b> '+li(r):'')+'</div>'; })()
    +'<div style="margin-top:8px"><b style="font-size:13px">📰 ข่าวล่าสุด</b><div id="pnews" style="font-size:12px;opacity:.7">กำลังโหลด…</div></div>'
-   +'<div class="acts"><a class="btn" href="./#'+encodeURIComponent(d.t)+'">📈 ดูกราฟ</a><button class="btn alt" id="pf">'+(inHome?'🏚️ ย้ายออกจากบ้าน':'🏡 รับเข้าบ้าน')+'</button><button class="btn alt" id="px">ปิด</button></div></div>';
+   +'<div class="acts"><a class="btn" href="./#'+encodeURIComponent(d.t)+'">📈 ดูกราฟ</a><button class="btn alt" id="pa">✨ โชว์ท่า</button><button class="btn alt" id="pf">'+(inHome?'🏚️ ย้ายออกจากบ้าน':'🏡 รับเข้าบ้าน')+'</button><button class="btn alt" id="px">ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#px').focus();
   loadNews(d.t).then(n=>{ const b=document.getElementById('pnews'); if(b){ b.style.cssText=''; b.innerHTML=newsListHTML(n,3); } });
   $('#px').onclick=closeP;
+  $('#pa').onclick=()=>{ closeP(); const w=walkers.find(x=>x.d.t===d.t); if(w){ w.sleep=false; w.el.classList.remove('sleep'); special(w); setTimeout(()=>situational(w),(DUR[FAM_OF[(personaOf(d)||{}).prop]]||2000)+300); } };
   $('#pf').onclick=()=>{ const W=getW(); W.has(d.t)?W.delete(d.t):W.add(d.t); setW(W); closeP(); if(map==='home') show('home'); };
 }
 function closeP(){ $('#modal').classList.remove('on'); }
