@@ -124,6 +124,20 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .roomframe .rgb{animation:rgb 2s linear infinite}@keyframes rgb{0%{stroke:#ff4fd8}33%{stroke:#3ad7ff}66%{stroke:#7dffb0}100%{stroke:#ff4fd8}}
 .roomframe .sway{animation:sway2 3s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}@keyframes sway2{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 .roomframe .orbit2{animation:orbit2 4s ease-in-out infinite alternate}@keyframes orbit2{from{transform:translateX(-12px)}to{transform:translateX(12px) scaleX(-1)}}
+.mstack{position:relative;width:min(340px,92vw);height:min(560px,80vh);margin:0 auto}
+.mcard{position:absolute;inset:0;background:#fff;border:4px solid #2b3550;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:42px 14px 14px;display:flex;flex-direction:column;color:#1d2230;transition:transform .45s cubic-bezier(.5,0,.3,1),opacity .45s}
+.mcard.behind1{transform:translate(8px,10px) rotate(2.5deg);filter:brightness(.92)}.mcard.behind2{transform:translate(-8px,18px) rotate(-3deg);filter:brightness(.85)}.mcard.gone{transform:translate(120%,-10%) rotate(18deg);opacity:0}
+.mcard .badge{position:absolute;left:50%;top:-30px;transform:translateX(-50%);width:62px;height:62px;border-radius:50%;border:4px solid #2b3550;background:#fff;display:flex;align-items:center;justify-content:center;font-size:32px}
+.mcard .art{height:42%;border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.mcard .art .ch{width:62%;height:auto;max-height:100%}.mcard .art .big{font-size:84px}
+.mcard .ttl{margin-top:10px;background:#fde8ea;border-radius:8px;padding:7px 10px;font-weight:800;font-size:16px}
+.mcard .desc{flex:1;margin-top:8px;background:#fdf1f2;border-radius:8px;padding:9px 10px;font-size:13.5px;line-height:1.5;overflow:auto}
+.mcard .desc small{display:block;color:#5b6477;margin-top:6px;font-size:11.5px}.mcard .desc a{color:#1f5fbf}
+.mcard .eff{margin-top:10px;display:flex;align-items:center;gap:10px;font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}
+.mcard .eff .ic{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff}
+.mcard .eff small{font-size:12px;font-weight:600;color:#5b6477}
+.mctl{display:flex;justify-content:center;gap:10px;margin-top:16px;align-items:center;color:#fff;font-weight:700}
+.mctl button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:10px 16px;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:600px){.walker .body{width:72px;height:72px}.title small{display:none}}
 </style>
@@ -138,7 +152,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
     <button type="button" data-m="home" aria-pressed="false">🏡 บ้านของฉัน</button>
     <button type="button" data-m="hall" aria-pressed="false">👑 หอเกียรติยศ</button>
   </div>
-  <div class="links"><button class="hudbtn" id="roomBtn" type="button" hidden>🚪 เข้าบ้าน</button><button class="hudbtn" id="deckBtn" type="button">🃏 การ์ดวันนี้</button><button class="hudbtn" id="metBtn" type="button" aria-pressed="false">🎮 ค่าชีวิต</button><a href="cards.html">🎴 โหมดการ์ด</a><a href="./">📊 ตาราง</a></div>
+  <div class="links"><button class="hudbtn" id="roomBtn" type="button" hidden>🚪 เข้าบ้าน</button><button class="hudbtn" id="mornBtn" type="button" hidden>📰 ข่าวเช้า</button><button class="hudbtn" id="deckBtn" type="button">🃏 การ์ดวันนี้</button><button class="hudbtn" id="metBtn" type="button" aria-pressed="false">🎮 ค่าชีวิต</button><a href="cards.html">🎴 โหมดการ์ด</a><a href="./">📊 ตาราง</a></div>
 </div>
 <div class="glass foot" id="foot"></div>
 <div id="portraits" class="portraits"></div>
@@ -439,6 +453,59 @@ function showToast(){
   setTimeout(()=>el.classList.remove('on'),7000);
   if(c.t){ const w=walkers.find(x=>x.d.t===c.t); if(w&&!busy(w)){ w.sleep=false; w.el.classList.remove('sleep'); setTimeout(()=>{ if(c.good){ gesture(w,'cheer',2200); setExp(w,'h',2600); burst(w,'🍀',4,'up'); } else { gesture(w,'droop',2600); setExp(w,'s',2600); burst(w,'💧',3,'fall'); } const L=newsSelfLines(w.d); if(L.length) say(w,L[0]); },600); } }
 }
+/* ---------- การ์ดข่าวเช้า (ครั้งแรกของวันที่เข้าบ้าน) ---------- */
+function morningCards(){
+  const W=getW(), favs=DATA.filter(d=>W.has(d.t)), M=J.macro||{}, N=M.num||{}, cards=[], P=v=>(v>=0?'+':'')+v.toFixed(2)+'%';
+  favs.forEach(d=>{
+    const x=newsOf(d), tp=x&&TOPIC_TH[x.tp]&&x.tp!=='gen'?TOPIC_TH[x.tp]:'';
+    if(x&&x.ts&&Date.now()/1000-x.ts<=3*86400){
+      const v=x.imp;
+      cards.push({mood:v==null?0:v>0?1:-1,badge:v==null?'📰':v>0?'😄':'😡',d,title:(tp?'ข่าว'+(/^[A-Za-z]/.test(tp)?' ':'')+tp+' · ':'ข่าว · ')+d.t,
+        desc:'“'+newsEsc(x.t)+'”<small>'+newsEsc(x.p||'')+' · '+newsAgo(x.ts)+(x.u?' · <a href="'+newsEsc(x.u)+'" target="_blank" rel="noopener noreferrer">อ่านต้นฉบับ ↗</a>':'')+'</small>'+(v==null?'<small>ข่าวออกหลังตลาดปิด รอดูผลวันทำการถัดไป</small>':'<small>ตลาดรับข่าววันที่ '+x.day+(x.mk!=null?' · ทั้งตลาด (SPY) '+P(x.mk):'')+'</small>'),
+        eff:v==null?null:v, effTxt:v==null?'รอตลาดเปิด':P(v), sub:'ราคา '+d.t+' วันนั้น'});
+    } else if(d.chg!=null&&Math.abs(d.chg)>=2){
+      cards.push({mood:d.chg>0?1:-1,badge:d.chg>0?'🚀':'🌧️',d,title:d.t+(d.chg>0?' พุ่งแรงเมื่อวาน':' ร่วงแรงเมื่อวาน'),desc:'ยังไม่พบข่าวที่พูดถึง '+newsEsc(d.n)+' โดยตรงในหัวข้อข่าว ราคาอาจขยับตามกลุ่มหรือตามตลาด',eff:d.chg,effTxt:P(d.chg),sub:'ราคาปิดเมื่อวาน'});
+    }
+  });
+  // ภาพรวมตลาด (ตัวเลขจริง + คำอธิบายแบบความรู้ทั่วไป ไม่ทำนาย)
+  if(N.spx){
+    const bits=[], why=[];
+    if(N.tnx){ bits.push('บอนด์ 10 ปี '+N.tnx.v.toFixed(2)+'% ('+(N.tnx.bp1>=0?'+':'')+N.tnx.bp1+'bp)'); if(N.tnx.bp1>=5) why.push('ดอกเบี้ยพันธบัตรที่สูงขึ้นมักกดดันหุ้นเติบโตและอสังหาฯ'); if(N.tnx.bp1<=-5) why.push('ดอกเบี้ยพันธบัตรที่ลดลงมักเป็นผลดีกับหุ้นเติบโตและอสังหาฯ'); }
+    if(N.dxy){ bits.push('ดอลลาร์ '+P(N.dxy.d1)); if(N.dxy.d1>=0.5) why.push('ดอลลาร์แข็งค่ามักทำให้รายได้ต่างประเทศของบริษัทสหรัฐแปลงกลับได้น้อยลง'); if(N.dxy.d1<=-0.5) why.push('ดอลลาร์อ่อนค่ามักเป็นผลดีกับบริษัทที่ขายต่างประเทศเยอะ'); }
+    if(N.gold){ bits.push('ทอง '+P(N.gold.d1)); if(N.gold.d1>=1.2) why.push('ทองขึ้นแรงบางครั้งสะท้อนว่านักลงทุนหาที่หลบภัย'); }
+    if(N.oil){ bits.push('น้ำมัน '+P(N.oil.d1)); if(Math.abs(N.oil.d1)>=2) why.push(N.oil.d1>0?'น้ำมันขึ้นเป็นผลดีกับหุ้นพลังงาน แต่เพิ่มต้นทุนสายการบินและขนส่ง':'น้ำมันลงช่วยลดต้นทุนสายการบินและขนส่ง แต่กดดันหุ้นพลังงาน'); }
+    if(N.vix){ bits.push('VIX '+N.vix.v.toFixed(1)); if(N.vix.v>=25) why.push('VIX สูงกว่า 25 แปลว่าตลาดกังวลมากกว่าปกติ'); }
+    cards.push({mood:N.spx.d1>=0?1:-1,badge:'🌎',big:N.spx.d1>=0?'📈':'📉',title:'ภาพรวมตลาดสหรัฐเมื่อวาน',desc:'S&P 500 '+P(N.spx.d1)+' · Nasdaq '+(N.ndx?P(N.ndx.d1):'—')+'<small>'+bits.join(' · ')+'</small>'+(why.length?'<small>💡 อ่านแบบง่าย: '+why.join(' · ')+' (เป็นความสัมพันธ์ทั่วไป ไม่ใช่การทำนาย)</small>':''),eff:N.spx.d1,effTxt:P(N.spx.d1),sub:'S&P 500'});
+  }
+  const MT={fed:['🏛️','ข่าวเฟด/ดอกเบี้ย','tnx'],jobs:['👷','ข่าวตลาดแรงงาน',null],cpi:['🛒','ข่าวเงินเฟ้อ',null],tariff:['🚢','ข่าวภาษีนำเข้า/การค้า',null],wh:['🏛️','ข่าวจากวอชิงตัน',null],oil:['🛢️','ข่าวน้ำมัน','oil'],china:['🌏','ข่าวจีน',null],recession:['📊','ข่าวเศรษฐกิจ',null]};
+  const seen={}; (M.news||[]).forEach(x=>{ const m=MT[x.tp]; if(!m||seen[x.tp]||Object.keys(seen).length>=2) return; seen[x.tp]=1;
+    const n=m[2]&&N[m[2]], effTxt=n?(m[2]==='tnx'?'บอนด์ '+(n.bp1>=0?'+':'')+n.bp1+'bp':'น้ำมัน '+P(n.d1)):'ติดตาม', eff=n?(m[2]==='tnx'?-n.bp1:n.d1):null;
+    cards.push({mood:0,badge:'🌎',big:m[0],title:m[1],desc:'“'+newsEsc(x.t)+'”<small>'+newsEsc(x.p||'')+' · '+newsAgo(x.ts)+(x.u?' · <a href="'+newsEsc(x.u)+'" target="_blank" rel="noopener noreferrer">อ่านต้นฉบับ ↗</a>':'')+'</small>',eff,effTxt,sub:n?'ตัวเลขที่เกี่ยวข้องเมื่อวาน':'ข่าวภาพรวม ยังไม่มีตัวเลขผลกระทบ'}); });
+  // สรุปบ้าน
+  const ch=favs.filter(d=>d.chg!=null);
+  if(ch.length){ const avg=ch.reduce((a,d)=>a+d.chg,0)/ch.length, best=[...ch].sort((a,b)=>b.chg-a.chg)[0], worst=[...ch].sort((a,b)=>a.chg-b.chg)[0];
+    cards.push({mood:avg>=0?1:-1,badge:'🏠',big:avg>=0?'🥳':'🫠',title:'สรุปบ้านของคุณเมื่อวาน',desc:'หุ้นในบ้าน '+ch.length+' ตัว เฉลี่ย (ถือเท่ากันทุกตัว) '+P(avg)+'<small>🏆 เด่นสุด: '+best.t+' '+P(best.chg)+'<br>😵 แย่สุด: '+worst.t+' '+P(worst.chg)+'</small>',eff:avg,effTxt:P(avg),sub:'เฉลี่ยทั้งบ้าน'}); }
+  return cards;
+}
+function mcardHTML(c,i,n){
+  const col=c.eff==null?'#5c6b80':c.eff>=0?'#1a9a55':'#c43b30', bg=c.mood>0?'linear-gradient(160deg,#5fd49a,#1a9a55)':c.mood<0?'linear-gradient(160deg,#ff7a7a,#c43b30)':'linear-gradient(160deg,#8fb3ff,#4a6fd6)';
+  let art=c.big?'<span class="big">'+c.big+'</span>':'';
+  if(c.d){ art=charSVG(c.d).replace(/x-[nhs]"/,(c.mood>0?'x-h':c.mood<0?'x-s':'x-o')+'"'); }
+  return '<div class="mcard" data-i="'+i+'"><div class="badge">'+c.badge+'</div><div class="art" style="background:'+bg+'">'+art+'</div><div class="ttl">'+c.title+'</div><div class="desc">'+c.desc+'</div><div class="eff"><span class="ic" style="background:'+col+'">'+(c.eff==null?'⏳':c.eff>=0?'▲':'▼')+'</span><span style="color:'+col+'">'+c.effTxt+'</span><small>'+(c.sub||'')+'</small></div><div style="position:absolute;right:14px;top:10px;font-size:12px;color:#5b6477;font-weight:700">'+(i+1)+'/'+n+'</div></div>';
+}
+function openMorning(){
+  const C=morningCards(); if(!C.length) return false;
+  let k=0;
+  $('#modal').innerHTML='<div><div class="mstack" id="ms">'+C.map((c,i)=>mcardHTML(c,i,C.length)).reverse().join('')+'</div><div class="mctl"><span id="mcount"></span><button type="button" id="mnext" style="background:#ffd23f">เปิดใบต่อไป ▶</button><button type="button" id="mskip" style="background:#eef1f7">ข้าม</button></div></div>';
+  $('#modal').classList.add('on');
+  const cardsEl=()=>[...document.querySelectorAll('#ms .mcard')].sort((a,b)=>a.dataset.i-b.dataset.i);
+  const lay=()=>{ cardsEl().forEach((e,i)=>{ e.classList.remove('behind1','behind2'); if(i<k) e.classList.add('gone'); else if(i===k+1) e.classList.add('behind1'); else if(i>=k+2) e.classList.add('behind2'); e.style.zIndex=100-i; e.style.visibility=i>k+2?'hidden':''; }); $('#mcount').textContent='ข่าวเช้า '+Math.min(k+1,C.length)+'/'+C.length; $('#mnext').textContent=k>=C.length-1?'เข้าบ้าน 🏠':'เปิดใบต่อไป ▶'; };
+  const next=()=>{ if(k>=C.length-1){ closeP(); return; } k++; lay(); };
+  lay(); $('#mnext').onclick=next; $('#mskip').onclick=closeP; $('#mnext').focus();
+  cardsEl().forEach(e=>e.addEventListener('click',ev=>{ if(ev.target.closest('a')) return; if(+e.dataset.i===k) next(); }));
+  return true;
+}
+function maybeMorning(){ let last=''; try{ last=localStorage.getItem('mornDay')||''; }catch(e){} if(last===TODAY) return; if(openMorning()){ try{ localStorage.setItem('mornDay',TODAY); }catch(e){} } }
 /* ---------- ห้องในบ้าน ---------- */
 function houseHotspot(m){
   document.querySelectorAll('.househot').forEach(e=>e.remove()); if(m!=='home'||!HOME_STYLE) return;
@@ -588,7 +655,8 @@ function show(m){
   }
   { const it=macroBannerItems(J.macro); $('#foot').innerHTML=(it.length?'<div class="mbar">'+it.map(x=>'<span><b>'+x.lab+'</b> <i class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</i></span>').join('')+'</div>':'')+'แตะตัวละครเพื่อดูค่าพลัง · ข้อมูลอัปเดต '+new Date(J.updated_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}); }
   spawn(list);
-  $('#roomBtn').hidden=(m!=='home'); houseHotspot(m);
+  $('#roomBtn').hidden=(m!=='home'); $('#mornBtn').hidden=(m!=='home'); houseHotspot(m);
+  if(m==='home') setTimeout(maybeMorning,700);
   if(m==='city') citySetup(); else { document.querySelectorAll('.hot').forEach(e=>e.remove()); drawPortraits(); }
   buildDeck(); applySky();
   setTimeout(morningRound,800);
@@ -620,6 +688,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeP(); });
 
 $('#deckBtn').onclick=openDeck;
 $('#roomBtn').onclick=openRoom;
+$('#mornBtn').onclick=()=>{ if(!openMorning()){ $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 6px">📰 ข่าวเช้า</h2><p>ยังไม่มีข่าวของหุ้นในบ้าน ลองกด ⭐ เพิ่มหุ้นก่อน</p><button class="btn alt" id="px">ปิด</button></div>'; $('#modal').classList.add('on'); $('#px').onclick=closeP; } };
 $('#metBtn').onclick=()=>{ const on=!document.body.classList.contains('showmeters'); document.body.classList.toggle('showmeters',on); $('#metBtn').setAttribute('aria-pressed',on); try{ localStorage.setItem('meters',on?'1':'0'); }catch(e){} };
 try{ if(localStorage.getItem('meters')!=='0'&&innerWidth>=600){ document.body.classList.add('showmeters'); $('#metBtn').setAttribute('aria-pressed','true'); } }catch(e){}
 setInterval(showToast,32000); setTimeout(showToast,9000);
