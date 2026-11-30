@@ -181,6 +181,11 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
   #tbl th:first-child{z-index:3}
   td.tk small{max-width:96px}
 }
+.movers{padding:10px 14px}#moverList{max-height:280px;overflow:auto;margin-top:6px}.movers summary{cursor:pointer;font-weight:700;font-size:14px}.movers summary .dim{font-weight:400;font-size:12px;color:var(--muted)}
+.mv{display:grid;grid-template-columns:70px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer}.mv:last-child{border-bottom:0}.mv:hover{background:var(--accent-soft)}
+.mv b{font-size:13px}.mv .h{font-size:12.5px;line-height:1.4}.mv .h small{display:block;color:var(--muted);font-size:11px}
+.mv .bx{text-align:right;font-family:var(--mono);font-size:12px;white-space:nowrap}.mv .bx .imp{display:inline-block}
+@media(max-width:700px){.mv{grid-template-columns:54px 1fr;}.mv .bx{grid-column:2;text-align:left}}
 </style>
 </head>
 <body>
@@ -225,6 +230,7 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
   <main class="main">
     <section class="tiles" id="tiles"></section>
     <section class="presets" id="presets"></section>
+    <details class="card movers" id="movers" open><summary>📰 ข่าวที่ขยับราคาแรงสุด <span class="dim">(5 วันล่าสุด · เทียบตลาด)</span></summary><div id="moverList"></div></details>
     <section class="bar">
       <input id="q" type="search" placeholder="ค้นหาชื่อหรือสัญลักษณ์ เช่น NVDA, Visa" aria-label="ค้นหาหุ้น">
       <label class="dim" for="grp">แบ่งกลุ่มตาม</label>
@@ -753,6 +759,12 @@ $('#copyCsv').onclick=async()=>{
   setTimeout(()=>b.textContent='คัดลอกเป็น CSV',2000);
 };
 
+(function(){ const L=DATA.filter(d=>d.nwx&&d.nwx.imp!=null).map(d=>({d,x:d.nwx,ab:d.nwx.imp-(d.nwx.mk||0)})).sort((a,b)=>Math.abs(b.ab)-Math.abs(a.ab)).slice(0,10);
+  const el=$('#moverList'); if(!L.length){ el.innerHTML='<p class="help">ยังไม่มีข้อมูลข่าว (จะมีหลังรอบอัปเดตถัดไป)</p>'; return; }
+  el.innerHTML=L.map(({d,x,ab})=>'<div class="mv" data-t="'+d.t+'" role="button" tabindex="0"><b>'+d.t+'</b><div class="h"><span class="tpc">'+(TOPIC_TH[x.tp]||'')+'</span>'+newsEsc(x.t)+'<small>'+newsEsc(x.p||'')+' · '+newsAgo(x.ts)+' · ตลาดรับข่าววันที่ '+x.day+'</small></div><div class="bx"><span class="imp '+(x.imp>=0?'pos':'neg')+'">'+fmtP(x.imp)+'</span><br><small style="color:var(--muted)">เทียบตลาด '+fmtP(ab)+'</small></div></div>').join('');
+  el.querySelectorAll('.mv').forEach(r=>{ r.onclick=()=>openD(r.dataset.t); r.onkeydown=e=>{ if(e.key==='Enter') openD(r.dataset.t); }; });
+  if(matchMedia('(max-width:700px)').matches) $('#movers').removeAttribute('open');
+})();
 render();
 if(location.hash){ const t0=decodeURIComponent(location.hash.slice(1)); if(DATA.find(x=>x.t===t0)) openD(t0); }
 

@@ -15,6 +15,7 @@ UA = {"User-Agent": "Mozilla/5.0 (stock-screener; github-actions)"}
 IDX_TAGS = ("S&P 500", "Nasdaq-100")
 HIST_DIR = os.path.join(ROOT, "history")
 NEWS_DIR = os.path.join(ROOT, "news")
+CLOSES = {}   # ticker -> (วันที่, ราคาปิด) 40 วันล่าสุด ใช้วัดผลกระทบของข่าว; "^MKT" = S&P 500 (SPY)
 EMA_SPANS = (9, 20, 50, 100, 200)
 KEEP_BARS = 170        # จำนวนแท่งที่เก็บ (ประมาณ 8 เดือน) EMA คำนวณจากราคา 2 ปีจึงไม่เพี้ยนช่วงต้น
 FIELDS = "px mc ev pe fpe peg ps eve gm om nm rev gp fcf div roe de g".split()
@@ -204,11 +205,20 @@ def write_history(stocks, yf_mod):
                     ictf[t] = ict.flags(r2(tail["Open"]), r2(tail["High"]), r2(tail["Low"]), r2(tail["Close"]))
                 except Exception:
                     pass
+                CLOSES[t] = ([x.strftime("%Y-%m-%d") for x in sub.index[-40:]], [float(x) for x in c.iloc[-40:]])
                 if len(c) >= 2 and c.iloc[-2] > 0:
                     chg[t] = float(round((c.iloc[-1] / c.iloc[-2] - 1) * 100, 2))
                 done += 1
             except Exception:
                 continue
+    try:
+        m = yf_mod.download("SPY", period="3mo", interval="1d", auto_adjust=False, progress=False)
+        mc = m["Close"]
+        if hasattr(mc, "columns"): mc = mc.iloc[:, 0]
+        mc = mc.dropna()
+        CLOSES["^MKT"] = ([x.strftime("%Y-%m-%d") for x in mc.index[-40:]], [float(x) for x in mc.iloc[-40:]])
+    except Exception as e:
+        print("ดึง SPY ไม่ได้:", e)
     print(f"บันทึกราคาย้อนหลัง {done}/{len(items)} ตัว")
     return chg, ictf, techf
 
@@ -261,9 +271,10 @@ def main(tk_cls=None, universe=None, workers=WORKERS, yf_mod=None):
             print("ข้ามราคาย้อนหลัง:", e)
     if os.environ.get("SKIP_NEWS") != "1":
         try:
-            nw = newsmod.write_news(stocks, tk_cls, NEWS_DIR, workers=workers)
+            nw = newsmod.write_news(stocks, tk_cls, NEWS_DIR, workers=workers, closes=CLOSES)
             for d in stocks:
-                d["nw"] = nw.get(d["t"])
+                d["nw"] = (nw.get(d["t"]) or {}).get("last")
+                d["nwx"] = (nw.get(d["t"]) or {}).get("big")
         except Exception as e:
             print("ข้ามข่าว:", e)
     print(f"สำเร็จ {ok}/{len(results)}; คงค่าเดิมหรือข้าม {len(kept)} ตัว; แสดง {len(stocks)} ตัว")

@@ -154,8 +154,8 @@ let walkers=[], map='home', raf=null;
 const area=()=>{ const w=innerWidth, h=innerHeight, top=map==='home'?0.58:0.65, mob=w<600; return {x0:w*0.03, x1:w*0.97-(mob?70:90), y0:h*top, y1:h*(mob?0.9:0.92)}; };
 function lines(d){
   const ps=personaOf(d), nw=d.nw, short=s=>s.length>58?s.slice(0,56)+'…':s;
-  const NL = nw ? (()=>{ const m=newsMood(nw.t), q='“'+short(nw.t)+'”'; return m>0?['ข่าวดีของผม! 🎉 '+q,'ใครอ่านข่าวผมยัง 😎 '+q]:m<0?['มีข่าวไม่ค่อยดีเลย 😰 '+q,'ข่าวผมวันนี้… อย่าเพิ่งตกใจนะ 🥲']:['ข่าวล่าสุดของผม 📰 '+q,'เพิ่งมีข่าวผมออก '+(nw.ts?newsAgo(nw.ts):'')+' 📰']; })() : [];
-  const L=[...NL,...NL,pick(SELF[archOf(d)]||SELF.blob),...(ps?['ผมคือ'+ps.role+'ประจำหมู่บ้าน 😎','ธุรกิจผม: '+ps.desc]:[]),pick(SELF[archOf(d)]||SELF.blob),'PWR '+n0(d.pw)+'!','เทียร์ '+d.tier+' 😎','⚔️ ATK '+n0(d.pp.mom),'⚡ SPD '+n0(d.pp.gro),'🛡️ DEF '+n0(d.pp.qua),'💎 VAL '+n0(d.pp.val),'อันดับ #'+(d.pwRank||'—')];
+  const NL = newsSelfLines(d);
+  const L=[...NL,...NL,pick(SELF[archOf(d)]||SELF.blob),...(ps?['ผมคือ'+ps.role+' ประจำหมู่บ้าน 😎','ธุรกิจผม: '+ps.desc]:[]),pick(SELF[archOf(d)]||SELF.blob),'PWR '+n0(d.pw)+'!','เทียร์ '+d.tier+' 😎','⚔️ ATK '+n0(d.pp.mom),'⚡ SPD '+n0(d.pp.gro),'🛡️ DEF '+n0(d.pp.qua),'💎 VAL '+n0(d.pp.val),'อันดับ #'+(d.pwRank||'—')];
   if(d.chg!=null) L.push(d.chg>=1.5?'วันนี้ +'+d.chg.toFixed(1)+'% เย้! 🎉':d.chg<=-1.5?'วันนี้ '+d.chg.toFixed(1)+'% ฮือ 😢':'วันนี้ '+(d.chg>=0?'+':'')+d.chg.toFixed(1)+'% ชิลๆ');
   if(d.ict&&d.ict.st===1) L.push('Setup ขาขึ้นครบ! 🟢');
   if(d.tech&&d.tech.a200===1) L.push('ยืนเหนือ EMA200 💪');
@@ -210,8 +210,7 @@ function banter(a,b){
   const k=archOf(a)+'>'+archOf(b), opts=[];
   if(SECJOKE[k]) SECJOKE[k].forEach(x=>{ opts.push(()=>x); opts.push(()=>x); });
   STATJOKE.forEach(([c,f])=>{ try{ if(c(a,b)) opts.push(()=>f(a,b)); }catch(e){} });
-  if(b.nw&&newsMood(b.nw.t)<0) opts.push(()=>['เห็นข่าวนายแล้วนะ '+b.t+' 👀','ข่าวแค่ข่าว ราคาคือของจริง 😤']);
-  if(b.nw&&newsMood(b.nw.t)>0) opts.push(()=>['ยินดีด้วยกับข่าวดีนะ '+b.t+' 🎉','ขอบคุณ เดี๋ยวเลี้ยงข้าว 😆']);
+  const NB=newsBanter(a,b); if(NB){ opts.push(()=>NB); opts.push(()=>NB); opts.push(()=>NB); }
   if(archOf(a)===archOf(b)) opts.push(()=>['เพื่อนร่วมหมวด! '+b.t+' 🤝','อย่ามาแย่งลูกค้าละกัน 😆']);
   opts.push(()=>['หวัดดี '+b.t+' 👋','หวัดดี '+a.t+'! วันนี้ PWR '+n0(b.pw)+' นะ']);
   return pick(opts)();

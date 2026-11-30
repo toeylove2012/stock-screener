@@ -1,6 +1,11 @@
 """ดึงข่าวล่าสุดต่อหุ้นจาก Yahoo (ผ่าน yfinance) เก็บเฉพาะหัวข้อ แหล่งข่าว ลิงก์ และเวลา
 ไฟล์ข่าวไม่เก็บใน repo แต่ส่งขึ้นเว็บพร้อมกับกราฟ (เหมือนโฟลเดอร์ history)"""
-import json, os, time, datetime
+import json, os, re, time, datetime
+try:
+    from zoneinfo import ZoneInfo
+    ET = ZoneInfo("America/New_York")
+except Exception:
+    ET = datetime.timezone(datetime.timedelta(hours=-5))
 from concurrent.futures import ThreadPoolExecutor
 
 KEEP = 8          # จำนวนข่าวต่อหุ้นที่เก็บ
@@ -42,6 +47,48 @@ def parse(items):
     return out
 
 
+# ประเภทข่าวจากคำในหัวข้อ (ตามลำดับความสำคัญ) — ใช้ทำป้ายและบทพูดภาษาไทย
+TOPICS = [
+    ("earn", r"\b(earnings|results|quarter(ly)?|Q[1-4]\b|EPS|revenue|profit|sales)\b"),
+    ("guide", r"\b(guidance|outlook|forecast)\b"),
+    ("rate", r"\b(upgrade[sd]?|downgrade[sd]?|price target|rating|overweight|underweight|outperform)\b"),
+    ("legal", r"\b(lawsuit|sue[sd]?|probe|investigat\w*|SEC|DOJ|antitrust|settle\w*|fine[sd]?|court|regulator\w*)\b"),
+    ("deal", r"\b(acquir\w*|acquisition|merger|merge|buyout|takeover|deal|stake)\b"),
+    ("exec", r"\b(CEO|CFO|chief executive|executive|steps down|resign\w*|appoint\w*|succession|chairman)\b"),
+    ("cash", r"\b(dividend|buyback|repurchase|split)\b"),
+    ("china", r"\b(China|Chinese|tariff\w*|export control\w*|trade war)\b"),
+    ("drug", r"\b(FDA|trial|approval|drug|vaccine|phase)\b"),
+    ("ai", r"\b(AI|artificial intelligence|chip\w*|data center\w*|GPU)\b"),
+    ("jobs", r"\b(layoff\w*|job cuts|restructur\w*)\b"),
+    ("prod", r"\b(launch\w*|unveil\w*|recall\w*|release\w*|product)\b"),
+]
+TOPIC_RE = [(k, re.compile(p, re.I)) for k, p in TOPICS]
+
+
+def topic(title):
+    for k, rx in TOPIC_RE:
+        if rx.search(title):
+            return k
+    return "gen"
+
+
+def impact(ts, closes):
+    """% เปลี่ยนแปลงของราคาปิดในวันที่ตลาดได้รับข่าว (ข่าวหลัง 16:00 ET นับเป็นวันทำการถัดไป)
+    คืน (%, วันที่) หรือ (None, None) ถ้ายังไม่มีวันซื้อขายหลังข่าว"""
+    if not ts or not closes:
+        return None, None
+    dates, cl = closes
+    dt = datetime.datetime.fromtimestamp(ts, ET)
+    day = dt.strftime("%Y-%m-%d")
+    after_close = dt.hour >= 16
+    for i, d in enumerate(dates):
+        if d > day or (d == day and not after_close):
+            if i == 0:
+                return None, None
+            return round((cl[i] / cl[i - 1] - 1) * 100, 2), d
+    return None, None
+
+
 def fetch_one(t, tk_cls):
     for attempt in range(2):
         try:
@@ -53,7 +100,7 @@ def fetch_one(t, tk_cls):
     return None
 
 
-def write_news(stocks, tk_cls, out_dir, workers=4, now=None):
+def write_news(stocks, tk_cls, out_dir, workers=4, now=None, closes=None):
     """เขียน news/<T>.json และคืน dict ticker -> สรุปข่าวล่าสุด สำหรับใส่ใน data.json"""
     os.makedirs(out_dir, exist_ok=True)
     now = now or time.time()
@@ -66,10 +113,21 @@ def write_news(stocks, tk_cls, out_dir, workers=4, now=None):
             continue
         ok += 1
         items = [x for x in items if not x["ts"] or now - x["ts"] <= MAX_AGE_D * 86400][:KEEP]
+        closes = closes or {}
+        for x in items:
+            x["tp"] = topic(x["t"])
+            imp, day = impact(x["ts"], closes.get(t))
+            if imp is not None:
+                mk, _ = impact(x["ts"], closes.get("^MKT"))
+                x["imp"], x["day"], x["mk"] = imp, day, mk
         with open(os.path.join(out_dir, t.replace(".", "-") + ".json"), "w", encoding="utf-8") as f:
             json.dump(items, f, ensure_ascii=False, separators=(",", ":"))
         if items:
             n24 = sum(1 for x in items if x["ts"] and now - x["ts"] <= 86400)
-            summ[t] = {"t": items[0]["t"], "p": items[0]["p"], "u": items[0]["u"], "ts": items[0]["ts"], "n24": n24}
+            pick = lambda x: {k: x[k] for k in ("t", "p", "u", "ts", "tp", "imp", "mk", "day") if k in x}
+            last = dict(pick(items[0]), n24=n24)
+            rec = [x for x in items if x.get("imp") is not None and x["ts"] and now - x["ts"] <= 5 * 86400]
+            big = max(rec, key=lambda x: abs(x["imp"] - (x.get("mk") or 0)), default=None)
+            summ[t] = {"last": last, "big": pick(big) if big and abs(big["imp"]) >= 2 else None}
     print(f"ข่าว: ดึงสำเร็จ {ok}/{len(tick)} ตัว, มีข่าว {len(summ)} ตัว")
     return summ

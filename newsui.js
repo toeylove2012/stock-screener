@@ -9,12 +9,39 @@ async function loadNews(t){
   if(NEWS_CACHE[t]) return NEWS_CACHE[t];
   try{ const r=await fetch('news/'+t.replace('.','-')+'.json'); if(!r.ok) throw 0; return NEWS_CACHE[t]=await r.json(); }catch(e){ return NEWS_CACHE[t]=null; }
 }
-function newsListHTML(items,max){
+const TOPIC_TH={earn:'งบการเงิน',guide:'ประมาณการ',rate:'นักวิเคราะห์',legal:'คดี/สอบสวน',deal:'ดีลธุรกิจ',exec:'ผู้บริหาร',cash:'ปันผล/ซื้อคืน',china:'จีน/ภาษีนำเข้า',drug:'ยา/FDA',ai:'AI/ชิป',jobs:'ปลดพนักงาน',prod:'สินค้า/บริการ',gen:'ทั่วไป'};
+const fmtP=v=>(v>=0?'+':'')+v.toFixed(2)+'%';
+function impHTML(x){
+  if(x.imp==null) return '<span class="impw">รอตลาดเปิด ยังไม่มีผลต่อราคา</span>';
+  const ab=x.mk!=null?x.imp-x.mk:null;
+  return '<span class="imp '+(x.imp>=0?'pos':'neg')+'">หุ้น '+fmtP(x.imp)+'</span>'+(x.mk!=null?'<span class="impm">ตลาด '+fmtP(x.mk)+'</span><span class="impm">ส่วนต่าง <b class="'+(ab>=0?'pos':'neg')+'">'+fmtP(ab)+'</b></span>':'')+'<span class="impm">วันที่ '+x.day+'</span>';
+}
+function newsListHTML(items,max,compact){
   if(items==null) return '<div class="nwempty">ยังไม่มีไฟล์ข่าวของหุ้นตัวนี้ (จะมีหลังรอบอัปเดตถัดไป)</div>';
   if(!items.length) return '<div class="nwempty">ไม่มีข่าวใน 14 วันที่ผ่านมา</div>';
-  return '<ul class="nwlist">'+items.slice(0,max||8).map(x=>{ const m=newsMood(x.t);
-    return '<li><a href="'+newsEsc(x.u)+'" target="_blank" rel="noopener noreferrer">'+(m>0?'<span class="nwm pos" title="หัวข้อดูเป็นบวก">▲</span>':m<0?'<span class="nwm neg" title="หัวข้อดูเป็นลบ">▼</span>':'<span class="nwm">•</span>')+newsEsc(x.t)+'</a><small>'+newsEsc(x.p||'')+(x.ts?' · '+newsAgo(x.ts):'')+'</small></li>'; }).join('')+'</ul>'
-   +'<div class="nwnote">หัวข้อข่าวภาษาอังกฤษจาก Yahoo Finance · ▲▼ เดาจากคำในหัวข้อเท่านั้น ไม่ใช่การวิเคราะห์ · กดเพื่ออ่านต้นฉบับ</div>';
+  return '<ul class="nwlist">'+items.slice(0,max||8).map(x=>'<li><a href="'+newsEsc(x.u)+'" target="_blank" rel="noopener noreferrer">'+(x.tp?'<span class="tpc">'+(TOPIC_TH[x.tp]||'')+'</span>':'')+newsEsc(x.t)+'</a><small>'+newsEsc(x.p||'')+(x.ts?' · '+newsAgo(x.ts):'')+'</small>'+(compact?'':'<div class="impl">'+impHTML(x)+'</div>')+'</li>').join('')+'</ul>'
+   +'<div class="nwnote">หัวข้อข่าวภาษาอังกฤษจาก Yahoo Finance · ตัวเลขคือราคาปิดวันที่ตลาดรับข่าว เทียบวันก่อนหน้า (ข่าวหลัง 16:00 เวลานิวยอร์กนับเป็นวันถัดไป) · ตลาด = กองทุน SPY · ราคาวันนั้นอาจขยับจากหลายเหตุผล ไม่ใช่จากข่าวนี้ข่าวเดียว</div>';
 }
-const NEWS_CSS='.nwlist{list-style:none;margin:0;padding:0}.nwlist li{padding:7px 0;border-bottom:1px solid rgba(128,128,128,.2)}.nwlist a{color:inherit;text-decoration:none;font-size:13px;line-height:1.45;display:block}.nwlist a:hover{text-decoration:underline}.nwlist small{display:block;font-size:11px;opacity:.65;margin-top:2px}.nwm{display:inline-block;width:16px;font-size:11px;opacity:.7}.nwm.pos{color:#1a9a55;opacity:1}.nwm.neg{color:#c43b30;opacity:1}.nwempty,.nwnote{font-size:11px;opacity:.65;margin-top:6px}';
+/* บทพูดภาษาไทยสั้นๆ สำหรับตัวละคร: สร้างจากประเภทข่าว + % ที่ราคาขยับจริง (ไม่แต่งเนื้อหาข่าวเพิ่ม) */
+const FLAV={earn:['งบออกมาไม่ปังเลย','งบออกมาปังมาก'],guide:['คาดการณ์ปีหน้าออกมาอ่อน','คาดการณ์ปีหน้าสดใส'],rate:['โดนนักวิเคราะห์หั่นมุมมอง','นักวิเคราะห์อวยยศให้'],legal:['เรื่องคดีกับการสอบสวนอีกแล้ว ไม่น่าเลย','เรื่องคดีคลี่คลาย โล่งอก'],deal:['ดีลนี้ตลาดไม่ชอบ','มีดีลใหญ่เข้ามา'],exec:['ดราม่าผู้บริหารอีกแล้ว','เรื่องผู้บริหารเป็นข่าวดี'],cash:['เรื่องปันผลไม่ถูกใจตลาด','แจกปันผลหรือซื้อหุ้นคืน'],china:['เรื่องจีนกับภาษีนำเข้าอีกแล้ว ปวดหัว','เรื่องจีนคลี่คลาย'],drug:['ผลทดลองยาไม่สวย','ยาผ่านฉลุย'],ai:['กระแส AI ไม่ช่วยรอบนี้','กระแส AI พาบิน'],jobs:['ต้องปลดพนักงาน เศร้า','ปรับโครงสร้างแล้วตลาดชอบ'],prod:['สินค้าใหม่ตลาดไม่ปลื้ม','สินค้าใหม่ตลาดชอบ'],gen:['มีข่าวไม่ค่อยดี','มีข่าวดีเข้ามา']};
+function newsOf(d){ return d.nwx||d.nw||null; }
+function newsSelfLines(d){
+  const x=newsOf(d); if(!x) return [];
+  const tp=TOPIC_TH[x.tp]||'ทั่วไป', q='“'+(x.t.length>50?x.t.slice(0,48)+'…':x.t)+'”';
+  if(x.imp==null) return ['มีข่าว'+(/^[A-Za-z]/.test(tp)?' ':'')+tp+'ออกมา รอดูพรุ่งนี้ว่าตลาดว่าไง 👀 '+q];
+  const v=x.imp, f=FLAV[x.tp]||FLAV.gen;
+  if(v<=-5) return [f[0]+' ร่วง '+fmtP(v)+' วันเดียว T-T', f[0]+'… '+fmtP(v)+' เจ็บจัง 😭'];
+  if(v<=-2) return [f[0]+' ย่อไป '+fmtP(v)+' 😓', 'ข่าว'+(/^[A-Za-z]/.test(tp)?' ':'')+tp+'ทำผม '+fmtP(v)+' 😓 '+q];
+  if(v>=5) return [f[1]+' บินไป '+fmtP(v)+' วันเดียว 🚀🚀', 'ใครอ่านข่าวผมยัง '+fmtP(v)+' 😎'];
+  if(v>=2) return [f[1]+' ขึ้นไป '+fmtP(v)+' 😎', 'ข่าว'+(/^[A-Za-z]/.test(tp)?' ':'')+tp+'ดันผม '+fmtP(v)+' '+q];
+  return ['มีข่าว'+(/^[A-Za-z]/.test(tp)?' ':'')+tp+' แต่ราคาแทบไม่ขยับ ('+fmtP(v)+') 😐 '+q];
+}
+function newsBanter(a,b){
+  const x=newsOf(b); if(!x||x.imp==null||Math.abs(x.imp)<2) return null;
+  const tp=TOPIC_TH[x.tp]||'ทั่วไป', f=FLAV[x.tp]||FLAV.gen;
+  if(x.imp<0) return [pickN(['อ่าว ว่าไง '+b.t+' ข่าว'+tp+'มาแรงเลยนะ 👀','เห็นข่าว'+tp+'ของนายแล้ว '+fmtP(x.imp)+' เลยเหรอ 😳','ร่วง '+fmtP(x.imp)+' วันเดียว ไหวไหมเพื่อน 🫠']), f[0]+' T-T'];
+  return [pickN(['ข่าว'+(/^[A-Za-z]/.test(tp)?' ':'')+tp+'ดันนาย '+fmtP(x.imp)+' อิจฉาจัง 😤','เห็นข่าวนายแล้ว '+fmtP(x.imp)+' เลี้ยงข้าวด้วย 🍜']), f[1]+' 😎'];
+}
+const pickN=a=>a[Math.floor(Math.random()*a.length)];
+const NEWS_CSS='.nwlist{list-style:none;margin:0;padding:0}.nwlist li{padding:7px 0;border-bottom:1px solid rgba(128,128,128,.2)}.nwlist a{color:inherit;text-decoration:none;font-size:13px;line-height:1.45;display:block}.nwlist a:hover{text-decoration:underline}.nwlist small{display:block;font-size:11px;opacity:.65;margin-top:2px}.nwm{display:inline-block;width:16px;font-size:11px;opacity:.7}.nwm.pos{color:#1a9a55;opacity:1}.nwm.neg{color:#c43b30;opacity:1}.nwempty,.nwnote{font-size:11px;opacity:.65;margin-top:6px}.tpc{display:inline-block;font-size:10px;font-weight:700;padding:0 6px;margin-right:6px;border-radius:6px;background:rgba(47,125,225,.12);color:#1f5fbf;vertical-align:1px}.impl{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:4px;font-size:11px;align-items:center}.imp{font-weight:800;padding:1px 7px;border-radius:6px;color:#fff}.imp.pos{background:#1a9a55}.imp.neg{background:#c43b30}.impm{opacity:.75}.impm b.pos{color:#1a9a55}.impm b.neg{color:#c43b30}.impw{opacity:.6}';
 (function(){ try{ const st=document.createElement('style'); st.textContent=NEWS_CSS; document.head.appendChild(st); }catch(e){} })();
