@@ -633,6 +633,11 @@ const outsideN=()=>walkers.filter(w=>!w.in).length;
 function setIn(w,v){ w.in=v; w.el.classList.toggle('inside',v); if(v){ w.el.querySelector('.bubble').classList.remove('on'); w.talk=0; w.el.classList.remove('moving'); } }
 const near=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<1e-3;
 const onRoad=(C,p)=>onV(C,p)||onH(C,p);
+/* โหลดข่าวล่วงหน้า: ตัวที่อยู่ในบ้าน/ในเมืองตอนนี้ ทยอยโหลดเงียบๆ ทีละ 4 ไฟล์ตอนเครื่องว่าง */
+let PRE_DONE=false;
+function preloadNews(){ if(PRE_DONE||typeof loadNews!=='function') return; PRE_DONE=true; const W=getW(), q=[...new Set([...W,...walkers.map(w=>w.d.t)])];
+  const run=()=>{ const batch=q.splice(0,4); if(!batch.length) return; Promise.all(batch.map(t=>loadNews(t))).then(()=>(window.requestIdleCallback||setTimeout)(run,150)); };
+  setTimeout(run,1500); }
 function citySetup(){
   const W=getW();
   walkers.forEach((w,i)=>{
@@ -640,7 +645,7 @@ function citySetup(){
     w.at=(!w.fav&&HQ_AT[w.d.t])?'hq:'+w.d.t:'home'; const P=placeOf(w.at); w.city=P.city; w.g=P.door.slice(); w.path=[]; w.mode='leave'; w.wait=0;
     setIn(w,true); w.exitAt=Date.now()+800+i*1100+Math.random()*900;
   });
-  placeHotspots(); drawPortraits(); cityNav(); setTimeout(newHQ,900);
+  placeHotspots(); drawPortraits(); cityNav(); setTimeout(newHQ,900); preloadNews();
 }
 /* ไปที่ไหน: เมืองเดียวกันเดินตามถนน · ต่างเมืองเดินไปจุดขึ้นเครื่อง แล้วบิน */
 function pathTo(w,k){ const C=CITIES[w.city], B=placeOf(k), A=placeOf(w.at), start=onRoad(C,w.g)?w.g:A.road, p=[]; if(!near(start,w.g)) p.push(start);
@@ -813,6 +818,7 @@ function show(m){
   spawn(list);
   $('#roomBtn').hidden=true; $('#mornBtn').hidden=(m!=='home'); houseHotspot(m);
   if(m==='home') setTimeout(maybeMorning,700);
+  preloadNews();
   if(m==='city') citySetup(); else { document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); HOV=null; const dp=$('#dpad'); if(dp) dp.classList.remove('on'); const cn=$('#citynav'); if(cn) cn.style.display='none'; walkers.forEach(w=>{ if(w.planeEl) w.planeEl.remove(); }); drawPortraits(); }
   buildDeck(); applySky();
   setTimeout(morningRound,800);
