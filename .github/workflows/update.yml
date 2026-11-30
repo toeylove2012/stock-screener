@@ -30,11 +30,11 @@ jobs:
           git add data.json
           git diff --staged --quiet || git commit -m "อัปเดตข้อมูลหุ้น $(date -u +%F)"
           git pull --rebase -q origin main || true
-          git push
+          git push origin HEAD:main || echo "push ไม่สำเร็จ ข้ามไปส่งเว็บต่อ"
       - name: รวมไฟล์เว็บ
         run: |
           mkdir -p _site
-          cp index.html cards.html home.html power.js chars.js persona.js newsui.js relations.js talk.js data.json _site/
+          cp *.html *.js data.json _site/
           cp -r vendor _site/vendor
           if [ -d history ]; then cp -r history _site/history; fi
           if [ -d news ]; then cp -r news _site/news; fi
@@ -42,4 +42,11 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with: { path: _site }
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: ลองส่งเว็บอีกครั้ง (ถ้าครั้งแรก GitHub สะดุด)
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: deployment2
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
