@@ -65,6 +65,7 @@ const shade=(hex,f)=>{ const n=parseInt(hex.slice(1),16); let r=n>>16,g=n>>8&255
 const ARCH={'เทคโนโลยี':'robot','การเงิน':'banker','เฮลท์แคร์':'doctor','สื่อสาร':'tv','สินค้าฟุ่มเฟือย':'bag','สินค้าจำเป็น':'fruit','อุตสาหกรรม':'gear','สาธารณูปโภค':'bulb','อสังหาริมทรัพย์':'house','วัสดุ':'crystal','พลังงาน':'battery'};
 const ARCH_NAME={robot:'หุ่นยนต์',banker:'นายธนาคาร',doctor:'คุณหมอ',tv:'ทีวีจอมเม้าท์',bag:'ถุงช้อปปิ้ง',fruit:'ผลไม้สดใส',gear:'เฟืองขยัน',bulb:'หลอดไฟ',house:'บ้านน้อย',crystal:'คริสตัลโกเลม',battery:'แบตเตอรี่',blob:'ก้อนนุ่มนิ่ม'};
 function charSVG(d){
+  if(typeof personaOf==='function'){ const P=personaOf(d); if(P&&P.svg) return mascotSVG(d,P); }
   const r=rng(d.t), th=TH[d.sec]||TH.all, col=th.cols[Math.floor(r()*th.cols.length)], dk=shade(col,.6), lt=shade(col,1.12);
   const id='g'+d.t.replace(/[^A-Za-z0-9]/g,''), A=ARCH[d.sec]||'blob', crownTier=d.tier==='S+';
   const mood = d.chg==null?0 : d.chg>=1.5?1 : d.chg<=-1.5?-1 : 0;
@@ -220,5 +221,68 @@ function charSVG(d){
      +[[14,30],[104,26],[16,96],[106,92]].map(([x,y],i)=>'<path class="spk" style="animation-delay:'+(i*.4)+'s" d="M'+x+' '+(y-6)+' l2 4 l4 2 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -2Z" fill="#ffd23f"/>').join('');
   else if(d.tier==='S') s+='<path d="M104 '+(top)+' l3 6 l7 1 l-5 5 l1 7 l-6 -3 l-6 3 l1 -7 l-5 -5 l7 -1Z" fill="#c27df0" stroke="#6c2c91" stroke-width="1.5"/>';
   else if(d.tier==='A') s+='<g transform="translate(16,'+(top+6)+')"><path d="M0 0 l8 -5 v10Z M0 0 l-8 -5 v10Z" fill="#5fa2f5" stroke="#1f5fbf" stroke-width="1.5"/><circle r="2.5" fill="#1f5fbf"/></g>';
+  return s+'</g></svg>';
+}
+
+/* ---------- มาสคอตสิ่งของ: ตัวละครคือสินค้า/ธุรกิจของบริษัทนั้นเอง ---------- */
+/* จุดวางหน้าของแต่ละสิ่งของ (พิกัดในกรอบ 32x32) ถ้าไม่ระบุใช้กลางภาพ */
+const FACE_AT={coffee:[14,19],pizza:[16,12],burger:[16,15],soda:[16,20],bottle:[16,22],can:[16,15],beer:[13,19],cereal:[16,19],box:[13,19],cart:[16,12],car:[16,17],evplug:[16,19],truck:[11,15],train:[16,10],plane:[14,15],ship:[16,16],bed:[16,19],tower:[16,22],pin:[16,12],umbrella:[16,10],bell:[16,14],briefcase:[16,21],building:[16,13],apartment:[16,19],warehouse:[16,22],mall:[16,22],hospital:[16,15],house2:[16,21],build:[16,20],flask:[16,24],syringe:[16,16],pill:[16,16],heart:[16,13],tooth:[16,12],shoe:[14,20],shirt:[16,19],handbag:[16,22],lipstick:[16,24],paint:[13,22],drop:[16,21],flame:[16,22],bolt:[16,15],barrel:[16,20],fuel:[12,21],cylinder:[16,15],gold:[16,20],copper:[13,17],steel:[16,16],locker:[16,18],key:[10,12],laptop:[16,13],phone:[16,15],server:[16,17],cloud:[16,18],chip:[16,16],cpu:[16,16],memory:[16,16],wafer:[16,16],shield:[16,13],shieldplus:[16,14],compass:[11,16],code:[16,16],database:[16,17],network:[16,22],storage:[16,15],chartup:[16,12],card:[16,17],coin:[16,10],vault:[16,16],crypto:[16,16],dna:[16,16],microscope:[13,21],hospital2:[16,16],paw:[16,21],robotarm:[9,15],play:[16,16],gamepad:[16,18],megaphone:[15,15],news:[16,10],search:[13,13],chat:[16,14],ticket:[16,16],burrito:[16,16],chicken:[16,11],dice:[16,16],hammer:[16,16],wrench:[16,16],toy:[16,9],watch:[16,16],meat:[16,14],candy:[16,16],soap:[16,20],grain:[16,17],leaf:[14,17],excavator:[11,18],tractor:[16,12],rocket:[16,15],jet:[16,15],badge:[16,11],fan:[16,16],bin:[16,19],elevator:[16,16],paycheck:[16,16],tools:[16,16],wind:[16,13],solar:[16,20],atom:[16,16],vaultbox:[16,16],casino:[16,16],sprout:[16,24],cardbox:[16,20],rock:[16,19],tree:[16,16],pumpjack:[16,22],pipe:[16,18],drill:[12,15],map:[16,16],calc:[16,10],people:[16,23],scale:[16,18],scanner:[16,16],bulb2:[16,11],gauge:[16,15],lock:[16,21],laser:[9,16],cable:[16,16],glass:[16,10],film:[16,20],wrestle:[16,22],bandaid:[16,16]};
+let PROP_USE=null, PROP_RANK=null;
+function propRank(t,prop){
+  if(!PROP_USE){ PROP_USE={}; PROP_RANK={}; Object.keys(PERSONA).forEach(k=>{ const p=PERSONA[k][0]; (PROP_USE[p]=PROP_USE[p]||[]).push(k); }); Object.values(PROP_USE).forEach(a=>a.forEach((k,i)=>PROP_RANK[k]=i)); }
+  return PROP_RANK[t]||0;
+}
+function mascotSVG(d,P){
+  const r=rng(d.t+'#m'), id='m'+d.t.replace(/[^A-Za-z0-9]/g,''), crownTier=d.tier==='S+';
+  const mood = d.chg==null?0 : d.chg>=1.5?1 : d.chg<=-1.5?-1 : 0;
+  const K='#1d2230', rank=propRank(d.t,P.prop);
+  const hue=[0,40,-40,80,-80,140,-140,180,110,-110,60,-60][rank%12];
+  const S=2.25, X=60-16*S, Y=100-30*S;           // วางสิ่งของ 32x32 ให้กว้าง ~72px ยืนบนพื้นที่ y≈100
+  const fa=FACE_AT[P.prop]||[16,16], fx=X+fa[0]*S, fy=Y+fa[1]*S;
+  const eyeT = mood===1?2 : mood===-1?3 : Math.floor(r()*2), mouthT=Math.floor(r()*3);
+  let s='<svg class="ch" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">';
+  s+='<ellipse cx="60" cy="110" rx="30" ry="5" fill="#000" opacity=".12"/><g class="bob" style="animation-delay:-'+(r()*2.6).toFixed(2)+'s">';
+  if(crownTier) s+='<circle cx="60" cy="64" r="52" fill="#fff3b0" opacity=".4"/>';
+  // ขา
+  s+='<path d="M50 '+(Y+30*S-6)+' v'+(106-(Y+30*S-6))+'M70 '+(Y+30*S-6)+' v'+(106-(Y+30*S-6))+'" stroke="'+K+'" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="47" cy="106" rx="7" ry="3.6" fill="'+K+'"/><ellipse cx="73" cy="106" rx="7" ry="3.6" fill="'+K+'"/>';
+  // แขน
+  const ay=Y+18*S;
+  s+= mood===1 ? '<path d="M'+(X+4)+' '+ay+' Q'+(X-8)+' '+(ay-10)+' '+(X-6)+' '+(ay-24)+'M'+(X+32*S-4)+' '+ay+' Q'+(X+32*S+8)+' '+(ay-10)+' '+(X+32*S+6)+' '+(ay-24)+'" stroke="'+K+'" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="'+(X-6)+'" cy="'+(ay-25)+'" r="4.2" fill="#fff" stroke="'+K+'" stroke-width="2"/><circle cx="'+(X+32*S+6)+'" cy="'+(ay-25)+'" r="4.2" fill="#fff" stroke="'+K+'" stroke-width="2"/>'
+             : '<path d="M'+(X+4)+' '+ay+' Q'+(X-9)+' '+(ay+4)+' '+(X-7)+' '+(ay+16)+'M'+(X+32*S-4)+' '+ay+' Q'+(X+32*S+9)+' '+(ay+4)+' '+(X+32*S+7)+' '+(ay+16)+'" stroke="'+K+'" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="'+(X-7)+'" cy="'+(ay+17)+'" r="4.2" fill="#fff" stroke="'+K+'" stroke-width="2"/><circle cx="'+(X+32*S+7)+'" cy="'+(ay+17)+'" r="4.2" fill="#fff" stroke="'+K+'" stroke-width="2"/>';
+  // ตัว = สิ่งของ
+  s+='<g transform="translate('+X+' '+Y+') scale('+S+')"'+(hue?' style="filter:hue-rotate('+hue+'deg)"':'')+'>'+P.svg+'</g>';
+  // สิ่งของรูปทรงผอม ใส่วงกลมรองหน้าให้หน้าไม่ลอย
+  if(['tower','wind','robotarm','compass','pin','microscope','pumpjack','scale','drill','hammer','wrench','tools','laser','cable','dna','grain','syringe','excavator','jet','atom','tree','bulb2','sprout','rocket','pipe','paint','chicken','leaf','copper','plane'].includes(P.prop))
+    s+='<circle cx="'+fx+'" cy="'+(fy+1)+'" r="14" fill="#fff" stroke="'+K+'" stroke-width="2"/>';
+  // หน้า (มีขอบขาวให้เห็นชัดบนทุกสี)
+  const ex=[fx-8,fx+8], ey=fy-2;
+  ex.forEach(x=>{
+    if(eyeT===0) s+='<circle cx="'+x+'" cy="'+ey+'" r="5" fill="#fff" stroke="'+K+'" stroke-width="1.5"/><circle cx="'+(x+.6)+'" cy="'+(ey+.6)+'" r="3" fill="'+K+'"/><circle cx="'+(x+1.6)+'" cy="'+(ey-.8)+'" r="1.1" fill="#fff"/>';
+    else if(eyeT===1) s+='<ellipse cx="'+x+'" cy="'+ey+'" rx="4" ry="5" fill="'+K+'" stroke="#fff" stroke-width="1.8"/><circle cx="'+(x+1.3)+'" cy="'+(ey-1.6)+'" r="1.4" fill="#fff"/>';
+    else if(eyeT===2) s+='<path d="M'+(x-4.5)+' '+(ey+1.5)+' Q'+x+' '+(ey-5)+' '+(x+4.5)+' '+(ey+1.5)+'" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M'+(x-4.5)+' '+(ey+1.5)+' Q'+x+' '+(ey-5)+' '+(x+4.5)+' '+(ey+1.5)+'" fill="none" stroke="'+K+'" stroke-width="2.6" stroke-linecap="round"/>';
+    else s+='<circle cx="'+x+'" cy="'+ey+'" r="4.4" fill="#fff" stroke="'+K+'" stroke-width="1.5"/><circle cx="'+x+'" cy="'+(ey+1)+'" r="2.4" fill="'+K+'"/><path d="M'+(x-5)+' '+(ey-7+(x<fx?-1.5:1.5))+' L'+(x+5)+' '+(ey-7+(x<fx?1.5:-1.5))+'" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M'+(x-5)+' '+(ey-7+(x<fx?-1.5:1.5))+' L'+(x+5)+' '+(ey-7+(x<fx?1.5:-1.5))+'" stroke="'+K+'" stroke-width="2" stroke-linecap="round"/>';
+  });
+  s+='<ellipse cx="'+(fx-13)+'" cy="'+(fy+5)+'" rx="3.6" ry="2.2" fill="#ff7aa2" opacity=".55"/><ellipse cx="'+(fx+13)+'" cy="'+(fy+5)+'" rx="3.6" ry="2.2" fill="#ff7aa2" opacity=".55"/>';
+  const my=fy+6, halo=(dd)=>'<path d="'+dd+'" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="'+dd+'" fill="none" stroke="'+K+'" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>';
+  if(mood===1) s+='<path d="M'+(fx-5.5)+' '+my+' Q'+fx+' '+(my+8)+' '+(fx+5.5)+' '+my+'Z" fill="#7a2a3a" stroke="#fff" stroke-width="1.6"/>';
+  else if(mood===-1) s+=halo('M'+(fx-5)+' '+(my+4)+' Q'+fx+' '+(my-1)+' '+(fx+5)+' '+(my+4));
+  else s+=[halo('M'+(fx-5)+' '+my+' Q'+fx+' '+(my+5)+' '+(fx+5)+' '+my),halo('M'+(fx-6)+' '+my+' q3 3.5 6 0 q3 3.5 6 0'),'<ellipse cx="'+fx+'" cy="'+(my+1.5)+'" rx="2.8" ry="3.2" fill="#7a2a3a" stroke="#fff" stroke-width="1.5"/>'][mouthT];
+  if(mood===-1) s+='<path d="M'+(X+32*S-6)+' '+(Y+6)+' q4 7 0 10 q-4 -3 0 -10Z" fill="#8fd3ff" stroke="#3a7fb0" stroke-width="1.5"/>';
+  // ของแต่งตัว (ไม่ซ้ำกันระหว่างตัวที่ใช้สิ่งของแบบเดียวกัน)
+  const acc=(rank+Math.floor(r()*3))%6, top=Y;
+  if(!crownTier){
+    if(acc===1) s+='<g><circle cx="'+(fx-8)+'" cy="'+(fy-2)+'" r="7" fill="none" stroke="'+K+'" stroke-width="2"/><circle cx="'+(fx+8)+'" cy="'+(fy-2)+'" r="7" fill="none" stroke="'+K+'" stroke-width="2"/><path d="M'+(fx-1)+' '+(fy-2)+'h2" stroke="'+K+'" stroke-width="2"/></g>';
+    else if(acc===2) s+='<path d="M52 '+(top-2)+' l8 5 l8 -5 v10 l-8 -5 l-8 5Z" fill="#ff5c7a" stroke="'+K+'" stroke-width="1.5" transform="translate(0 0)"/><circle cx="60" cy="'+(top+3)+'" r="2.5" fill="#ffd23f"/>';
+    else if(acc===3) s+='<path d="M44 '+(top+2)+' Q44 '+(top-12)+' 60 '+(top-12)+' Q76 '+(top-12)+' 76 '+(top+2)+'Z" fill="#5fa2f5" stroke="'+K+'" stroke-width="1.5"/><path d="M72 '+(top)+' h14" stroke="'+K+'" stroke-width="3" stroke-linecap="round"/>';
+    else if(acc===4) s+='<g transform="translate(74 '+(top-6)+')"><circle r="4" fill="#ff8fbd"/><circle cx="6" cy="0" r="4" fill="#ff8fbd"/><circle cx="3" cy="-5" r="4" fill="#ff8fbd"/><circle cx="3" cy="4" r="4" fill="#ff8fbd"/><circle cx="3" cy="0" r="2.6" fill="#ffd23f"/></g>';
+    else if(acc===5) s+='<path d="M'+(X+6)+' '+(Y+30*S-4)+' q'+(16*S-6)+' 8 '+(32*S-12)+' 0" stroke="#d6304f" stroke-width="5" fill="none" stroke-linecap="round"/>';
+  }
+  // ชื่อหุ้น
+  const tl=d.t.length; s+='<rect x="'+(60-tl*4.2-5)+'" y="'+(Y+30*S-9)+'" width="'+(tl*8.4+10)+'" height="13" rx="6.5" fill="#fff" stroke="'+K+'" stroke-width="1"/><text x="60" y="'+(Y+30*S+1)+'" font-size="10" font-weight="800" text-anchor="middle" fill="'+K+'" font-family="system-ui,sans-serif">'+d.t+'</text>';
+  // ป้ายเทียร์
+  if(crownTier) s+='<g transform="translate(0,'+(top-40)+')"><path d="M42 34 L46 18 L53 27 L60 13 L67 27 L74 18 L78 34Z" fill="#ffd23f" stroke="#b07a00" stroke-width="2" stroke-linejoin="round"/><circle cx="60" cy="26" r="3" fill="#ff4f7a"/></g>'
+     +[[12,30],[106,26],[14,90],[108,86]].map(([x,y],i)=>'<path class="spk" style="animation-delay:'+(i*.4)+'s" d="M'+x+' '+(y-6)+' l2 4 l4 2 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -2Z" fill="#ffd23f"/>').join('');
+  else if(d.tier==='S') s+='<path d="M104 '+(top-4)+' l3 6 l7 1 l-5 5 l1 7 l-6 -3 l-6 3 l1 -7 l-5 -5 l7 -1Z" fill="#c27df0" stroke="#6c2c91" stroke-width="1.5"/>';
+  else if(d.tier==='A') s+='<g transform="translate(15,'+(top+2)+')"><path d="M0 0 l8 -5 v10Z M0 0 l-8 -5 v10Z" fill="#5fa2f5" stroke="#1f5fbf" stroke-width="1.5"/><circle r="2.5" fill="#1f5fbf"/></g>';
   return s+'</g></svg>';
 }
