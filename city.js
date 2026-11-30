@@ -2,17 +2,17 @@
 const CW=1600, CH=900;
 /* spot = จุดยืนหน้าตึก (พิกัดแผนที่) */
 const PLACES={
- exchange:{n:'ตลาดหลักทรัพย์',e:'📈',x:800,y:150,spot:[800,238]},
- home:{n:'ย่านที่พัก',e:'🏠',x:470,y:150,spot:[470,238]},
- gym:{n:'ยิม',e:'💪',x:1130,y:160,spot:[1130,238]},
- party:{n:'สวนสนุก',e:'🎡',x:1430,y:210,spot:[1400,300]},
- hospital:{n:'โรงพยาบาล',e:'🏥',x:220,y:390,spot:[250,470]},
- park:{n:'สวนสาธารณะ',e:'🌳',x:800,y:390,spot:[800,470]},
- bank:{n:'ธนาคาร',e:'🏦',x:1140,y:390,spot:[1140,472]},
- fed:{n:'ธนาคารกลาง',e:'🏛️',x:1440,y:470,spot:[1440,560]},
- news:{n:'สถานีข่าว',e:'📺',x:210,y:640,spot:[260,715]},
- univ:{n:'มหาวิทยาลัย',e:'🎓',x:520,y:630,spot:[520,715]},
- office:{n:'ย่านออฟฟิศ',e:'🏢',x:1080,y:630,spot:[1080,715]},
+ exchange:{n:'ตลาดหลักทรัพย์',e:'📈',x:800,y:150,ly:-84,spot:[800,238]},
+ home:{n:'ย่านที่พัก',e:'🏠',x:470,y:150,ly:-70,spot:[470,238]},
+ gym:{n:'ยิม',e:'💪',x:1130,y:160,ly:-66,spot:[1130,238]},
+ party:{n:'สวนสนุก',e:'🎡',x:1430,y:230,ly:108,spot:[1400,300]},
+ hospital:{n:'โรงพยาบาล',e:'🏥',x:220,y:390,ly:118,spot:[250,470]},
+ park:{n:'สวนสาธารณะ',e:'🌳',x:800,y:390,ly:-10,spot:[800,470]},
+ bank:{n:'ธนาคาร',e:'🏦',x:1140,y:390,ly:100,spot:[1140,472]},
+ fed:{n:'ธนาคารกลาง',e:'🏛️',x:1440,y:470,ly:130,spot:[1440,560]},
+ news:{n:'สถานีข่าว',e:'📺',x:210,y:640,ly:120,spot:[260,715]},
+ univ:{n:'มหาวิทยาลัย',e:'🎓',x:520,y:630,ly:140,spot:[520,715]},
+ office:{n:'ย่านออฟฟิศ',e:'🏢',x:1080,y:630,ly:200,spot:[1080,715]},
 };
 const NIGHT_C=(()=>{ const S=skyState(); return S.phase==='night'; })();
 /* ตัดสินว่าจะไปไหน (เหตุผลเป็นตัวเลขจริง) คืน [[place, เหตุผล], ...] เรียงตามความสำคัญ */
@@ -53,7 +53,7 @@ function cityScene(){
   const box=(x,y,w,h,c,rf)=>'<g><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" stroke="#1d2230" stroke-width="2"/>'+(rf?'<path d="M'+(x-4)+' '+y+' L'+(x+w/2)+' '+(y-h*.35)+' L'+(x+w+4)+' '+y+'Z" fill="'+rf+'" stroke="#1d2230" stroke-width="2"/>':'')+rep(Math.max(1,Math.floor(w/22))*Math.max(1,Math.floor(h/26)),i=>{ const cols=Math.max(1,Math.floor(w/22)); return '<rect x="'+(x+6+(i%cols)*22)+'" y="'+(y+7+Math.floor(i/cols)*26)+'" width="11" height="12" fill="'+win+'" opacity="'+(N&&r()<.4?.25:1)+'"/>'; })+'</g>';
   [[60,150,70,60,'#ffd2a8','#e2553f'],[150,160,60,50,'#fff1c9','#e2553f'],[60,830,80,50,'#ffe2c4','#c0503a'],[1480,820,70,60,'#e8eef5','#5c6b80'],[1360,690,60,60,'#ffe2c4','#e2553f'],[380,820,90,50,'#f4d9ff','#8e44ad'],[600,820,70,50,'#ffd2a8','#e2553f'],[960,820,80,55,'#e8eef5','#5c6b80'],[1150,820,70,50,'#fff1c9','#e2553f'],[1520,150,60,60,'#ffd2a8','#e2553f'],[600,170,60,50,'#ffe2c4','#e2553f'],[1330,330,60,70,'#e8eef5',null],[50,470,70,60,'#e8eef5',null]].forEach(a=>s+=box(...a));
   // ป้ายชื่อ
-  const sign=(x,y,t,e)=>'<g transform="translate('+x+' '+y+')"><rect x="'+(-t.length*6.2-20)+'" y="-13" width="'+(t.length*12.4+40)+'" height="26" rx="13" fill="#fff" stroke="#1d2230" stroke-width="2"/><text x="0" y="6" text-anchor="middle" font-size="15" font-weight="800" fill="#1d2230" font-family="system-ui,sans-serif">'+e+' '+t+'</text></g>';
+  const sign=(x,y,t,e)=>''; const _sign=(x,y,t,e)=>'<g transform="translate('+x+' '+y+')"><rect x="'+(-t.length*6.2-20)+'" y="-13" width="'+(t.length*12.4+40)+'" height="26" rx="13" fill="#fff" stroke="#1d2230" stroke-width="2"/><text x="0" y="6" text-anchor="middle" font-size="15" font-weight="800" fill="#1d2230" font-family="system-ui,sans-serif">'+e+' '+t+'</text></g>';
   const P=PLACES;
   // ตลาดหลักทรัพย์
   s+='<g transform="translate(800 150)"><path d="M-110 -40 L0 -95 L110 -40Z" fill="#e8eef5" stroke="#1d2230" stroke-width="2.5"/><rect x="-105" y="-40" width="210" height="90" fill="#f4f6fb" stroke="#1d2230" stroke-width="2.5"/>'+rep(6,i=>'<rect x="'+(-90+i*34)+'" y="-32" width="12" height="76" fill="#dfe6ef" stroke="#1d2230" stroke-width="1.5"/>')+'<rect x="-120" y="48" width="240" height="10" fill="#c8d3df" stroke="#1d2230" stroke-width="2"/><rect x="-50" y="-88" width="100" height="22" rx="4" fill="#1d2230"/><path class="tick" d="M-44 -72 l12 -6 l10 4 l14 -10 l12 6 l14 -8 l12 2" stroke="#3fd07a" stroke-width="2.5" fill="none"/></g>'+sign(800,82,P.exchange.n,P.exchange.e);
@@ -89,7 +89,7 @@ function cityScene(){
 /* จอกว้าง: เต็มจอ · จอแคบ (มือถือ): เมืองสูง ~64% ของจอ แล้วลากนิ้วเลื่อนซ้าย-ขวาได้ */
 let CITY_PAN=0;
 function cityFit(){ const W=innerWidth,H=innerHeight;
-  if(W/H>=1.25){ const s=Math.max(W/CW,H/CH); return {s,slice:true,ox:(W-CW*s)/2,oy:(H-CH*s)/2}; }
+  if(W/H>=1.25){ const top=70, s=Math.max(W/CW,(H-top)/CH); return {s,slice:true,ox:(W-CW*s)/2,oy:top+((H-top)-CH*s)/2}; }
   const s=Math.max(W/CW,(H*.64)/CH), mw=CW*s, base=(W-mw)/2; CITY_PAN=Math.max(W-mw-base,Math.min(-base,CITY_PAN));
   return {s,slice:false,ox:base+CITY_PAN,oy:Math.max(150,(H-CH*s)/2+10)}; }
 function positionCity(){ const e=document.getElementById('citysvg'); if(!e) return; const f=cityFit(); e.style.left=f.ox+'px'; e.style.top=f.oy+'px'; e.style.width=(CW*f.s)+'px'; e.style.height=(CH*f.s)+'px'; }

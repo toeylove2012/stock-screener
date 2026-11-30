@@ -138,6 +138,14 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .mcard .eff small{font-size:12px;font-weight:600;color:#5b6477}
 .mctl{display:flex;justify-content:center;gap:10px;margin-top:16px;align-items:center;color:#fff;font-weight:700}
 .mctl button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:10px 16px;cursor:pointer}
+.rarrow{position:absolute;top:50%;transform:translateY(-50%);width:54px;height:54px;border-radius:50%;border:3px solid #1d2230;background:#ffd23f;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #1d2230;color:#1d2230}
+.rarrow.l{left:10px}.rarrow.r{right:10px}.rarrow:active{transform:translateY(-46%)}
+.rtabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.rtabs button{font:inherit;font-size:12px;font-weight:700;border:0;border-radius:999px;padding:6px 11px;cursor:pointer;background:#3a4256;color:#fff}.rtabs button[aria-pressed="true"]{background:#ffd23f;color:#1d2230}.rtabs b{background:#1a9a55;color:#fff;border-radius:999px;padding:0 6px;margin-left:3px;font-size:11px}
+.doorsign{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);white-space:nowrap;background:#fff;border:2px solid #1d2230;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;color:#1d2230;animation:flt 2.4s ease-in-out infinite;pointer-events:none}
+.househot:hover{background:rgba(255,255,255,.12)}
+.plabel{position:fixed;z-index:30;transform:translate(-50%,-50%);font:inherit;font-size:14px;font-weight:800;color:#1d2230;background:rgba(255,255,255,.95);border:2px solid #1d2230;border-radius:999px;padding:4px 12px;white-space:nowrap;cursor:pointer;box-shadow:0 3px 0 #1d2230}
+.plabel:hover{background:#ffd23f}
+@media (max-width:600px){.plabel{font-size:11px;padding:2px 8px;border-width:1.5px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:600px){.walker .body{width:72px;height:72px}.title small{display:none}}
 </style>
@@ -491,7 +499,7 @@ function mcardHTML(c,i,n){
   const col=c.eff==null?'#5c6b80':c.eff>=0?'#1a9a55':'#c43b30', bg=c.mood>0?'linear-gradient(160deg,#5fd49a,#1a9a55)':c.mood<0?'linear-gradient(160deg,#ff7a7a,#c43b30)':'linear-gradient(160deg,#8fb3ff,#4a6fd6)';
   let art=c.big?'<span class="big">'+c.big+'</span>':'';
   if(c.d){ art=charSVG(c.d).replace(/x-[nhs]"/,(c.mood>0?'x-h':c.mood<0?'x-s':'x-o')+'"'); }
-  return '<div class="mcard" data-i="'+i+'"><div class="badge">'+c.badge+'</div><div class="art" style="background:'+bg+'">'+art+'</div><div class="ttl">'+c.title+'</div><div class="desc">'+c.desc+'</div><div class="eff"><span class="ic" style="background:'+col+'">'+(c.eff==null?'⏳':c.eff>=0?'▲':'▼')+'</span><span style="color:'+col+'">'+c.effTxt+'</span><small>'+(c.sub||'')+'</small></div><div style="position:absolute;right:14px;top:10px;font-size:12px;color:#5b6477;font-weight:700">'+(i+1)+'/'+n+'</div></div>';
+  return '<div class="mcard" data-i="'+i+'"><div class="badge">'+c.badge+'</div><div class="art" style="background:'+bg+'">'+art+'</div><div class="ttl">'+c.title+'</div><div class="desc">'+c.desc+'</div><div class="eff"><span class="ic" style="background:'+col+'">'+(c.eff==null?'⏳':c.eff>=0?'▲':'▼')+'</span><span style="color:'+col+';white-space:nowrap;font-size:'+(c.effTxt.length>9?'19px':'26px')+'">'+c.effTxt+'</span><small>'+(c.sub||'')+'</small></div><div style="position:absolute;right:14px;top:10px;font-size:12px;color:#5b6477;font-weight:700">'+(i+1)+'/'+n+'</div></div>';
 }
 function openMorning(){
   const C=morningCards(); if(!C.length) return false;
@@ -512,18 +520,25 @@ function houseHotspot(m){
   const W=innerWidth,H=innerHeight, sc=Math.max(W/1600,H/900), ox=(W-1600*sc)/2, oy=H-900*sc; // xMidYMax slice
   const sz=HOME_STYLE.style.size, w=(sz===3?440:sz===2?360:300), h=sz*90+140;
   const b=document.createElement('button'); b.className='hot househot'; b.type='button'; b.setAttribute('aria-label','เข้าบ้าน'); b.title='🚪 เข้าบ้าน';
-  b.style.left=(ox+(330-w/2)*sc)+'px'; b.style.top=(oy+(468-h)*sc)+'px'; b.style.width=(w*sc)+'px'; b.style.height=(h*sc)+'px'; b.onclick=openRoom; world.appendChild(b);
+  b.style.left=(ox+(330-w/2)*sc)+'px'; b.style.top=(oy+(468-h)*sc)+'px'; b.style.width=(w*sc)+'px'; b.style.height=(h*sc)+'px'; b.onclick=()=>openRoom(0); b.innerHTML='<span class="doorsign">🚪 แตะเพื่อเข้าบ้าน</span>'; world.appendChild(b);
 }
 addEventListener('resize',()=>{ if(map==='home') houseHotspot('home'); });
-function openRoom(){
+let ROOM_I=0;
+function openRoom(i){
+  if(typeof i==='number') ROOM_I=(i+ROOMS.length)%ROOMS.length;
   const W=getW(), list=DATA.filter(d=>W.has(d.t)).sort((a,b)=>(b.pw||0)-(a.pw||0));
-  const R=roomSVG(list), nx=[1,3,6,10].find(n=>n>list.length);
-  $('#modal').innerHTML='<div class="roomwrap"><div class="rh"><div><h2>🏠 ห้องของฉัน · '+ROOM_NAME[R.level]+'</h2><small>เลเวล '+R.level+'/4 · มีของ '+R.items.length+' ชิ้น'+(nx?' · มีหุ้นอีก '+(nx-list.length)+' ตัว ห้องจะอัปเกรดเป็น "'+ROOM_NAME[roomLevel(nx)]+'"':' · ห้องเต็มเลเวลแล้ว ✨')+'</small></div><button class="rexit" id="rx" type="button">🏃 ออกจากบ้าน</button></div>'
-   +'<div class="roomframe" id="rf">'+R.svg+'</div>'
-   +'<div class="rbar"><span>'+(list.length?'🤔 แตะของในห้องเพื่อเดาว่ามากับหุ้นตัวไหน':'ห้องยังว่างเปล่า… กด ⭐ ที่หุ้นในหน้าตารางหรือโหมดการ์ด แล้วจะมีของโผล่มาในห้อง')+'</span><span>ของแต่ละชิ้นเลือกจากธุรกิจจริงของหุ้นในบ้าน</span></div></div>';
-  $('#modal').classList.add('on'); $('#rx').onclick=closeP; $('#rx').focus();
+  const RM=ROOMS[ROOM_I], R=roomSVG(list,RM.id), nx=[1,3,6,10].find(n=>n>list.length);
+  $('#modal').innerHTML='<div class="roomwrap"><div class="rh"><div><h2>'+RM.e+' '+RM.n+' <small style="font-weight:600">· '+ROOM_NAME[R.level]+'</small></h2><small>เลเวลบ้าน '+R.level+'/4 · ห้องนี้มีของ '+R.items.length+' ชิ้น'+(nx?' · มีหุ้นอีก '+(nx-list.length)+' ตัว ทั้งบ้านจะอัปเกรด':' · บ้านเต็มเลเวลแล้ว ✨')+'</small></div><button class="rexit" id="rx" type="button">🏃 ออกจากบ้าน</button></div>'
+   +'<div class="roomframe" id="rf">'+R.svg+'<button class="rarrow l" id="rl" type="button" aria-label="ห้องก่อนหน้า">◀</button><button class="rarrow r" id="rr" type="button" aria-label="ห้องถัดไป">▶</button></div>'
+   +'<div class="rtabs">'+ROOMS.map((r,i)=>'<button type="button" data-i="'+i+'" aria-pressed="'+(i===ROOM_I)+'">'+r.e+' '+r.n+(R.counts[r.id]?' <b>'+R.counts[r.id]+'</b>':'')+'</button>').join('')+'</div>'
+   +'<div class="rbar"><span>'+(list.length?'🤔 แตะของเพื่อเดาว่ามากับหุ้นตัวไหน · ใช้ ◀ ▶ หรือปุ่มลูกศรบนคีย์บอร์ดเดินไปห้องอื่น':'บ้านยังว่างเปล่า… กด ⭐ ที่หุ้นในหน้าตารางหรือโหมดการ์ด แล้วจะมีของโผล่มาตามห้อง')+'</span></div></div>';
+  $('#modal').classList.add('on'); $('#rx').onclick=closeP;
+  $('#rl').onclick=()=>openRoom(ROOM_I-1); $('#rr').onclick=()=>openRoom(ROOM_I+1);
+  $('#modal').querySelectorAll('.rtabs button').forEach(b=>b.onclick=()=>openRoom(+b.dataset.i));
   $('#rf').querySelectorAll('.ritem').forEach(g=>g.addEventListener('click',()=>guessItem(R.items[+g.dataset.i],list)));
+  $('#rr').focus();
 }
+document.addEventListener('keydown',e=>{ if(!$('#rf')||!$('#modal').classList.contains('on')) return; if(e.key==='ArrowLeft') openRoom(ROOM_I-1); if(e.key==='ArrowRight') openRoom(ROOM_I+1); });
 function guessItem(it,list){
   const ans=it.who[0], pool=list.map(d=>d.t).filter(t=>!it.who.includes(t));
   const others=[...pool].sort(()=>Math.random()-.5).slice(0,2), opts=[ans,...others].sort(()=>Math.random()-.5);
@@ -605,9 +620,10 @@ function cityStep(w){
   w.x=p.x-48; w.y=p.y; w.el.style.zIndex=Math.round(p.y)+(w.talk>0?2000:0);
 }
 function placeHotspots(){
-  document.querySelectorAll('.hot').forEach(e=>e.remove()); if(map!=='city') return;
+  document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); if(map!=='city') return;
   Object.entries(PLACES).forEach(([k,P])=>{ const p=cityToScreen(P.x,P.y); const b=document.createElement('button'); b.className='hot'; b.type='button'; b.setAttribute('aria-label',P.n);
-    b.style.left=(p.x-60*p.s)+'px'; b.style.top=(p.y-60*p.s)+'px'; b.style.width=(120*p.s)+'px'; b.style.height=(110*p.s)+'px'; b.onclick=()=>openPlace(k); world.appendChild(b); });
+    b.style.left=(p.x-60*p.s)+'px'; b.style.top=(p.y-60*p.s)+'px'; b.style.width=(120*p.s)+'px'; b.style.height=(110*p.s)+'px'; b.onclick=()=>openPlace(k); world.appendChild(b);
+    const lb=document.createElement('button'); lb.type='button'; lb.className='plabel'; lb.textContent=P.e+' '+P.n; const q=cityToScreen(P.x,P.y-(P.ly||78)); lb.style.left=q.x+'px'; lb.style.top=q.y+'px'; lb.onclick=()=>openPlace(k); document.body.appendChild(lb); });
 }
 function openPlace(k){
   const P=PLACES[k], here=walkers.filter(w=>w.plans&&w.plans.slice(0,3).some(x=>x[0]===k));
@@ -655,9 +671,9 @@ function show(m){
   }
   { const it=macroBannerItems(J.macro); $('#foot').innerHTML=(it.length?'<div class="mbar">'+it.map(x=>'<span><b>'+x.lab+'</b> <i class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</i></span>').join('')+'</div>':'')+'แตะตัวละครเพื่อดูค่าพลัง · ข้อมูลอัปเดต '+new Date(J.updated_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}); }
   spawn(list);
-  $('#roomBtn').hidden=(m!=='home'); $('#mornBtn').hidden=(m!=='home'); houseHotspot(m);
+  $('#roomBtn').hidden=true; $('#mornBtn').hidden=(m!=='home'); houseHotspot(m);
   if(m==='home') setTimeout(maybeMorning,700);
-  if(m==='city') citySetup(); else { document.querySelectorAll('.hot').forEach(e=>e.remove()); drawPortraits(); }
+  if(m==='city') citySetup(); else { document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); drawPortraits(); }
   buildDeck(); applySky();
   setTimeout(morningRound,800);
   try{ history.replaceState(null,'','#'+m); }catch(e){}
@@ -687,7 +703,7 @@ $('#modal').onclick=e=>{ if(e.target.id==='modal') closeP(); };
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeP(); });
 
 $('#deckBtn').onclick=openDeck;
-$('#roomBtn').onclick=openRoom;
+$('#roomBtn').onclick=()=>openRoom(0);
 $('#mornBtn').onclick=()=>{ if(!openMorning()){ $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 6px">📰 ข่าวเช้า</h2><p>ยังไม่มีข่าวของหุ้นในบ้าน ลองกด ⭐ เพิ่มหุ้นก่อน</p><button class="btn alt" id="px">ปิด</button></div>'; $('#modal').classList.add('on'); $('#px').onclick=closeP; } };
 $('#metBtn').onclick=()=>{ const on=!document.body.classList.contains('showmeters'); document.body.classList.toggle('showmeters',on); $('#metBtn').setAttribute('aria-pressed',on); try{ localStorage.setItem('meters',on?'1':'0'); }catch(e){} };
 try{ if(localStorage.getItem('meters')!=='0'&&innerWidth>=600){ document.body.classList.add('showmeters'); $('#metBtn').setAttribute('aria-pressed','true'); } }catch(e){}
