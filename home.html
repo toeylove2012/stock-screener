@@ -22,7 +22,8 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .maps button[aria-pressed="true"]{background:#1d2230;color:#fff}
 .links{display:flex;gap:6px}
 .links a{font-size:12px;font-weight:700;text-decoration:none;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.85);color:#0b6e6e;box-shadow:0 4px 14px rgba(20,30,60,.15)}
-.walker{position:absolute;left:0;top:0;will-change:transform;cursor:pointer;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent}
+.walker.inside{opacity:0;pointer-events:none}.walker.inside .body{transform:scale(.5) translateY(30px)}
+.walker{transition:opacity .45s;position:absolute;left:0;top:0;will-change:transform;cursor:pointer;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent}
 .walker .body{width:96px;height:96px;transition:transform .2s}
 .walker.moving .body{animation:step .38s ease-in-out infinite}
 @keyframes step{0%,100%{transform:translateY(0) rotate(var(--lean,0deg))}50%{transform:translateY(-6px) rotate(var(--lean,0deg))}}
@@ -330,8 +331,8 @@ function spawn(list){
 }
 // เวลาแสดงตามความยาวข้อความ (อ่านทัน): ขั้นต่ำ ~4.5 วิ สูงสุด 11 วิ
 const readMs=t=>Math.min(11000,4500+t.length*90);
-const busy=w=>w.talk>0||(w.busy||0)>Date.now();
-const talking=()=>{ const ids=new Set(); walkers.forEach(w=>{ if(busy(w)) ids.add(w.conv||w.d.t); }); return ids.size; };
+const busy=w=>!!w.in||w.talk>0||(w.busy||0)>Date.now();
+const talking=()=>{ const ids=new Set(); walkers.forEach(w=>{ if(!w.in&&(w.talk>0||(w.busy||0)>Date.now())) ids.add(w.conv||w.d.t); }); return ids.size; };
 
 /* ---------- บทสนทนาหลายประโยค ---------- */
 const TODAY=new Date().toLocaleDateString('en-CA');
@@ -380,7 +381,7 @@ function morningRound(){
   const awake=walkers.filter(w=>!w.sleep), used=new Set(), pairs=[];
   awake.forEach(a=>{ if(used.has(a)) return; const fr=awake.find(o=>o!==a&&!used.has(o)&&relOf(a.d.t,o.d.t)); if(fr){ used.add(a); used.add(fr); pairs.push([a,fr]); } });
   const rest=awake.filter(w=>!used.has(w)); for(let i=0;i+1<rest.length;i+=2) pairs.push([rest[i],rest[i+1]]);
-  pairs.filter(([a,b])=>!greeted(a.d.t,b.d.t)).slice(0,4).forEach(([a,b],k)=>setTimeout(()=>{ if(!a.el.isConnected||greeted(a.d.t,b.d.t)||busy(a)||busy(b)) return; if(map==='city'){ b.dest={x:a.mx+80,y:a.my+4}; b.wait=0; a.wait=Math.max(a.wait,260); } else { b.tx=Math.min(Math.max(a.x+100,area().x0),area().x1); b.ty=a.y; a.wait=Math.max(a.wait,150); } setTimeout(()=>{ if(a.el.isConnected&&!greeted(a.d.t,b.d.t)) startGreet(a,b); },2200); },1200+k*14000));
+  pairs.filter(([a,b])=>!greeted(a.d.t,b.d.t)).slice(0,4).forEach(([a,b],k)=>setTimeout(()=>{ if(!a.el.isConnected||greeted(a.d.t,b.d.t)||busy(a)||busy(b)) return; if(map==='city'){ if(b.mode==='enter') return; b.dest={x:a.mx+80,y:a.my+4}; b.mode='meet'; b.wait=0; a.wait=Math.max(a.wait,260); } else { b.tx=Math.min(Math.max(a.x+100,area().x0),area().x1); b.ty=a.y; a.wait=Math.max(a.wait,150); } setTimeout(()=>{ if(a.el.isConnected&&!a.in&&!b.in&&!greeted(a.d.t,b.d.t)) startGreet(a,b); },2200); },1200+k*14000));
 }
 /* ---------- อารมณ์และท่าทาง ---------- */
 const EMO_RULES=[
@@ -614,23 +615,44 @@ function meetFx(a,b){
 }
 /* ---------- เมือง ---------- */
 const jit=(p,r)=>({x:p[0]+(Math.random()*2-1)*r,y:p[1]+(Math.random()*.8-.4)*r*.6});
+/* ชีวิตในเมือง: ทุกตัวเริ่มอยู่ในตึกบริษัทตัวเอง (ตัวในบ้านเราเริ่มจากย่านที่พัก) → ทยอยออกมาเดินไปที่ที่อยากไป → เดินเข้าตึก
+   อยู่ข้างในสักพัก แล้วสลับกันออกมาเดินเล่น/ไปที่ต่อไป · จำกัดจำนวนตัวที่อยู่ข้างนอกพร้อมกันไม่ให้แน่นจอ */
+const CAP=()=>innerWidth<600?5:8;
+const outsideN=()=>walkers.filter(w=>!w.in).length;
+function setIn(w,v){ w.in=v; w.el.classList.toggle('inside',v); if(v){ w.el.querySelector('.bubble').classList.remove('on'); w.talk=0; w.el.classList.remove('moving'); } }
 function citySetup(){
+  const W=getW();
   walkers.forEach((w,i)=>{
-    w.plans=placesFor(w.d,J.macro); w.pi=0; const keys=Object.keys(PLACES), st=jit(PLACES[NIGHT_C?'home':keys[Math.floor(Math.random()*keys.length)]].spot,90); w.mx=st.x; w.my=st.y;
-    w.dest=jit(PLACES[w.plans[0][0]].spot,70); w.wait=Math.random()*200; w.el.style.transformOrigin='0 0'; w.said={};
+    w.plans=placesFor(w.d,J.macro); w.pi=0; w.fav=W.has(w.d.t); w.said={}; w.el.style.transformOrigin='0 0';
+    const hq=HQ_AT[w.d.t], o=(!w.fav&&hq)?{x:hq.x,y:hq.y+6}:jit(PLACES.home.spot,50);
+    w.mx=o.x; w.my=o.y; w.at=(!w.fav&&hq)?'hq:'+w.d.t:'home'; w.mode='leave'; w.dest=null; w.wait=0;
+    setIn(w,true); w.exitAt=Date.now()+800+i*1400+Math.random()*900;
   });
   placeHotspots(); drawPortraits();
 }
+function spotOf(k){ return k&&k.startsWith('hq:')&&HQ_AT[k.slice(3)]?{x:HQ_AT[k.slice(3)].x,y:HQ_AT[k.slice(3)].y+6}:PLACES[k]?{x:PLACES[k].spot[0],y:PLACES[k].spot[1]}:{x:800,y:470}; }
+function exitBuilding(w){
+  const d=spotOf(w.at); w.mx=d.x; w.my=d.y; setIn(w,false);
+  const n=Math.min(w.plans.length,3), cur=w.plans[w.pi]&&w.plans[w.pi][0];
+  const lv=w.mode==='leave'; if(!lv && PLACES[w.at] && (Math.random()<.5||n<2)){ w.mode='stroll'; w.hops=2+Math.floor(Math.random()*2); w.dest=jit([d.x,d.y],110); }
+  else { if(!lv&&PLACES[w.at]) w.pi=(w.pi+1)%n; w.mode='go'; w.dest=jit(PLACES[w.plans[w.pi][0]].spot,22); }
+  w.wait=20;
+}
 function cityStep(w){
-  if(!w.sleep && w.wait<=0){
+  const now=Date.now();
+  if(w.in){ if(!w.sleep&&now>=w.exitAt){ if(outsideN()<CAP()) exitBuilding(w); else w.exitAt=now+2500+Math.random()*4000; } }
+  else if(w.wait>0){ w.wait--; w.el.classList.remove('moving'); }
+  else if(w.mode==='enter'){ if(w.talk<=0&&(w.busy||0)<=now){ setIn(w,true); w.exitAt=now+18000+Math.random()*32000; } }
+  else if(w.dest){
     const dx=w.dest.x-w.mx, dy=w.dest.y-w.my, dist=Math.hypot(dx,dy);
-    if(dist<3){
-      const pl=w.plans[w.pi]; w.at=pl[0]; w.wait=500+Math.random()*700;
-      if(!w.said[pl[0]]&&!busy(w)&&talking()<2&&Math.random()<.7){ w.said[pl[0]]=1; say(w,pl[1]); }
-      w.pi=(w.pi+1)%Math.min(w.plans.length,3); w.dest=jit(PLACES[w.plans[w.pi][0]].spot,70);
-      w.el.classList.remove('moving');
+    if(dist<3){ w.el.classList.remove('moving'); w.dest=null;
+      if(w.mode==='meet'){ w.mode='go'; w.dest=jit(PLACES[w.plans[w.pi][0]].spot,22); w.wait=60; }
+      else if(w.mode==='go'){ const pl=w.plans[w.pi]; w.at=pl[0];
+        if(!w.said[pl[0]]&&!busy(w)&&talking()<2&&Math.random()<.75){ w.said[pl[0]]=1; say(w,pl[1]); }
+        w.mode='enter'; w.wait=70+Math.random()*60; }
+      else if(w.mode==='stroll'){ w.hops--; const s=spotOf(w.at); if(w.hops>0){ w.dest=jit([s.x,s.y],110); w.wait=60+Math.random()*140; } else { w.mode='go'; w.dest=jit([s.x,s.y],18); w.wait=30; } }
     } else { const sp=1.15; w.mx+=dx/dist*sp; w.my+=dy/dist*sp; w.el.classList.add('moving'); w.el.style.setProperty('--lean',(dx>0?6:-6)+'deg'); }
-  } else if(w.wait>0){ w.wait--; w.el.classList.remove('moving'); }
+  }
   const p=cityToScreen(w.mx,w.my), k=Math.max(.42,Math.min(1.05,p.s*.95));
   w.el.style.transform='translate('+(p.x-48*k)+'px,'+(p.y-112*k)+'px) scale('+k.toFixed(3)+')';
   w.x=p.x-48; w.y=p.y; w.el.style.zIndex=Math.round(p.y)+(w.talk>0?2000:0);
@@ -647,11 +669,13 @@ function hitPlace(cx,cy){ const f=cityFit(), mx=(cx-f.ox)/f.s, my=(cy-f.oy)/f.s;
   plBoxes().forEach(b=>{ if(mx>=b.x-6&&mx<=b.x+b.w+6&&my>=b.y-6&&my<=b.y+b.h+6&&(!best||b.w*b.h<best.w*best.h)) best=b; }); return best?best.k:null; }
 function setHover(k){ const lb=$('#plab'); HOV=k; document.querySelectorAll('#citysvg .plo').forEach(e=>e.remove()); const hb=k&&plBoxes().find(b=>b.k===k); if(hb){ const c=hb.g.cloneNode(true); c.removeAttribute('data-pl'); c.setAttribute('class','plo'); c.querySelectorAll('text').forEach(t=>t.remove()); hb.g.parentNode.insertBefore(c,hb.g); } world.classList.toggle('ptr',!!k);
   if(!lb) return; if(!k){ lb.classList.remove('on'); return; } placeLabel(); lb.classList.add('on'); }
-function placeLabel(){ const lb=$('#plab'); if(!lb||!HOV) return; const b=plBoxes().find(x=>x.k===HOV); if(!b) return; const P=PLACES[HOV]; lb.textContent=P.e+' '+P.n;
+function placeLabel(){ const lb=$('#plab'); if(!lb||!HOV) return; const b=plBoxes().find(x=>x.k===HOV); if(!b) return; const inside=walkers.filter(w=>w.in&&w.at===HOV).length; if(HOV.startsWith('hq:')){ const t=HOV.slice(3), w=walkers.find(x=>x.d.t===t); lb.textContent='🏢 สำนักงาน '+t+(w?(w.in&&w.at===HOV?' · อยู่ข้างใน':' · ออกไปข้างนอก'):''); } else { const P=PLACES[HOV]; lb.textContent=P.e+' '+P.n+(inside?' · 👥 '+inside:''); }
   let q=cityToScreen(b.x+b.w/2,b.y), y=q.y-8; if(y<110){ q=cityToScreen(b.x+b.w/2,b.y+b.h); y=q.y+lb.offsetHeight+8; } lb.style.left=clampN(q.x,70,innerWidth-70)+'px'; lb.style.top=y+'px'; }
 function openPlace(k){
+  if(k.startsWith('hq:')){ const d=DATA.find(x=>x.t===k.slice(3)); if(d) openP(d); return; }
+  const inN=walkers.filter(w=>w.in&&w.at===k);
   const P=PLACES[k], here=walkers.filter(w=>w.plans&&w.plans.slice(0,3).some(x=>x[0]===k));
-  $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 4px;font-size:20px">'+P.e+' '+P.n+'</h2><p style="font-size:12px;color:#5b6477;margin:0 0 10px">ใครแวะที่นี่วันนี้ และเพราะอะไร (จากตัวเลขจริง)</p>'
+  $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 4px;font-size:20px">'+P.e+' '+P.n+'</h2><p style="font-size:12px;color:#5b6477;margin:0 0 10px">'+(inN.length?'อยู่ข้างในตอนนี้: <b>'+inN.map(w=>w.d.t).join(', ')+'</b><br>':'')+'ใครแวะที่นี่วันนี้ และเพราะอะไร (จากตัวเลขจริง)</p>'
    +(here.length?here.map(w=>'<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #e4e8f0;cursor:pointer" data-t="'+w.d.t+'"><div style="width:46px;height:46px;flex:none">'+charSVG(w.d)+'</div><div style="font-size:13px"><b>'+w.d.t+'</b><br>'+w.plans.find(x=>x[0]===k)[1]+'</div></div>').join(''):'<p style="font-size:13px">วันนี้ยังไม่มีใครแวะมา</p>')
    +'<div class="acts"><button class="btn alt" id="px">ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#px').onclick=closeP; $('#px').focus();
@@ -699,7 +723,7 @@ function show(m){
   if(m==='city'){
     const W=getW(), fav=DATA.filter(d=>W.has(d.t)), lim=innerWidth<600?14:26;
     list=[...fav.sort((a,b)=>(b.pw||0)-(a.pw||0)), ...DATA.filter(d=>!W.has(d.t)&&d.pw!=null).sort((a,b)=>b.pw-a.pw)].slice(0,lim);
-    $('#scene').innerHTML=cityScene(); positionCity(); $('#scene').style.background=NIGHT_C?'linear-gradient(#16224a 0 35%,#3d6f53 35%)':'linear-gradient(#9bd8ff 0 35%,#8fd77c 35%)';
+    $('#scene').innerHTML=cityScene(list.filter(d=>!W.has(d.t))); positionCity(); $('#scene').style.background=NIGHT_C?'linear-gradient(#16224a 0 35%,#3d6f53 35%)':'linear-gradient(#9bd8ff 0 35%,#8fd77c 35%)';
     $('#mtitle').textContent='🏙️ เมืองหุ้น'; $('#msub').textContent='หุ้นที่คุณกด ⭐ ('+fav.length+') + ตัวท็อปของวัน · แต่ละตัวไปไหนขึ้นกับตัวเลขจริง · ชี้/แตะตึกเพื่อดูชื่อ · กดค้างลาก หรือปุ่มลูกศร เพื่อเลื่อนเมือง';
   } else if(m==='home'){
     const W=getW(); list=DATA.filter(d=>W.has(d.t)).sort((a,b)=>(b.pw||0)-(a.pw||0)).slice(0,innerWidth<600?15:40);
