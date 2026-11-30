@@ -22,6 +22,9 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .maps button[aria-pressed="true"]{background:#1d2230;color:#fff}
 .links{display:flex;gap:6px}
 .links a{font-size:12px;font-weight:700;text-decoration:none;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.85);color:#0b6e6e;box-shadow:0 4px 14px rgba(20,30,60,.15)}
+.plane{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;z-index:99999;text-align:center}.plane svg{display:block;transition:transform .3s}.plane b{display:inline-block;background:#fff;border:2px solid #2b2840;border-radius:8px;padding:0 6px;font-size:13px;margin-top:-4px}
+#citynav{position:fixed;right:14px;bottom:200px;z-index:55}#citynav select{font:inherit;font-size:13px;font-weight:700;border:2px solid #1d2230;border-radius:10px;padding:6px 8px;background:#fff;box-shadow:0 3px 0 #1d2230;max-width:220px}
+@media (max-width:600px){#citynav{bottom:200px;right:8px}#citynav select{font-size:12px;max-width:170px}}
 .car{position:absolute;left:0;top:0;width:140px;height:100px;transform-origin:0 0;pointer-events:none;will-change:transform}.car .cy{display:none}.car[data-ax=y] .cx{display:none}.car[data-ax=y] .cy{display:block}.car svg{display:block}
 .walker.inside{opacity:0;pointer-events:none}.walker.inside .body{transform:scale(.5) translateY(30px)}
 .walker{transition:opacity .45s;position:absolute;left:0;top:0;will-change:transform;cursor:pointer;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent}
@@ -332,8 +335,8 @@ function spawn(list){
 }
 // เวลาแสดงตามความยาวข้อความ (อ่านทัน): ขั้นต่ำ ~4.5 วิ สูงสุด 11 วิ
 const readMs=t=>Math.min(11000,4500+t.length*90);
-const busy=w=>!!w.in||w.talk>0||(w.busy||0)>Date.now();
-const talking=()=>{ const ids=new Set(); walkers.forEach(w=>{ if(!w.in&&(w.talk>0||(w.busy||0)>Date.now())) ids.add(w.conv||w.d.t); }); return ids.size; };
+const busy=w=>!!w.in||!!w.fly||w.talk>0||(w.busy||0)>Date.now();
+const talking=()=>{ const ids=new Set(); walkers.forEach(w=>{ if(!w.in&&!w.fly&&(w.talk>0||(w.busy||0)>Date.now())) ids.add(w.conv||w.d.t); }); return ids.size; };
 
 /* ---------- บทสนทนาหลายประโยค ---------- */
 const TODAY=new Date().toLocaleDateString('en-CA');
@@ -618,51 +621,46 @@ function meetFx(a,b){
 const jit=(p,r)=>({x:p[0]+(Math.random()*2-1)*r,y:p[1]+(Math.random()*.8-.4)*r*.6});
 /* ชีวิตในเมือง: ทุกตัวเริ่มอยู่ในตึกบริษัทตัวเอง (ตัวในบ้านเราเริ่มจากย่านที่พัก) → ทยอยออกมาเดินไปที่ที่อยากไป → เดินเข้าตึก
    อยู่ข้างในสักพัก แล้วสลับกันออกมาเดินเล่น/ไปที่ต่อไป · จำกัดจำนวนตัวที่อยู่ข้างนอกพร้อมกันไม่ให้แน่นจอ */
-const CAP=()=>innerWidth<600?5:8;
+const CAP=()=>innerWidth<600?6:12;
 const outsideN=()=>walkers.filter(w=>!w.in).length;
 function setIn(w,v){ w.in=v; w.el.classList.toggle('inside',v); if(v){ w.el.querySelector('.bubble').classList.remove('on'); w.talk=0; w.el.classList.remove('moving'); } }
+const near=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<1e-3;
+const onRoad=(C,p)=>onV(C,p)||onH(C,p);
 function citySetup(){
   const W=getW();
   walkers.forEach((w,i)=>{
     w.plans=placesFor(w.d,J.macro); w.pi=0; w.fav=W.has(w.d.t); w.said={}; w.el.style.transformOrigin='0 0'; w.lane=(Math.random()*2-1)*.3;
-    w.at=(!w.fav&&HQ_AT[w.d.t])?'hq:'+w.d.t:'home'; const P=placeOf(w.at); w.g=P.door.slice(); w.path=[]; w.mode='leave'; w.wait=0;
-    setIn(w,true); w.exitAt=Date.now()+800+i*1400+Math.random()*900;
+    w.at=(!w.fav&&HQ_AT[w.d.t])?'hq:'+w.d.t:'home'; const P=placeOf(w.at); w.city=P.city; w.g=P.door.slice(); w.path=[]; w.mode='leave'; w.wait=0;
+    setIn(w,true); w.exitAt=Date.now()+800+i*1100+Math.random()*900;
   });
-  makeCars(); placeHotspots(); drawPortraits();
+  makeCars(); placeHotspots(); drawPortraits(); cityNav();
 }
-/* รถวิ่งตามถนน (ชิดขวา) · รถน้ำมันวิ่งจากเขตโรงกลั่นเข้าเมือง */
-let CARS=[];
-function roadPts(){ const p=[]; RX.forEach(x=>RY.forEach(y=>p.push([x,y]))); return p; }
-function makeCars(){ CARS=[]; const n=innerWidth<600?5:10, cols=['#e2455f','#5fa2f5','#ffd23f','#3fa34d','#f4f6fb','#ff8fbd','#ff7a3d','#8a96a8'], pts=roadPts();
-  for(let i=0;i<n+3;i++){ const kind=i<2?'tanker':i===2?'truck':'car', col=kind==='tanker'?'#e2553f':kind==='truck'?'#5fa2f5':cols[i%cols.length];
-    const el=document.createElement('div'); el.className='car'; el.innerHTML='<div class="cx">'+carSVG('x',col,kind)+'</div><div class="cy">'+carSVG('y',col,kind)+'</div>'; world.appendChild(el);
-    const st=kind==='tanker'?[RX[i%2],RY[0]]:pts[Math.floor(Math.random()*pts.length)]; CARS.push({el,kind,g:st.slice(),path:[],wait:Math.random()*200,sp:kind==='car'?.045:.032}); } }
-function carNext(c){ const pts=roadPts(); let t;
-  if(c.kind==='tanker') t=c.g[1]<=RY[0]+1e-3?pts.filter(p=>p[1]>=RY[2])[Math.floor(Math.random()*pts.filter(p=>p[1]>=RY[2]).length)]:[RX[Math.floor(Math.random()*2)],RY[0]];
-  else t=pts[Math.floor(Math.random()*pts.length)];
-  c.path=near(t,c.g)?[]:route(c.g,t); c.wait=c.kind==='tanker'?120:20+Math.random()*120; }
-function carsStep(){ const f=cityFit(); CARS.forEach(c=>{
-  if(c.wait>0) c.wait--; else if(!c.path.length) carNext(c);
-  else { const t=c.path[0], dx=t[0]-c.g[0], dy=t[1]-c.g[1], d=Math.hypot(dx,dy); if(d<=c.sp){ c.g=t.slice(); c.path.shift(); } else { c.g=[c.g[0]+dx/d*c.sp,c.g[1]+dy/d*c.sp]; c.dir=[Math.sign(Math.round(dx*1e3)),Math.sign(Math.round(dy*1e3))]; } }
-  const dir=c.dir||[1,0], ax=dir[0]!==0?'x':'y', lane=.24, off=ax==='x'?[0,dir[0]>0?lane:-lane]:[dir[1]>0?-lane:lane,0];
-  const p=gridToScreen(c.g[0]+off[0],c.g[1]+off[1]), k=f.s*1.05;
-  c.el.style.transform='translate('+(p.x-70*k)+'px,'+(p.y-60*k)+'px) scale('+k.toFixed(3)+')'; c.el.style.zIndex=Math.round(p.y)-1; c.el.dataset.ax=ax; }); }
-const near=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<1e-3;
-function pathTo(w,k){ const A=placeOf(w.at), B=placeOf(k); const start=(onV(w.g)||onH(w.g))?w.g:A.road; const p=[]; if(!near(start,w.g)) p.push(start);
-  return p.concat(near(start,B.road)?[]:route(start,B.road),[B.door]); }
+/* ไปที่ไหน: เมืองเดียวกันเดินตามถนน · ต่างเมืองเดินไปจุดขึ้นเครื่อง แล้วบิน */
+function pathTo(w,k){ const C=CITIES[w.city], B=placeOf(k), A=placeOf(w.at), start=onRoad(C,w.g)?w.g:A.road, p=[]; if(!near(start,w.g)) p.push(start);
+  if(B.city!==w.city){ w.flyTo=k; return p.concat(near(start,C.gate)?[]:route(C,start,C.gate)); }
+  w.flyTo=null; return p.concat(near(start,B.road)?[]:route(C,start,B.road),[B.door]); }
 function exitBuilding(w){
   const P=placeOf(w.at); w.g=P.door.slice(); setIn(w,false);
-  const n=Math.min(w.plans.length,3), lv=w.mode==='leave';
-  if(!lv && PLACES[w.at] && (Math.random()<.5||n<2)){ // เดินเล่นแถวหน้าตึกแล้วกลับเข้าไป
-    const rd=P.road, along=onV(rd)&&!onH(rd)?1:0, q=rd.slice(); q[along]=clampN(q[along]+(Math.random()<.5?-1:1)*(1+Math.random()*2),along?RY[0]:RX[0],along?RY[5]:RX[4]);
+  const n=Math.min(w.plans.length,3), lv=w.mode==='leave', C=CITIES[w.city];
+  if(!lv && PLACES[w.at] && (Math.random()<.5||n<2)){
+    const rd=P.road, along=onV(C,rd)&&!onH(C,rd)?1:0, q=rd.slice(); q[along]=clampN(q[along]+(Math.random()<.5?-1:1)*(1+Math.random()*2),along?C.RY[0]:C.RX[0],along?C.RY[C.bh]:C.RX[C.bw]);
     w.mode='stroll'; w.path=[rd,q,rd,P.door]; }
   else { if(!lv&&PLACES[w.at]) w.pi=(w.pi+1)%n; const k=w.plans[w.pi][0]; w.target=k; w.mode='go'; w.path=pathTo(w,k); }
   w.wait=20;
 }
-function cityMeet(b,a){ if(b.in||a.in||b.mode==='enter'||!(onV(a.g)||onH(a.g))||!(onV(b.g)||onH(b.g))) return false;
-  const t=a.g.slice(); b.path=route(b.g,t); b.mode='meet'; b.wait=0; return true; }
+function cityMeet(b,a){ if(b.in||a.in||b.fly||a.fly||b.city!==a.city||b.mode==='enter') return false; const C=CITIES[a.city]; if(!onRoad(C,a.g)||!onRoad(C,b.g)) return false;
+  b.path=route(C,b.g,a.g.slice()); b.mode='meet'; b.flyTo=null; b.wait=0; return true; }
+/* เครื่องบินระหว่างเมือง */
+function takeOff(w){ const A=CITIES[w.city], B=CITIES[placeOf(w.flyTo).city]; setIn(w,true); w.in=false; w.fly={t0:Date.now(),dur:2500+Math.hypot(B.gate[0]-A.gate[0],B.gate[1]-A.gate[1])*90,A:A.gate,B:B.gate};
+  const el=document.createElement('div'); el.className='plane'; el.innerHTML='<svg viewBox="-40 -24 80 48" width="80" height="48"><path d="M-30 0 Q-34 -6 -24 -6 H20 Q32 -6 34 0 Q32 6 20 6 H-24 Q-34 6 -30 0Z" fill="#fff" stroke="#2b2840" stroke-width="2.5"/><path d="M-4 -5 L-14 -22 H-6 L10 -5Z M-4 5 L-14 22 H-6 L10 5Z" fill="#5fa2f5" stroke="#2b2840" stroke-width="2"/><path d="M-26 -5 L-32 -16 H-26 L-18 -5Z" fill="#e2455f" stroke="#2b2840" stroke-width="2"/><circle cx="24" cy="-1" r="3" fill="#bfe6ff"/></svg><b>'+w.d.t+'</b>'; world.appendChild(el); w.planeEl=el; }
+function flyStep(w){ const F=w.fly, t=Math.min(1,(Date.now()-F.t0)/F.dur), g=[F.A[0]+(F.B[0]-F.A[0])*t,F.A[1]+(F.B[1]-F.A[1])*t], p=gridToScreen(g[0],g[1]), lift=Math.sin(Math.PI*t)*Math.min(260,F.dur/20)*p.s*2;
+  const a=gridToScreen(F.A[0],F.A[1]), b=gridToScreen(F.B[0],F.B[1]), k=clampN(p.s*1.6,.35,1.3), flip=b.x<a.x?-1:1;
+  w.planeEl.style.transform='translate('+(p.x-40*k)+'px,'+(p.y-lift-24*k)+'px) scale('+k.toFixed(3)+')'; w.planeEl.querySelector('svg').style.transform='scaleX('+flip+')';
+  if(t>=1){ w.planeEl.remove(); w.planeEl=null; w.fly=null; const k2=w.flyTo, B=placeOf(k2), C=CITIES[B.city]; w.city=B.city; w.g=C.gate.slice(); w.flyTo=null; setIn(w,false);
+    w.path=(near(C.gate,B.road)?[]:route(C,C.gate,B.road)).concat([B.door]); w.mode=w.mode==='meet'?'go':w.mode; } }
 function cityStep(w){
   const now=Date.now();
+  if(w.fly){ flyStep(w); return; }
   if(w.in){ if(!w.sleep&&now>=w.exitAt){ if(outsideN()<CAP()) exitBuilding(w); else w.exitAt=now+2500+Math.random()*4000; } }
   else if(w.wait>0){ w.wait--; w.el.classList.remove('moving'); }
   else if(w.mode==='enter'){ if(w.talk<=0&&(w.busy||0)<=now){ setIn(w,true); w.exitAt=now+18000+Math.random()*32000; } }
@@ -671,17 +669,39 @@ function cityStep(w){
     if(dist<=sp){ w.g=t.slice(); w.path.shift(); }
     else { w.g=[w.g[0]+dx/dist*sp, w.g[1]+dy/dist*sp]; w.el.classList.add('moving'); w.el.style.setProperty('--lean',((dx-dy)>0?6:-6)+'deg'); }
     if(!w.path.length){ w.el.classList.remove('moving');
-      if(w.mode==='meet'){ w.mode='go'; w.path=pathTo(w,w.target||w.plans[w.pi][0]); w.wait=60; }
+      if(w.flyTo){ if(w.talk<=0&&(w.busy||0)<=now){ takeOff(w); return; } else w.path=[w.g.slice()]; }
+      else if(w.mode==='meet'){ w.mode='go'; w.path=pathTo(w,w.target||w.plans[w.pi][0]); w.wait=60; }
       else if(w.mode==='go'){ const k=w.target||w.plans[w.pi][0]; w.at=k; const pl=w.plans.find(x=>x[0]===k);
         if(pl&&!w.said[k]&&!busy(w)&&talking()<2&&Math.random()<.75){ w.said[k]=1; say(w,pl[1]); }
         w.mode='enter'; w.wait=70+Math.random()*60; }
       else { w.mode='enter'; w.wait=30; } }
   }
-  const off=(onV(w.g)&&!onH(w.g))?[w.lane,0]:(onH(w.g)&&!onV(w.g))?[0,w.lane]:[0,0];
-  const p=gridToScreen(w.g[0]+off[0],w.g[1]+off[1]), k=clampN(p.s*1.15,.38,1.1);
+  const C=CITIES[w.city], off=(onV(C,w.g)&&!onH(C,w.g))?[w.lane,0]:(onH(C,w.g)&&!onV(C,w.g))?[0,w.lane]:[0,0];
+  const p=gridToScreen(w.g[0]+off[0],w.g[1]+off[1]), k=clampN(p.s*1.15,.14,1.1);
   w.el.style.transform='translate('+(p.x-48*k)+'px,'+(p.y-112*k)+'px) scale('+k.toFixed(3)+')';
   w.x=p.x-48; w.y=p.y; w.el.style.zIndex=Math.round(p.y)+(w.talk>0?2000:0);
 }
+/* รถ: วิ่งในเมือง + รถบรรทุกบนทางหลวงระหว่างเมือง */
+let CARS=[];
+function roadPts(C){ const p=[]; C.RX.forEach(x=>C.RY.forEach(y=>p.push([x,y]))); return p; }
+function makeCars(){ CARS=[]; const cols=['#e2455f','#5fa2f5','#ffd23f','#3fa34d','#f4f6fb','#ff8fbd','#ff7a3d','#8a96a8'], mob=innerWidth<600;
+  const mk=(kind,col)=>{ const el=document.createElement('div'); el.className='car'; el.innerHTML='<div class="cx">'+carSVG('x',col,kind)+'</div><div class="cy">'+carSVG('y',col,kind)+'</div>'; world.appendChild(el); return el; };
+  Object.values(CITIES).forEach((C,i)=>{ const n=mob?1:(C.bw*C.bh>=4?4:2); for(let j=0;j<n;j++){ const kind=C.id==='hou'&&j===0?'tanker':'car', pts=roadPts(C), st=pts[Math.floor(Math.random()*pts.length)];
+    CARS.push({el:mk(kind,kind==='tanker'?'#e2553f':cols[(i+j)%cols.length]),kind,C,g:st.slice(),path:[],wait:Math.random()*200,sp:.04}); } });
+  HWY.forEach(([a,b],i)=>{ if(mob&&i%2) return; const pts=hwyPts(a,b), kind=i%3===0?'tanker':'truck'; CARS.push({el:mk(kind,kind==='tanker'?'#e2553f':'#5fa2f5'),kind,hw:pts,g:pts[0].slice(),path:pts.slice(1),back:false,wait:Math.random()*300,sp:.06}); }); }
+function carNext(c){ if(c.hw){ c.back=!c.back; c.path=(c.back?c.hw.slice().reverse():c.hw.slice()).slice(1); c.wait=120; return; }
+  const pts=roadPts(c.C), t=pts[Math.floor(Math.random()*pts.length)]; c.path=near(t,c.g)?[]:route(c.C,c.g,t); c.wait=20+Math.random()*120; }
+function carsStep(){ const f=cityFit(), W=innerWidth, H=innerHeight; CARS.forEach(c=>{
+  if(c.wait>0) c.wait--; else if(!c.path.length) carNext(c);
+  else { const t=c.path[0], dx=t[0]-c.g[0], dy=t[1]-c.g[1], d=Math.hypot(dx,dy); if(d<=c.sp){ c.g=t.slice(); c.path.shift(); } else { c.g=[c.g[0]+dx/d*c.sp,c.g[1]+dy/d*c.sp]; c.dir=[Math.sign(Math.round(dx*1e3)),Math.sign(Math.round(dy*1e3))]; } }
+  const dir=c.dir||[1,0], ax=dir[0]!==0?'x':'y', lane=c.hw?.3:.24, off=ax==='x'?[0,dir[0]>0?lane:-lane]:[dir[1]>0?-lane:lane,0];
+  const p=gridToScreen(c.g[0]+off[0],c.g[1]+off[1]), k=f.s*1.05; if(p.x<-200||p.x>W+200||p.y<-200||p.y>H+200){ c.el.style.display='none'; return; } c.el.style.display='';
+  c.el.style.transform='translate('+(p.x-70*k)+'px,'+(p.y-60*k)+'px) scale('+k.toFixed(3)+')'; c.el.style.zIndex=Math.round(p.y)-1; c.el.dataset.ax=ax; }); }
+/* ปุ่มลัดไปแต่ละเมือง */
+function cityNav(){ let nav=$('#citynav'); if(!nav){ nav=document.createElement('div'); nav.id='citynav'; document.body.appendChild(nav); }
+  nav.innerHTML='<select aria-label="ไปที่เมือง"><option value="">📍 ไปที่เมือง…</option><option value="__all">🗺️ ดูทั้งประเทศ</option>'+Object.values(CITIES).map(C=>{ const n=walkers.filter(w=>w.city===C.id).length; return '<option value="'+C.id+'">'+C.n+(n?' · '+n+' ตัว':'')+'</option>'; }).join('')+'</select>';
+  nav.querySelector('select').onchange=e=>{ const v=e.target.value; if(v==='__all'){ CITY_Z=.3; CITY_PX=0; CITY_PY=0; positionCity(); placeLabel(); } else if(v) flyCam(v,Math.max(CITY_Z,1)); e.target.value=''; e.target.blur(); };
+  nav.style.display=map==='city'?'':'none'; }
 function placeHotspots(){
   document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); PL_BOX=null; HOV=null; const dp=$('#dpad'); if(dp) dp.classList.toggle('on',map==='city'); if(map!=='city') return;
   const lb=document.createElement('button'); lb.type='button'; lb.className='plabel'; lb.id='plab'; lb.onclick=()=>{ if(HOV) openPlace(HOV); }; document.body.appendChild(lb);
@@ -767,7 +787,7 @@ function show(m){
   spawn(list);
   $('#roomBtn').hidden=true; $('#mornBtn').hidden=(m!=='home'); houseHotspot(m);
   if(m==='home') setTimeout(maybeMorning,700);
-  if(m==='city') citySetup(); else { document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); HOV=null; const dp=$('#dpad'); if(dp) dp.classList.remove('on'); drawPortraits(); }
+  if(m==='city') citySetup(); else { document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); HOV=null; const dp=$('#dpad'); if(dp) dp.classList.remove('on'); const cn=$('#citynav'); if(cn) cn.style.display='none'; walkers.forEach(w=>{ if(w.planeEl) w.planeEl.remove(); }); drawPortraits(); }
   buildDeck(); applySky();
   setTimeout(morningRound,800);
   try{ history.replaceState(null,'','#'+m); }catch(e){}
