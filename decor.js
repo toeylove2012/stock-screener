@@ -103,7 +103,7 @@ function homeDecorSVG(list,N){
   items.forEach(it=>{
     let [x,y]=it.pos;
     if(it.sl==='roof'){ x=house.x0+40+it.pos[0]*Math.max(60,(house.W-80)/2); y=house.roofY-(it.k==='solar'?-4:0); }
-    const svg=decoSVG(it.k,x,y,N)+'<g transform="translate('+x+' '+(y+18)+')"><rect x="'+(-it.t.length*4.5-8)+'" y="-9" width="'+(it.t.length*9+16)+'" height="17" rx="8.5" fill="#fff" stroke="'+DK+'" stroke-width="1.5" opacity=".92"/><text y="4" text-anchor="middle" font-size="11" font-weight="800" fill="'+DK+'" font-family="system-ui,sans-serif">'+it.t+'</text></g>';
+    const svg=decoSVG(it.k,x,y,N); // ไม่บอกว่ามาจากหุ้นตัวไหน ให้เดาเอง
     if(it.sl==='back'||it.sl==='sky') back+=svg; else if(it.sl==='roof') roof+=svg; else front+=svg;
   });
   const lab={modern:'บ้านกระจกไฮเทค',classic:'คฤหาสน์เสาโรมัน',brick:'บ้านโรงงานอิฐ',clinic:'บ้านขาวสะอาด',pop:'บ้านสีลูกกวาด',farmhouse:'บ้านไร่อบอุ่น',cottage:'บ้านหลังน้อย'}[h.style];

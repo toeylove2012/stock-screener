@@ -535,7 +535,7 @@ function show(m){
   } else if(m==='home'){
     const W=getW(); list=DATA.filter(d=>W.has(d.t)).sort((a,b)=>(b.pw||0)-(a.pw||0)).slice(0,innerWidth<600?15:40);
     $('#scene').innerHTML=homeScene(list);
-    $('#mtitle').textContent='🏡 บ้านของฉัน'; $('#msub').textContent='ผู้อยู่อาศัย = หุ้นที่คุณกด ⭐ ('+list.length+' ตัว) · '+(HOME_STYLE?HOME_STYLE.label+' · ของตกแต่ง '+HOME_STYLE.n+' ชิ้นตามธุรกิจของแต่ละตัว':'')+(NIGHT?' · กลางคืนแล้ว บางตัวหลับ 💤':'');
+    $('#mtitle').textContent='🏡 บ้านของฉัน'; $('#msub').textContent='ผู้อยู่อาศัย = หุ้นที่คุณกด ⭐ ('+list.length+' ตัว) · '+(HOME_STYLE?HOME_STYLE.label+(HOME_STYLE.n?' · มีของแปลกๆ '+HOME_STYLE.n+' ชิ้นโผล่มาในบ้าน มาจากหุ้นตัวไหนนะ 🤔':''):'')+(NIGHT?' · กลางคืนแล้ว บางตัวหลับ 💤':'');
     if(!list.length) $('#emptyBox').innerHTML='<div class="glass empty"><h2>บ้านยังว่างอยู่ 🏚️</h2><p>กด ⭐ ที่หุ้นในหน้าตาราง หรือกด "รับเข้าบ้าน" ในโหมดการ์ด แล้วตัวละครจะย้ายมาอยู่ที่นี่</p><button class="btn" id="adopt">รับ 5 ตัวท็อปเข้าบ้านเลย</button> <a class="btn alt" href="cards.html">ไปเลือกในโหมดการ์ด</a></div>';
     const ad=$('#adopt'); if(ad) ad.onclick=()=>{ const W2=getW(); DATA.filter(d=>d.pw!=null).sort((a,b)=>b.pw-a.pw).slice(0,5).forEach(d=>W2.add(d.t)); setW(W2); show('home'); };
   } else {
