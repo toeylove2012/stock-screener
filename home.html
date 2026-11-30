@@ -32,7 +32,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .tag i{font-style:normal;color:#fff;border-radius:5px;padding:0 5px;font-size:10px}
 .bubble{position:absolute;bottom:100%;left:50%;transform:translate(-50%,-4px) scale(0);transform-origin:50% 100%;background:#fff;border-radius:12px;padding:5px 10px;font-size:12px;font-weight:600;white-space:normal;width:max-content;max-width:230px;text-align:center;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .25s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
 .bubble::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#fff}
-.bubble.on{transform:translate(-50%,-4px) scale(1)}
+.bubble.on{transform:translate(calc(-50% + var(--bx,0px)),calc(-4px - var(--by,0px))) scale(1)}.bubble{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
 .zz{position:absolute;top:-4px;right:6px;font-size:16px;animation:zz 2s ease-in-out infinite;display:none}
 .walker.sleep .zz{display:block}
 .nwflag{position:absolute;top:-2px;left:8px;font-size:15px;animation:zz 2.4s ease-in-out infinite;pointer-events:none}.walker.sleep .body{filter:saturate(.8) brightness(.92)}
@@ -380,7 +380,7 @@ function morningRound(){
   const awake=walkers.filter(w=>!w.sleep), used=new Set(), pairs=[];
   awake.forEach(a=>{ if(used.has(a)) return; const fr=awake.find(o=>o!==a&&!used.has(o)&&relOf(a.d.t,o.d.t)); if(fr){ used.add(a); used.add(fr); pairs.push([a,fr]); } });
   const rest=awake.filter(w=>!used.has(w)); for(let i=0;i+1<rest.length;i+=2) pairs.push([rest[i],rest[i+1]]);
-  pairs.filter(([a,b])=>!greeted(a.d.t,b.d.t)).slice(0,4).forEach(([a,b],k)=>setTimeout(()=>{ if(!a.el.isConnected||greeted(a.d.t,b.d.t)||busy(a)||busy(b)) return; if(map==='city'){ b.dest={x:a.mx+45,y:a.my+4}; b.wait=0; a.wait=Math.max(a.wait,260); } else { b.tx=Math.min(Math.max(a.x+60,area().x0),area().x1); b.ty=a.y; a.wait=Math.max(a.wait,150); } setTimeout(()=>{ if(a.el.isConnected&&!greeted(a.d.t,b.d.t)) startGreet(a,b); },2200); },1200+k*14000));
+  pairs.filter(([a,b])=>!greeted(a.d.t,b.d.t)).slice(0,4).forEach(([a,b],k)=>setTimeout(()=>{ if(!a.el.isConnected||greeted(a.d.t,b.d.t)||busy(a)||busy(b)) return; if(map==='city'){ b.dest={x:a.mx+80,y:a.my+4}; b.wait=0; a.wait=Math.max(a.wait,260); } else { b.tx=Math.min(Math.max(a.x+100,area().x0),area().x1); b.ty=a.y; a.wait=Math.max(a.wait,150); } setTimeout(()=>{ if(a.el.isConnected&&!greeted(a.d.t,b.d.t)) startGreet(a,b); },2200); },1200+k*14000));
 }
 /* ---------- อารมณ์และท่าทาง ---------- */
 const EMO_RULES=[
@@ -416,10 +416,22 @@ function idleAct(w){
   else if(a==='tap'){ gesture(w,'tap',2000); }
   else if(a==='shrug'){ gesture(w,'shrug',1200); }
 }
+/* จัดบับเบิลไม่ให้ทับกัน: ตัวที่อยู่ล่างวางก่อน ตัวที่ชนจะถูกยกขึ้น/เลื่อนข้าง */
+function declutter(){
+  const bs=[...document.querySelectorAll('#world .bubble.on')]; if(bs.length<2){ bs.forEach(b=>{ b.style.setProperty('--by','0px'); b.style.setProperty('--bx','0px'); b._oy=0; b._ox=0; }); return; }
+  const items=bs.map(b=>{ const op=b.offsetParent||b.parentNode, P=op.getBoundingClientRect(), k=(P.width/(op.offsetWidth||1))||1;
+    return {b,k,l:P.left+(b.offsetLeft-b.offsetWidth/2)*k,t:P.top+(b.offsetTop-4)*k,w:b.offsetWidth*k,h:b.offsetHeight*k}; }).sort((a,c)=>c.t-a.t);
+  const placed=[], pad=6;
+  items.forEach(it=>{ let ox=0, oy=0;
+    if(it.l<4) ox=4-it.l; else if(it.l+it.w>innerWidth-4) ox=innerWidth-4-it.l-it.w;
+    for(let n=0;n<8;n++){ const L=it.l+ox, T=it.t-oy, hit=placed.find(p=>L<p.l+p.w+pad&&L+it.w+pad>p.l&&T<p.t+p.h+pad&&T+it.h+pad>p.t); if(!hit) break; oy+=(T+it.h+pad)-hit.t; }
+    oy=Math.min(oy,Math.max(0,it.t-70)); placed.push({l:it.l+ox,t:it.t-oy,w:it.w,h:it.h});
+    if(Math.abs(oy-(it.b._oy||0))>1||Math.abs(ox-(it.b._ox||0))>1){ it.b._oy=oy; it.b._ox=ox; it.b.style.setProperty('--by',(oy/it.k).toFixed(1)+'px'); it.b.style.setProperty('--bx',(ox/it.k).toFixed(1)+'px'); } });
+}
 let tick=0;
 function loop(){
   const A=area(), sp=1.1;
-  tick++;
+  tick++; if(tick%6===0) declutter();
   walkers.forEach(w=>{
     if(w.talk>0 && --w.talk<=0) w.el.querySelector('.bubble').classList.remove('on');
     if(map==='city'){ cityStep(w); return; }
