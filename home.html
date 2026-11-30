@@ -99,6 +99,13 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .evtoast.on{transform:translate(-50%,0) rotateX(0);opacity:1}
 .deck{width:min(420px,100%);max-height:88vh;overflow:auto;padding:16px;background:#f6f1e7}
 .deck h2{margin:0 0 4px;font-size:18px}.deck p{margin:0 0 12px;font-size:12px;color:#5b6477}
+.hot{position:absolute;z-index:1;background:transparent;border:0;cursor:pointer;border-radius:16px}.hot:hover{background:rgba(255,255,255,.18);outline:2px dashed rgba(255,255,255,.8)}
+.portraits{position:fixed;left:12px;top:92px;z-index:55;display:flex;flex-direction:column;gap:8px}
+.port{position:relative;width:86px;border:0;background:rgba(255,255,255,.88);border-radius:16px;padding:6px 4px 5px;cursor:pointer;box-shadow:0 4px 14px rgba(20,30,60,.18);font:inherit;text-align:center}
+.port .pring{width:72px;height:72px;display:block;margin:0 auto}.port .face{position:absolute;left:50%;top:10px;width:58px;height:58px;transform:translateX(-50%)}.port .face .ch{width:100%;height:100%}
+.port b{display:block;font-size:11px;margin-top:2px}.port small{display:block;font-size:9px;color:#5b6477;letter-spacing:-.2px}
+@media (max-width:600px){.portraits{top:196px;left:8px;flex-direction:row}.port{width:62px}.port .pring{width:50px;height:50px}.port .face{width:44px;height:44px;top:8px}.port small{display:none}}
+@media (max-width:600px){.hudbtn{font-size:11px;padding:6px 9px}.links a{font-size:11px;padding:6px 9px}.mbar{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;max-width:calc(100vw - 44px)}.maps button{padding:7px 10px;font-size:12px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:600px){.walker .body{width:72px;height:72px}.title small{display:none}}
 </style>
@@ -109,12 +116,14 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <div class="hud">
   <div class="glass title"><h1 id="mtitle">🏡 บ้านของฉัน</h1><small id="msub"></small></div>
   <div class="glass maps" role="toolbar" aria-label="เลือกแมพ">
-    <button type="button" data-m="home" aria-pressed="true">🏡 บ้านของฉัน</button>
+    <button type="button" data-m="city" aria-pressed="true">🏙️ เมือง</button>
+    <button type="button" data-m="home" aria-pressed="false">🏡 บ้านของฉัน</button>
     <button type="button" data-m="hall" aria-pressed="false">👑 หอเกียรติยศ</button>
   </div>
   <div class="links"><button class="hudbtn" id="deckBtn" type="button">🃏 การ์ดวันนี้</button><button class="hudbtn" id="metBtn" type="button" aria-pressed="false">🎮 ค่าชีวิต</button><a href="cards.html">🎴 โหมดการ์ด</a><a href="./">📊 ตาราง</a></div>
 </div>
 <div class="glass foot" id="foot"></div>
+<div id="portraits" class="portraits"></div>
 <div id="emptyBox"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="ข้อมูลหุ้น"></div>
 <div class="evtoast" id="evtoast" role="status" aria-live="polite"></div>
@@ -126,6 +135,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <script src="relations.js"></script>
 <script src="talk.js"></script>
 <script src="life.js"></script>
+<script src="city.js"></script>
 <script>
 (async function(){
 const J = await (await fetch('data.json',{cache:'no-store'})).json();
@@ -327,7 +337,7 @@ function morningRound(){
   const awake=walkers.filter(w=>!w.sleep), used=new Set(), pairs=[];
   awake.forEach(a=>{ if(used.has(a)) return; const fr=awake.find(o=>o!==a&&!used.has(o)&&relOf(a.d.t,o.d.t)); if(fr){ used.add(a); used.add(fr); pairs.push([a,fr]); } });
   const rest=awake.filter(w=>!used.has(w)); for(let i=0;i+1<rest.length;i+=2) pairs.push([rest[i],rest[i+1]]);
-  pairs.filter(([a,b])=>!greeted(a.d.t,b.d.t)).slice(0,4).forEach(([a,b],k)=>setTimeout(()=>{ if(!a.el.isConnected||greeted(a.d.t,b.d.t)||busy(a)||busy(b)) return; b.tx=Math.min(Math.max(a.x+60,area().x0),area().x1); b.ty=a.y; a.wait=Math.max(a.wait,150); setTimeout(()=>{ if(a.el.isConnected&&!greeted(a.d.t,b.d.t)) startGreet(a,b); },2200); },1200+k*14000));
+  pairs.filter(([a,b])=>!greeted(a.d.t,b.d.t)).slice(0,4).forEach(([a,b],k)=>setTimeout(()=>{ if(!a.el.isConnected||greeted(a.d.t,b.d.t)||busy(a)||busy(b)) return; if(map==='city'){ b.dest={x:a.mx+45,y:a.my+4}; b.wait=0; a.wait=Math.max(a.wait,260); } else { b.tx=Math.min(Math.max(a.x+60,area().x0),area().x1); b.ty=a.y; a.wait=Math.max(a.wait,150); } setTimeout(()=>{ if(a.el.isConnected&&!greeted(a.d.t,b.d.t)) startGreet(a,b); },2200); },1200+k*14000));
 }
 /* ---------- อารมณ์และท่าทาง ---------- */
 const EMO_RULES=[
@@ -369,6 +379,7 @@ function loop(){
   tick++;
   walkers.forEach(w=>{
     if(w.talk>0 && --w.talk<=0) w.el.querySelector('.bubble').classList.remove('on');
+    if(map==='city'){ cityStep(w); return; }
     if(w.sleep){ /* stay */ }
     else if(w.wait>0){ w.wait--; w.el.classList.remove('moving'); }
     else {
@@ -458,12 +469,68 @@ function meetFx(a,b){
   if(R.type==='f'){ [a,b].forEach(w=>{ gesture(w,'hug',1600); setExp(w,'l',1600); }); bodyAnim(a,'a-hop',1200); bodyAnim(b,'a-hop',1200); midFx(a,b,'🙌'); setTimeout(()=>midFx(a,b,'💕'),500); }
   else { [a,b].forEach(w=>{ gesture(w,'angry',1500); setExp(w,'a',1500); }); bodyAnim(a,'a-buzz',1200); bodyAnim(b,'a-buzz',1200); midFx(a,b,'⚡'); setTimeout(()=>midFx(a,b,'😤'),400); }
 }
+/* ---------- เมือง ---------- */
+const jit=(p,r)=>({x:p[0]+(Math.random()*2-1)*r,y:p[1]+(Math.random()*.8-.4)*r*.6});
+function citySetup(){
+  walkers.forEach((w,i)=>{
+    w.plans=placesFor(w.d,J.macro); w.pi=0; const st=jit(PLACES[NIGHT_C?'home':'park'].spot,90); w.mx=st.x; w.my=st.y;
+    w.dest=jit(PLACES[w.plans[0][0]].spot,70); w.wait=Math.random()*200; w.el.style.transformOrigin='0 0'; w.said={};
+  });
+  placeHotspots(); drawPortraits();
+}
+function cityStep(w){
+  if(!w.sleep && w.wait<=0){
+    const dx=w.dest.x-w.mx, dy=w.dest.y-w.my, dist=Math.hypot(dx,dy);
+    if(dist<3){
+      const pl=w.plans[w.pi]; w.at=pl[0]; w.wait=500+Math.random()*700;
+      if(!w.said[pl[0]]&&!busy(w)&&talking()<2&&Math.random()<.7){ w.said[pl[0]]=1; say(w,pl[1]); }
+      w.pi=(w.pi+1)%Math.min(w.plans.length,3); w.dest=jit(PLACES[w.plans[w.pi][0]].spot,70);
+      w.el.classList.remove('moving');
+    } else { const sp=1.15; w.mx+=dx/dist*sp; w.my+=dy/dist*sp; w.el.classList.add('moving'); w.el.style.setProperty('--lean',(dx>0?6:-6)+'deg'); }
+  } else if(w.wait>0){ w.wait--; w.el.classList.remove('moving'); }
+  const p=cityToScreen(w.mx,w.my), k=Math.max(.42,Math.min(1.05,p.s*.95));
+  w.el.style.transform='translate('+(p.x-48*k)+'px,'+(p.y-112*k)+'px) scale('+k.toFixed(3)+')';
+  w.x=p.x-48; w.y=p.y; w.el.style.zIndex=Math.round(p.y)+(w.talk>0?2000:0);
+}
+function placeHotspots(){
+  document.querySelectorAll('.hot').forEach(e=>e.remove()); if(map!=='city') return;
+  Object.entries(PLACES).forEach(([k,P])=>{ const p=cityToScreen(P.x,P.y); const b=document.createElement('button'); b.className='hot'; b.type='button'; b.setAttribute('aria-label',P.n);
+    b.style.left=(p.x-60*p.s)+'px'; b.style.top=(p.y-60*p.s)+'px'; b.style.width=(120*p.s)+'px'; b.style.height=(110*p.s)+'px'; b.onclick=()=>openPlace(k); world.appendChild(b); });
+}
+function openPlace(k){
+  const P=PLACES[k], here=walkers.filter(w=>w.plans&&w.plans.slice(0,3).some(x=>x[0]===k));
+  $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 4px;font-size:20px">'+P.e+' '+P.n+'</h2><p style="font-size:12px;color:#5b6477;margin:0 0 10px">ใครแวะที่นี่วันนี้ และเพราะอะไร (จากตัวเลขจริง)</p>'
+   +(here.length?here.map(w=>'<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #e4e8f0;cursor:pointer" data-t="'+w.d.t+'"><div style="width:46px;height:46px;flex:none">'+charSVG(w.d)+'</div><div style="font-size:13px"><b>'+w.d.t+'</b><br>'+w.plans.find(x=>x[0]===k)[1]+'</div></div>').join(''):'<p style="font-size:13px">วันนี้ยังไม่มีใครแวะมา</p>')
+   +'<div class="acts"><button class="btn alt" id="px">ปิด</button></div></div>';
+  $('#modal').classList.add('on'); $('#px').onclick=closeP; $('#px').focus();
+  $('#modal').querySelectorAll('[data-t]').forEach(r=>r.onclick=()=>openP(DATA.find(d=>d.t===r.dataset.t)));
+}
+function drawPortraits(){
+  const box=$('#portraits'); if(!box) return; if(map!=='city'){ box.innerHTML=''; return; }
+  const W=getW(), team=walkers.filter(w=>W.has(w.d.t)).slice(0,4);
+  const ring=d=>{ const C=2*Math.PI*30; return LIFE.map(([k,e,n,c],i)=>{ const v=(d.life[k]||0)/100; return '<circle cx="36" cy="36" r="30" fill="none" stroke="'+c+'" stroke-width="5" stroke-dasharray="'+(C/4*v-3).toFixed(1)+' '+C+'" transform="rotate('+(i*90-90)+' 36 36)" stroke-linecap="round"/>'; }).join(''); };
+  box.innerHTML=team.map((w,i)=>'<button class="port" type="button" data-t="'+w.d.t+'" title="'+LIFE.map(([k,e,n])=>e+' '+n+' '+Math.round(w.d.life[k]||0)).join(' · ')+'"><svg viewBox="0 0 72 72" class="pring"><circle cx="36" cy="36" r="30" fill="#fff" stroke="#e4e8f0" stroke-width="5"/>'+ring(w.d)+'</svg><div class="face">'+charSVG(w.d)+'</div><b>P'+(i+1)+' '+w.d.t+'</b><small>'+LIFE.map(([k,e])=>e+Math.round(w.d.life[k]||0)).join(' ')+'</small></button>').join('');
+  box.querySelectorAll('.port').forEach(b=>b.onclick=()=>openP(DATA.find(d=>d.t===b.dataset.t)));
+}
+addEventListener('resize',()=>{ if(map==='city'){ positionCity(); placeHotspots(); } });
+/* ลากเพื่อเลื่อนเมือง (มือถือ) */
+(function(){ let sx=null, sp=0, moved=false;
+  world.addEventListener('pointerdown',e=>{ if(map!=='city'||cityFit().slice) return; sx=e.clientX; sp=CITY_PAN; moved=false; });
+  addEventListener('pointermove',e=>{ if(sx==null) return; const dx=e.clientX-sx; if(Math.abs(dx)>6) moved=true; CITY_PAN=sp+dx; positionCity(); placeHotspots(); });
+  addEventListener('pointerup',()=>{ sx=null; });
+  world.addEventListener('click',e=>{ if(moved){ e.stopPropagation(); e.preventDefault(); moved=false; } },true);
+  world.style.touchAction='pan-y'; })();
 /* ---------- maps ---------- */
 function show(m){
   map=m; document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
   $('#emptyBox').innerHTML='';
   let list;
-  if(m==='home'){
+  if(m==='city'){
+    const W=getW(), fav=DATA.filter(d=>W.has(d.t)), lim=innerWidth<600?14:26;
+    list=[...fav.sort((a,b)=>(b.pw||0)-(a.pw||0)), ...DATA.filter(d=>!W.has(d.t)&&d.pw!=null).sort((a,b)=>b.pw-a.pw)].slice(0,lim);
+    $('#scene').innerHTML=cityScene(); positionCity(); $('#scene').style.background=NIGHT_C?'linear-gradient(#16224a 0 35%,#3d6f53 35%)':'linear-gradient(#9bd8ff 0 35%,#8fd77c 35%)';
+    $('#mtitle').textContent='🏙️ เมืองหุ้น'; $('#msub').textContent='หุ้นที่คุณกด ⭐ ('+fav.length+') + ตัวท็อปของวัน · แต่ละตัวไปไหนขึ้นกับตัวเลขจริง · แตะตึกเพื่อดูว่าใครอยู่';
+  } else if(m==='home'){
     const W=getW(); list=DATA.filter(d=>W.has(d.t)).sort((a,b)=>(b.pw||0)-(a.pw||0)).slice(0,innerWidth<600?15:40);
     $('#scene').innerHTML=homeScene();
     $('#mtitle').textContent='🏡 บ้านของฉัน'; $('#msub').textContent='ผู้อยู่อาศัย = หุ้นที่คุณกด ⭐ ('+list.length+' ตัว)'+(NIGHT?' · กลางคืนแล้ว บางตัวหลับ 💤':'');
@@ -476,6 +543,7 @@ function show(m){
   }
   { const it=macroBannerItems(J.macro); $('#foot').innerHTML=(it.length?'<div class="mbar">'+it.map(x=>'<span><b>'+x.lab+'</b> <i class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</i></span>').join('')+'</div>':'')+'แตะตัวละครเพื่อดูค่าพลัง · ข้อมูลอัปเดต '+new Date(J.updated_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}); }
   spawn(list);
+  if(m==='city') citySetup(); else { document.querySelectorAll('.hot').forEach(e=>e.remove()); drawPortraits(); }
   buildDeck();
   setTimeout(morningRound,800);
   try{ history.replaceState(null,'','#'+m); }catch(e){}
@@ -488,7 +556,7 @@ function openP(d){
   const th=TH[d.sec]||TH.all, inHome=getW().has(d.t);
   $('#modal').innerHTML='<div class="glass pop"><div style="display:flex;justify-content:space-between;font-size:12px;color:#5b6477"><span>'+(d.pwRank?'อันดับ #'+d.pwRank+' จาก '+P.PWN:'')+'</span><span class="tb t'+TCLS(d.tier)+'">'+d.tier+'</span></div>'
    +'<div class="por">'+charSVG(d)+'</div><div class="nm"><b>'+d.t+'</b><b style="font-size:16px">PWR '+n0(d.pw)+'</b></div><div class="co">'+d.n+' · '+th.e+' '+d.sec+(personaOf(d)?'':' · ร่าง: '+ARCH_NAME[archOf(d)])+'</div>'+(personaOf(d)?'<div style="font-size:13px;line-height:1.5;background:#f4f1ff;border-radius:10px;padding:8px 10px;margin:0 0 8px"><b style="color:#6c2c91">🎭 '+personaOf(d).role+'</b><br>'+personaOf(d).desc+'</div>':'')
-   +'<div style="font-size:12px;font-weight:700;margin:2px 0">🎮 4 เสาหลักชีวิต · คะแนนรวม '+n0(d.life.score)+'</div>'+lifeBarsHTML(d,true)
+   +(()=>{ const w=walkers.find(x=>x.d.t===d.t); return w&&w.plans&&map==='city'?'<div style="font-size:12.5px;line-height:1.6;background:#eef5ff;border-radius:10px;padding:7px 10px;margin:0 0 8px"><b>📍 ตารางวันนี้</b><br>'+w.plans.slice(0,3).map(x=>PLACES[x[0]].e+' '+PLACES[x[0]].n+' — '+x[1]).join('<br>')+'</div>':''; })()+'<div style="font-size:12px;font-weight:700;margin:2px 0">🎮 4 เสาหลักชีวิต · คะแนนรวม '+n0(d.life.score)+'</div>'+lifeBarsHTML(d,true)
    +'<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:15px"><span>$'+d.px.toFixed(2)+'</span>'+(d.chg==null?'':'<span class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'▲ +':'▼ ')+d.chg.toFixed(2)+'%</span>')+'</div>'
    +(()=>{ const rs=relsFor(d.t).filter(r=>DATA.some(x=>x.t===r.other)); if(!rs.length) return ''; const f=rs.filter(r=>r.type==='f'), r=rs.filter(r=>r.type==='r'); const li=a=>a.map(x=>'<span title="'+x.note+'" style="border-bottom:1px dotted;cursor:help">'+x.other+'</span>').join(', ');
   return '<div style="font-size:12.5px;line-height:1.6;margin:0 0 8px">'+(f.length?'🤝 <b>เพื่อนซี้:</b> '+li(f):'')+(f.length&&r.length?'<br>':'')+(r.length?'⚔️ <b>คู่ปรับ:</b> '+li(r):'')+'</div>'; })()
@@ -508,7 +576,7 @@ $('#deckBtn').onclick=openDeck;
 $('#metBtn').onclick=()=>{ const on=!document.body.classList.contains('showmeters'); document.body.classList.toggle('showmeters',on); $('#metBtn').setAttribute('aria-pressed',on); try{ localStorage.setItem('meters',on?'1':'0'); }catch(e){} };
 try{ if(localStorage.getItem('meters')!=='0'&&innerWidth>=600){ document.body.classList.add('showmeters'); $('#metBtn').setAttribute('aria-pressed','true'); } }catch(e){}
 setInterval(showToast,32000); setTimeout(showToast,9000);
-show(location.hash==='#hall'?'hall':'home');
+show(location.hash==='#hall'?'hall':location.hash==='#home'?'home':'city');
 loop();
 })();
 </script>
