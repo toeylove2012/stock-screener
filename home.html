@@ -22,6 +22,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .maps button[aria-pressed="true"]{background:#1d2230;color:#fff}
 .links{display:flex;gap:6px}
 .links a{font-size:12px;font-weight:700;text-decoration:none;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.85);color:#0b6e6e;box-shadow:0 4px 14px rgba(20,30,60,.15)}
+.car{position:absolute;left:0;top:0;width:140px;height:100px;transform-origin:0 0;pointer-events:none;will-change:transform}.car .cy{display:none}.car[data-ax=y] .cx{display:none}.car[data-ax=y] .cy{display:block}.car svg{display:block}
 .walker.inside{opacity:0;pointer-events:none}.walker.inside .body{transform:scale(.5) translateY(30px)}
 .walker{transition:opacity .45s;position:absolute;left:0;top:0;will-change:transform;cursor:pointer;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent}
 .walker .body{width:96px;height:96px;transition:transform .2s}
@@ -432,7 +433,7 @@ function declutter(){
 let tick=0;
 function loop(){
   const A=area(), sp=1.1;
-  tick++; if(tick%6===0) declutter();
+  tick++; if(tick%6===0) declutter(); if(map==='city') carsStep();
   walkers.forEach(w=>{
     if(w.talk>0 && --w.talk<=0) w.el.querySelector('.bubble').classList.remove('on');
     if(map==='city'){ cityStep(w); return; }
@@ -627,8 +628,25 @@ function citySetup(){
     w.at=(!w.fav&&HQ_AT[w.d.t])?'hq:'+w.d.t:'home'; const P=placeOf(w.at); w.g=P.door.slice(); w.path=[]; w.mode='leave'; w.wait=0;
     setIn(w,true); w.exitAt=Date.now()+800+i*1400+Math.random()*900;
   });
-  placeHotspots(); drawPortraits();
+  makeCars(); placeHotspots(); drawPortraits();
 }
+/* รถวิ่งตามถนน (ชิดขวา) · รถน้ำมันวิ่งจากเขตโรงกลั่นเข้าเมือง */
+let CARS=[];
+function roadPts(){ const p=[]; RX.forEach(x=>RY.forEach(y=>p.push([x,y]))); return p; }
+function makeCars(){ CARS=[]; const n=innerWidth<600?5:10, cols=['#e2455f','#5fa2f5','#ffd23f','#3fa34d','#f4f6fb','#ff8fbd','#ff7a3d','#8a96a8'], pts=roadPts();
+  for(let i=0;i<n+3;i++){ const kind=i<2?'tanker':i===2?'truck':'car', col=kind==='tanker'?'#e2553f':kind==='truck'?'#5fa2f5':cols[i%cols.length];
+    const el=document.createElement('div'); el.className='car'; el.innerHTML='<div class="cx">'+carSVG('x',col,kind)+'</div><div class="cy">'+carSVG('y',col,kind)+'</div>'; world.appendChild(el);
+    const st=kind==='tanker'?[RX[i%2],RY[0]]:pts[Math.floor(Math.random()*pts.length)]; CARS.push({el,kind,g:st.slice(),path:[],wait:Math.random()*200,sp:kind==='car'?.045:.032}); } }
+function carNext(c){ const pts=roadPts(); let t;
+  if(c.kind==='tanker') t=c.g[1]<=RY[0]+1e-3?pts.filter(p=>p[1]>=RY[2])[Math.floor(Math.random()*pts.filter(p=>p[1]>=RY[2]).length)]:[RX[Math.floor(Math.random()*2)],RY[0]];
+  else t=pts[Math.floor(Math.random()*pts.length)];
+  c.path=near(t,c.g)?[]:route(c.g,t); c.wait=c.kind==='tanker'?120:20+Math.random()*120; }
+function carsStep(){ const f=cityFit(); CARS.forEach(c=>{
+  if(c.wait>0) c.wait--; else if(!c.path.length) carNext(c);
+  else { const t=c.path[0], dx=t[0]-c.g[0], dy=t[1]-c.g[1], d=Math.hypot(dx,dy); if(d<=c.sp){ c.g=t.slice(); c.path.shift(); } else { c.g=[c.g[0]+dx/d*c.sp,c.g[1]+dy/d*c.sp]; c.dir=[Math.sign(Math.round(dx*1e3)),Math.sign(Math.round(dy*1e3))]; } }
+  const dir=c.dir||[1,0], ax=dir[0]!==0?'x':'y', lane=.24, off=ax==='x'?[0,dir[0]>0?lane:-lane]:[dir[1]>0?-lane:lane,0];
+  const p=gridToScreen(c.g[0]+off[0],c.g[1]+off[1]), k=f.s*1.05;
+  c.el.style.transform='translate('+(p.x-70*k)+'px,'+(p.y-60*k)+'px) scale('+k.toFixed(3)+')'; c.el.style.zIndex=Math.round(p.y)-1; c.el.dataset.ax=ax; }); }
 const near=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<1e-3;
 function pathTo(w,k){ const A=placeOf(w.at), B=placeOf(k); const start=(onV(w.g)||onH(w.g))?w.g:A.road; const p=[]; if(!near(start,w.g)) p.push(start);
   return p.concat(near(start,B.road)?[]:route(start,B.road),[B.door]); }
@@ -636,7 +654,7 @@ function exitBuilding(w){
   const P=placeOf(w.at); w.g=P.door.slice(); setIn(w,false);
   const n=Math.min(w.plans.length,3), lv=w.mode==='leave';
   if(!lv && PLACES[w.at] && (Math.random()<.5||n<2)){ // เดินเล่นแถวหน้าตึกแล้วกลับเข้าไป
-    const rd=P.road, along=onV(rd)&&!onH(rd)?1:0, q=rd.slice(); q[along]=clampN(q[along]+(Math.random()<.5?-1:1)*(1+Math.random()*2),R[0],R[4]);
+    const rd=P.road, along=onV(rd)&&!onH(rd)?1:0, q=rd.slice(); q[along]=clampN(q[along]+(Math.random()<.5?-1:1)*(1+Math.random()*2),along?RY[0]:RX[0],along?RY[5]:RX[4]);
     w.mode='stroll'; w.path=[rd,q,rd,P.door]; }
   else { if(!lv&&PLACES[w.at]) w.pi=(w.pi+1)%n; const k=w.plans[w.pi][0]; w.target=k; w.mode='go'; w.path=pathTo(w,k); }
   w.wait=20;
