@@ -197,10 +197,22 @@ function hqBody(d,c,win){ const z=secZ(d.sec), hh=hqHue(d.t), sd=hqSeed(d.t), ac
   if(!sg) sg=[gx,gy,w,dd,top[2]];
   return {s,top,sg,big}; }
 /* ที่ดินว่างที่จองไว้ (ยังไม่เปิดบริษัท): ดินเปล่า + ป้ายปักชื่อหุ้น */
-function hqClosed(d,c,N){ const gx=c.gx+.3, gy=c.gy+.3, w=c.W-.6, dd=c.D-.6, sd=hqSeed(d.t);
-  let s=quad(gx,gy,w,dd,0,N?'#3f7d4f':'#93d36e',0);   // หญ้าเรียบ (มองแทบไม่ออก ชี้แล้วค่อยรู้ว่าเป็นที่ของใคร)
-  const k=sd%5; if(k===0) s+=tree(gx+w*.5,gy+dd*.5,.7,N); else if(k===1) s+=tree(gx+w*.3,gy+dd*.7,.55,N,'palm'); else if(k===2){ const p=iso(gx+w*.55,gy+dd*.5); s+='<ellipse cx="'+f1(p[0])+'" cy="'+f1(p[1])+'" rx="22" ry="10" fill="'+(N?'#356c43':'#6fbf55')+'"/>'; }
-  return s; }
+/* ตึกธรรมดาของเมือง (ยังไม่เปิดบริษัท): ไม่มีชื่อ ไม่มีของบนหลังคา หน้าตาตามแต่ละเมือง */
+function bands(gx,gy,w,d,h,n,col,z0){ z0=z0||0; let s=''; for(let k=1;k<=n;k++){ const za=z0+k*h/(n+1)-5, zb=za+9;
+  s+=pth([iso(gx+.1,gy+d,za),iso(gx+w-.1,gy+d,za),iso(gx+w-.1,gy+d,zb),iso(gx+.1,gy+d,zb)],col,0)+pth([iso(gx+w,gy+.1,za),iso(gx+w,gy+d-.1,za),iso(gx+w,gy+d-.1,zb),iso(gx+w,gy+.1,zb)],ishade(col,.2),0); } return s; }
+function hqClosed(d,c,N){ const sd=hqSeed(d.t), R=(k,n)=>((sd>>>k)%n), city=c.city, win=N?'#ffe08a':'#bfe6ff', gx=c.gx+.3, gy=c.gy+.3, w=c.W-.6, dd=c.D-.6;
+  const pick=a=>a[R(3,a.length)];
+  if(city==='nyc'){ const h=90+R(5,7)*22, col=pick(['#c8ced8','#d9c9a8','#a9bcd3','#b9b3c9','#e4dccb','#9fb0c4']), x=gx+.2, y=gy+.2, ww=w-.4, de=dd-.4;
+    let s=box3(x,y,ww,de,h,col,0,itint(col,.3))+bands(x,y,ww,de,h,Math.round(h/20),win); if(R(9,3)===0) s+=box3(x+ww*.25,y+de*.25,ww*.5,de*.5,24,col,h)+bands(x+ww*.25,y+de*.25,ww*.5,de*.5,24,1,win,h); return s; }
+  if(city==='bos'){ const h=55+R(5,4)*12, col=pick(['#b5523b','#a8573f','#c96f4a','#9a4a36']); let s=box3(gx,gy,w,dd,h,col)+bands(gx,gy,w,dd,h,Math.round(h/18),'#f4e6c8'); return R(8,2)?s+gable(gx-.05,gy-.05,w+.1,dd+.1,h,24,'#5c4a44'):s; }
+  if(city==='lv'){ const h=70+R(5,5)*20, col=pick(['#ffe2c4','#f7d0e4','#d4e9ff','#fff1c9','#e5d4ff']); return box3(gx+.2,gy+.2,w-.4,dd-.4,h,col)+bands(gx+.2,gy+.2,w-.4,dd-.4,h,Math.round(h/16),pick(['#ffb03a','#ff5c7a','#5fd3ff'])); }
+  if(city==='chi'||city==='hou'){ if(R(5,2)){ const h=32, col=pick(['#c8b89a','#b9c1cc','#d6c7a8']); return box3(gx,gy+.3,w,dd-.3,h,col)+bands(gx,gy+.3,w,dd-.3,h,1,'#8a919c')+(city==='hou'?cyl(gx+w-.4,gy+.5,.35,36,'#e8ecf2'):''); }
+    const h=70+R(7,4)*18, col=pick(['#a9b4c4','#c9b8a0','#9fb0c4']); return box3(gx+.25,gy+.25,w-.5,dd-.5,h,col)+bands(gx+.25,gy+.25,w-.5,dd-.5,h,Math.round(h/20),win); }
+  if(city==='az'){ const col=pick(['#e3b98a','#d9a36f','#eccaa0']); return box3(gx+.2,gy+.3,w-.6,dd-.7,26,col)+bands(gx+.2,gy+.3,w-.6,dd-.7,26,1,'#7a5a3a')+(R(6,2)?cactus(gx+w-.2,gy+dd-.1):''); }
+  if(city==='ks'){ return R(5,2)?ihouse(gx+.2,gy+.2,w-.6,dd-.7,N,win,()=>((sd>>>11)%100)/100)+tree(gx+w-.1,gy+dd-.1,.6,N):field(gx,gy,w,dd,N,N?'#8a8a3a':'#e6c74a')+(R(7,2)?silo(gx+w-.3,gy+.4):''); }
+  // sf / la / mia / อื่นๆ: ตึกเตี้ยทันสมัย + บ้าน
+  if(R(5,3)===0) return ihouse(gx+.2,gy+.2,w-.6,dd-.7,N,win,()=>((sd>>>11)%100)/100)+tree(gx+w-.1,gy+dd-.1,.65,N,city==='sf'?'round':'palm');
+  const h=40+R(7,4)*14, col=pick(['#f4f6fb','#e6f4ff','#fde6ef','#fff1d6','#e7f7ec']); return box3(gx+.15,gy+.15,w-.3,dd-.3,h,col,0,itint(col,.2))+bands(gx+.15,gy+.15,w-.3,dd-.3,h,Math.round(h/18),win)+(city!=='sf'&&R(9,2)?tree(gx+w,gy+dd,.6,N,'palm'):''); }
 function hqSVG(d,c,win,fav){ const p=(typeof personaOf==='function')?personaOf(d):null, B=hqBody(d,c,win), big=B.big||(['พลังงาน','วัสดุ','สาธารณูปโภค'].includes(d.sec)?72:92);
   const flag=fav?(()=>{ const q=iso(B.sg[0]+.15,B.sg[1]+.15,B.top[2]); return '<path d="M'+f1(q[0])+' '+f1(q[1])+' v-86" stroke="'+K+'" stroke-width="4"/><path class="wave" d="M'+f1(q[0])+' '+f1(q[1]-86)+' h50 l-10 16 l10 16 h-50Z" fill="#ffd23f" stroke="'+K+'" stroke-width="2.5"/><text x="'+f1(q[0]+20)+'" y="'+f1(q[1]-62)+'" text-anchor="middle" font-size="20">⭐</text>'; })():'';
   return B.s+flag+wallSign(B.sg[0],B.sg[1],B.sg[2],B.sg[3],Math.max(18,B.sg[4]-6),d.t,'#fff',K,20)+roofProp(B.top[0],B.top[1],B.top[2],big,p&&p.svg?p.svg:ICON.chart); }
