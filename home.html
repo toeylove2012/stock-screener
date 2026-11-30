@@ -68,6 +68,8 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .tSP{background:linear-gradient(135deg,#f5c542,#e08a00)}.tS{background:#8e44ad}.tA{background:#2f7de1}.tB{background:#1aa39a}.tC{background:#8a8f98}.tNA{background:#b8bdc7}
 .up{color:#1a7f4b;font-weight:700}.dn{color:#b3372f;font-weight:700}
 .acts{display:flex;gap:6px;margin-top:12px}.acts>*{flex:1;text-align:center}
+.pop .acts{position:sticky;bottom:-16px;margin:12px -16px -16px;padding:10px 12px 12px;background:rgba(255,255,255,.97);border-top:1px solid #e4e8f0;z-index:2}
+.pop .acts .btn{padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;line-height:1.15;white-space:nowrap}.pop .acts .btn i{font-style:normal;font-size:20px;line-height:1}
 .ch .bob{animation:bob 2.6s ease-in-out infinite;transform-origin:60px 100px}
 @keyframes bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-4px) scale(1.02,.98)}}
 .ch .spk,.spk{animation:twinkle 1.6s ease-in-out infinite}
@@ -829,7 +831,7 @@ function openP(d){
    +(()=>{ const rs=relsFor(d.t).filter(r=>DATA.some(x=>x.t===r.other)); if(!rs.length) return ''; const f=rs.filter(r=>r.type==='f'), r=rs.filter(r=>r.type==='r'); const li=a=>a.map(x=>'<span title="'+x.note+'" style="border-bottom:1px dotted;cursor:help">'+x.other+'</span>').join(', ');
   return '<div style="font-size:12.5px;line-height:1.6;margin:0 0 8px">'+(f.length?'🤝 <b>เพื่อนซี้:</b> '+li(f):'')+(f.length&&r.length?'<br>':'')+(r.length?'⚔️ <b>คู่ปรับ:</b> '+li(r):'')+'</div>'; })()
    +'<div style="margin-top:8px"><b style="font-size:13px">📰 ข่าวล่าสุด</b><div id="pnews" style="font-size:12px;opacity:.7">กำลังโหลด…</div></div>'
-   +'<div class="acts"><a class="btn" href="./#'+encodeURIComponent(d.t)+'">📈 ดูกราฟ</a><button class="btn alt" id="pa">✨ โชว์ท่า</button>'+(map==='city'&&HQ_AT[d.t]?'<button class="btn alt" id="phq">📍 ดูสำนักงาน</button>':'')+'<button class="btn alt" id="pf">'+(inHome?'🏚️ ย้ายออกจากบ้าน':'🏡 รับเข้าบ้าน')+'</button><button class="btn alt" id="px">ปิด</button></div></div>';
+   +'<div class="acts"><a class="btn" href="./#'+encodeURIComponent(d.t)+'"><i>📈</i>กราฟ</a><button class="btn alt" id="pa"><i>✨</i>โชว์ท่า</button>'+(map==='city'&&HQ_AT[d.t]?'<button class="btn alt" id="phq"><i>📍</i>สำนักงาน</button>':'')+'<button class="btn alt" id="pf"><i>'+(inHome?'🏚️':'🏡')+'</i>'+(inHome?'ย้ายออก':'เข้าบ้าน')+'</button><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#px').focus();
   loadNews(d.t).then(n=>{ const b=document.getElementById('pnews'); if(b){ b.style.cssText=''; b.innerHTML=newsListHTML(n,3); } });
   $('#px').onclick=closeP;
