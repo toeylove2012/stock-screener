@@ -90,6 +90,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <script src="chars.js"></script>
 <script src="newsui.js"></script>
 <script src="relations.js"></script>
+<script src="talk.js"></script>
 <script>
 (async function(){
 const J = await (await fetch('data.json',{cache:'no-store'})).json();
@@ -154,12 +155,9 @@ const world=$('#world');
 let walkers=[], map='home', raf=null;
 const area=()=>{ const w=innerWidth, h=innerHeight, top=map==='home'?0.58:0.65, mob=w<600; return {x0:w*0.03, x1:w*0.97-(mob?70:90), y0:h*top, y1:h*(mob?0.9:0.92)}; };
 function lines(d){
-  const ps=personaOf(d), nw=d.nw, short=s=>s.length>58?s.slice(0,56)+'…':s;
-  const NL = newsSelfLines(d);
-  const L=[...NL,...NL,pick(SELF[archOf(d)]||SELF.blob),...(ps?['ผมคือ'+ps.role+' ประจำหมู่บ้าน 😎','ธุรกิจผม: '+ps.desc]:[]),pick(SELF[archOf(d)]||SELF.blob),'PWR '+n0(d.pw)+'!','เทียร์ '+d.tier+' 😎','⚔️ ATK '+n0(d.pp.mom),'⚡ SPD '+n0(d.pp.gro),'🛡️ DEF '+n0(d.pp.qua),'💎 VAL '+n0(d.pp.val),'อันดับ #'+(d.pwRank||'—')];
-  if(d.chg!=null) L.push(d.chg>=1.5?'วันนี้ +'+d.chg.toFixed(1)+'% เย้! 🎉':d.chg<=-1.5?'วันนี้ '+d.chg.toFixed(1)+'% ฮือ 😢':'วันนี้ '+(d.chg>=0?'+':'')+d.chg.toFixed(1)+'% ชิลๆ');
-  if(d.ict&&d.ict.st===1) L.push('Setup ขาขึ้นครบ! 🟢');
-  if(d.tech&&d.tech.a200===1) L.push('ยืนเหนือ EMA200 💪');
+  const ps=personaOf(d), NL=newsSelfLines(d), CL=custLines(d,archOf(d));
+  const L=[...NL,...NL,...CL,...CL,pick(SELF[archOf(d)]||SELF.blob),pick(SELF[archOf(d)]||SELF.blob),...(ps?['ผมคือ'+ps.role+' ประจำหมู่บ้าน 😎']:[])];
+  if(d.chg!=null&&Math.abs(d.chg)>=1.5) L.push(d.chg>0?'วันนี้ +'+d.chg.toFixed(1)+'% เย้! 🎉':'วันนี้ '+d.chg.toFixed(1)+'% ฮือ 😢');
   return L;
 }
 /* ---------- มุกและการแซว ---------- */
@@ -203,18 +201,18 @@ const STATJOKE=[
  [(a,b)=>gt(a.pp.val,b.pp.val,40)&&b.pp.val<35, (a,b)=>['ราคาแพงขนาดนี้ ขายวิญญาณหรือเปล่า '+b.t,'ของดีต้องแพง! 💅']],
  [(a,b)=>gt(a.pp.mom,b.pp.mom,40), (a,b)=>['วิ่งตามมาไม่ทันเหรอ '+b.t+' 🏃','ฉันลงทุนระยะยาวย่ะ 🐢']],
  [(a,b)=>gt(a.pp.qua,b.pp.qua,40), (a,b)=>['มาร์จินบางไปนะ '+b.t+' ลดน้ำหนักเหรอ','บางแต่ขายเยอะ! 💪']],
- [(a,b)=>tierRank(a)<tierRank(b), (a,b)=>['เทียร์ '+a.tier+' ขอทักทายเทียร์ '+b.tier+' ครับ 👑','รอดูไตรมาสหน้าละกัน 😏']],
  [(a,b)=>a.ict&&a.ict.st===1, (a,b)=>['Setup ICT ขาขึ้นครบ 5 ข้อนะจ๊ะ 🟢','นิยามใครเนี่ย 🤨']],
  [(a,b)=>a.div!=null&&a.div>=3&&!(b.div>=1), (a,b)=>['ฉันปันผล '+a.div.toFixed(1)+'% ทุกปีเลยนะ','ฉันเอาเงินไปโตต่อ ไม่แจกหรอก 🙅']]];
 const archOf=d=>ARCH[d.sec]||'blob';
 function banter(a,b){
   const RB=relBanter(a,b); if(RB && Math.random()<0.85){ const L=pick(RB.lines); return [(RB.type==='f'?'🤝 ':'⚔️ ')+L[0],L[1]]; }
+  if(Math.random()<0.3) return macroBanter(a,b,archOf(b));
   const k=archOf(a)+'>'+archOf(b), opts=[];
   if(SECJOKE[k]) SECJOKE[k].forEach(x=>{ opts.push(()=>x); opts.push(()=>x); });
   STATJOKE.forEach(([c,f])=>{ try{ if(c(a,b)) opts.push(()=>f(a,b)); }catch(e){} });
   const NB=newsBanter(a,b); if(NB){ opts.push(()=>NB); opts.push(()=>NB); opts.push(()=>NB); }
   if(archOf(a)===archOf(b)) opts.push(()=>['เพื่อนร่วมหมวด! '+b.t+' 🤝','อย่ามาแย่งลูกค้าละกัน 😆']);
-  opts.push(()=>['หวัดดี '+b.t+' 👋','หวัดดี '+a.t+'! วันนี้ PWR '+n0(b.pw)+' นะ']);
+  opts.push(()=>['หวัดดี '+b.t+' 👋','หวัดดี '+a.t+'! วันนี้เป็นไงบ้าง 😊']);
   return pick(opts)();
 }
 function spawn(list){

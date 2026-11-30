@@ -28,13 +28,14 @@ function newsOf(d){ return d.nwx||(d.nw&&d.nw.rel!==0?d.nw:null)||null; }
 function newsSelfLines(d){
   const x=newsOf(d); if(!x) return [];
   const tp=TOPIC_TH[x.tp]||'ทั่วไป', q='“'+(x.t.length>50?x.t.slice(0,48)+'…':x.t)+'”';
-  if(x.imp==null) return ['มีข่าว'+(/^[A-Za-z]/.test(tp)?' ':'')+tp+'ออกมา รอดูพรุ่งนี้ว่าตลาดว่าไง 👀 '+q];
+  const tpx=x.tp==='gen'?'':(/^[A-Za-z]/.test(tp)?' ':'')+tp;
+  if(x.imp==null) return ['มีข่าว'+tpx+'ของผมออกมา รอลุ้นตลาดเปิด 👀 '+q];
   const v=x.imp, f=FLAV[x.tp]||FLAV.gen;
   if(v<=-5) return [f[0]+' ร่วง '+fmtP(v)+' วันเดียว T-T', f[0]+'… '+fmtP(v)+' เจ็บจัง 😭'];
   if(v<=-2) return [f[0]+' ย่อไป '+fmtP(v)+' 😓', 'ข่าว'+(/^[A-Za-z]/.test(tp)?' ':'')+tp+'ทำผม '+fmtP(v)+' 😓 '+q];
   if(v>=5) return [f[1]+' บินไป '+fmtP(v)+' วันเดียว 🚀🚀', 'ใครอ่านข่าวผมยัง '+fmtP(v)+' 😎'];
   if(v>=2) return [f[1]+' ขึ้นไป '+fmtP(v)+' 😎', 'ข่าว'+(/^[A-Za-z]/.test(tp)?' ':'')+tp+'ดันผม '+fmtP(v)+' '+q];
-  return ['มีข่าว'+(/^[A-Za-z]/.test(tp)?' ':'')+tp+' แต่ราคาแทบไม่ขยับ ('+fmtP(v)+') 😐 '+q];
+  return ['มีข่าว'+tpx+' แต่ราคาแทบไม่ขยับ ('+fmtP(v)+') 😐 '+q];
 }
 function newsBanter(a,b){
   const x=newsOf(b); if(!x||x.imp==null||Math.abs(x.imp)<2) return null;
