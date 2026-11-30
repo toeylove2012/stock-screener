@@ -33,30 +33,45 @@ const PLACES={
  hospital:{n:'โรงพยาบาล',e:'🏥',c:cellRect('bos',0,0,0,0,1,2)},
  univ:{n:'มหาวิทยาลัย',e:'🎓',c:cellRect('bos',1,0,0,0,2,1)},
  news:{n:'สถานีข่าว',e:'📺',c:cellRect('la',0,0,0,0,2,1)},
- gym:{n:'ยิม',e:'💪',c:cellRect('la',1,0,0,0)},
  party:{n:'สวนสนุก',e:'🎡',c:cellRect('lv',0,0,0,0,1,2)},
- office:{n:'ย่านออฟฟิศ',e:'🏢',c:cellRect('chi',0,0,0,0,2,1)},
+ loan:{n:'ร้านไฟแนนซ์',e:'💸',c:cellRect('lv',1,0,0,1)},
+ tutor:{n:'โรงเรียนกวดวิชา',e:'📚',c:cellRect('bos',1,0,0,1)},
+ icecream:{n:'ร้านไอติมริมหาด',e:'🍦',c:cellRect('mia',0,0,0,1)},
  home:{n:'ย่านที่พัก',e:'🏠',c:cellRect('ks',0,0,0,0,2,2)},
 };
 Object.values(PLACES).forEach(P=>Object.assign(P,frontOf(P.c)));
 const RESERVED={'dc,0,0,0,0':1,'dc,0,0,1,0':1,'hou,3,1,0,1':1,'hou,3,1,1,1':1};
 const NIGHT_C=(()=>{ const S=skyState(); return S.phase==='night'; })();
 /* ตัดสินว่าจะไปไหน (เหตุผลเป็นตัวเลขจริง) คืน [[place, เหตุผล], ...] เรียงตามความสำคัญ */
-function placesFor(d,M){
-  const L=d.life||{}, out=[], P=v=>(v>=0?'+':'')+v.toFixed(1)+'%', x=(typeof newsOf==='function')?newsOf(d):null;
-  if(d.chg!=null&&d.chg<=-3) out.push(['hospital','ไปพักฟื้น ราคาร่วง '+P(d.chg)+' เมื่อวาน 🤕']);
-  else if(L.happy!=null&&L.happy<=12) out.push(['hospital','ความสุขเหลือแค่ '+Math.round(L.happy)+' ขอไปพักใจ 🩹']);
+/* ตัดสินว่าวันนี้ไปไหน (จากตัวเลขจริง) คืน [[place, เหตุผล], ...] เรียงตามความสำคัญ
+   หลัก: ของใช้ทุกวัน (ทำงาน วิ่ง เดินเล่น กลับบ้าน) อยู่ในเมืองตัวเอง · เรื่องใหญ่นานๆ ครั้งถึงบินข้ามเมือง
+   ทุกค่ามีที่ไปทั้งด้านดีและด้านร้าย · การไปไหนไม่เปลี่ยนค่าใดๆ (ค่ามาจากข้อมูลจริงอย่างเดียว) */
+function placesFor(d,M,fav){
+  const L=d.life||{}, out=[], P=v=>(v>=0?'+':'')+v.toFixed(1)+'%', x=(typeof newsOf==='function')?newsOf(d):null, t1=(d.tech||{}).r1m, own='hq:'+d.t;
+  if(NIGHT_C) return [[fav?'home':own, fav?'ดึกแล้ว กลับบ้านคุณ 🌙':'ดึกแล้ว กลับที่พัก 🌙']];
+  // 😊 ด้านร้าย: ราคาร่วง → ไปกินไอติมริมหาดทำใจ
+  if(d.chg!=null&&d.chg<=-3) out.push(['icecream','เมื่อวานโดนเทขาย '+P(d.chg)+' ขอไปกินไอติมริมหาดทำใจ 🍦']);
+  else if(L.happy!=null&&L.happy<=12) out.push(['icecream','ราคาเดือนนี้ '+(t1==null?'ลงต่อเนื่อง':P(t1))+' ใจห่อเหี่ยว ไปนั่งเหงาริมหาด 🌊']);
+  // ข่าวใหญ่
   if(x&&x.imp!=null&&Math.abs(x.imp)>=2&&x.ts&&Date.now()/1000-x.ts<=3*86400) out.push(['news','ไปให้สัมภาษณ์ข่าว ราคาขยับ '+P(x.imp)+' 🎤']);
-  if(d.chg!=null&&d.chg>=3) out.push(['party','ไปฉลอง! เมื่อวาน '+P(d.chg)+' 🎉']);
-  if(L.edu!=null&&L.edu>=85&&d.g!=null) out.push(['univ','ไปเรียนต่อ รายได้โต '+P(d.g)+' 🎓']);
-  if(L.cash!=null&&L.cash>=85&&d.fm!=null) out.push(['bank','ไปฝากเงินสด FCF margin '+d.fm.toFixed(0)+'% 💰']);
-  else if(d.div!=null&&d.div>=3) out.push(['bank','ไปรับปันผล '+d.div.toFixed(1)+'% ต่อปี 💵']);
-  if(L.health!=null&&L.health>=85&&d.gm!=null) out.push(['gym','ไปออกกำลังกาย มาร์จินขั้นต้น '+d.gm.toFixed(0)+'% 💪']);
-  if(M&&(M.news||[]).some(n=>n.tp==='fed')&&(d.sec==='การเงิน'||d.sec==='อสังหาริมทรัพย์')) out.push(['fed','ไปฟังข่าวเฟด ดอกเบี้ยกระทบผมเต็มๆ 🏛️']);
   if(d.nw&&d.nw.tp==='earn'&&d.nw.rel) out.push(['exchange','ไปรายงานงบที่ตลาดหลักทรัพย์ 📊']);
-  if(NIGHT_C) out.push(['home','ดึกแล้ว กลับบ้านพักผ่อน 🌙']);
-  else out.push(['office','ไปทำงานตามปกติ 💼']);
-  out.push(['park','แวะเดินเล่นในสวน 🌳']);
+  if(M&&(M.news||[]).some(n=>n.tp==='fed')&&(d.sec==='การเงิน'||d.sec==='อสังหาริมทรัพย์')) out.push(['fed','ไปฟังข่าวเฟด ดอกเบี้ยกระทบผมเต็มๆ 🏛️']);
+  // 😊 ด้านดี: ราคาพุ่ง → ฉลอง
+  if(d.chg!=null&&d.chg>=3) out.push(['party','ไปฉลอง! เมื่อวาน '+P(d.chg)+' 🎉']);
+  // ❤️ ธุรกิจป่วย → หาหมอ
+  if(d.fm!=null&&d.fm<0) out.push(['hospital','ธุรกิจป่วย เงินสดไหลออก (FCF margin '+d.fm.toFixed(1)+'%) ไปหาหมอ 🏥']);
+  else if(L.health!=null&&L.health<=10&&d.gm!=null) out.push(['hospital','สุขภาพธุรกิจอ่อนแอ กำไรขั้นต้นแค่ '+d.gm.toFixed(0)+'% ไปตรวจสุขภาพ 🩺']);
+  // 🎓 รายได้หด → เรียนพิเศษ · รายได้โตแรง → มหาวิทยาลัย
+  if(d.g!=null&&d.g<0) out.push(['tutor','รายได้หด '+P(d.g)+' ต้องไปเรียนพิเศษ 📚']);
+  else if(L.edu!=null&&L.edu>=85&&d.g!=null) out.push(['univ','ไปเรียนต่อ รายได้โต '+P(d.g)+' 🎓']);
+  // 💰 เงินเหลือ → ฝากธนาคาร / จ่ายปันผล · หนี้เยอะ → ไฟแนนซ์ (ไม่นับหุ้นการเงิน ที่หนี้สูงเป็นธรรมชาติของธุรกิจ)
+  if(L.cash!=null&&L.cash>=85&&d.fm!=null) out.push(['bank','ไปฝากเงินสด FCF margin '+d.fm.toFixed(0)+'% 💰']);
+  else if(d.div!=null&&d.div>=3) out.push(['bank','ไปโอนปันผลให้ผู้ถือหุ้น '+d.div.toFixed(1)+'% ต่อปี 💵']);
+  if(d.de!=null&&d.de>2&&d.sec!=='การเงิน') out.push(['loan','หนี้ต่อทุน '+d.de.toFixed(1)+' เท่า ต้องไปคุยกับไฟแนนซ์ 💸']);
+  // ของใช้ทุกวัน (ในเมืองตัวเอง)
+  if(L.health!=null&&L.health>=85&&d.gm!=null) out.push(['jog','ธุรกิจแข็งแรง กำไรขั้นต้น '+d.gm.toFixed(0)+'% ออกไปวิ่งรอบบริษัท 💪']);
+  out.push([own,'เข้าบริษัททำงานตามปกติ 💼']);
+  out.push(['walk','เดินเล่นแถวบริษัท 🚶']);
   return out;
 }
 /* สีและไอคอนของแต่ละหมวด */
@@ -112,6 +127,9 @@ const ICON={
  cap:'<path d="M16 6L31 13L16 20L1 13Z" fill="#2c3350" stroke="'+K+'" stroke-width="1.3"/><path d="M7 16v6c0 3 18 3 18 0v-6l-9 4z" fill="#3a4266" stroke="'+K+'" stroke-width="1.3"/><path d="M27 14v9" stroke="#ffd23f" stroke-width="1.5"/><circle cx="27" cy="24" r="1.8" fill="#ffd23f"/>',
  chart:'<rect x="2" y="4" width="28" height="20" rx="3" fill="#1d2230" stroke="'+K+'" stroke-width="1.4"/><path d="M5 20l6-6 4 3 6-8 5 3" stroke="#3fd07a" stroke-width="2.2" fill="none" stroke-linejoin="round"/><path d="M23 7h4v4" stroke="#3fd07a" stroke-width="2" fill="none"/><rect x="14" y="24" width="4" height="6" fill="#6b7689" stroke="'+K+'" stroke-width="1"/>',
  eagle:'<path d="M16 6c3 0 5 2 5 5l9-3-5 8 4 1-8 4-5 7-5-7-8-4 4-1-5-8 9 3c0-3 2-5 5-5z" fill="#ffd23f" stroke="'+K+'" stroke-width="1.2"/><circle cx="16" cy="10" r="1" fill="'+K+'"/>',
+ cone:'<path d="M10 14 L16 31 L22 14Z" fill="#e0a35a" stroke="'+K+'" stroke-width="1.3"/><path d="M12 18l8 0M13 22l6 0" stroke="#b47a3a" stroke-width="1"/><circle cx="12" cy="11" r="5" fill="#ff9ec4" stroke="'+K+'" stroke-width="1.2"/><circle cx="20" cy="11" r="5" fill="#bfe9c0" stroke="'+K+'" stroke-width="1.2"/><circle cx="16" cy="6" r="5" fill="#fff1c9" stroke="'+K+'" stroke-width="1.2"/><circle cx="16" cy="1.5" r="1.6" fill="#e2455f"/>',
+ book:'<path d="M3 8 Q10 5 16 9 Q22 5 29 8 V27 Q22 24 16 28 Q10 24 3 27Z" fill="#fff" stroke="'+K+'" stroke-width="1.4"/><path d="M16 9V28" stroke="'+K+'" stroke-width="1.2"/><path d="M6 13h7M6 17h7M19 13h7M19 17h7" stroke="#5fa2f5" stroke-width="1.2"/><path d="M24 2l5 5-9 9-6 1 1-6z" fill="#ffd23f" stroke="'+K+'" stroke-width="1.2"/>',
+ moneybag:'<path d="M12 6h8l-2 4h-4z" fill="#c9a24a" stroke="'+K+'" stroke-width="1.2"/><path d="M14 10C5 13 3 22 6 27h20c3-5 1-14-8-17z" fill="#d9b56a" stroke="'+K+'" stroke-width="1.3"/><text x="16" y="24" text-anchor="middle" font-size="11" font-weight="900" fill="#2f6b2f" font-family="system-ui">$</text><path d="M22 18c4 1 6 3 6 6" stroke="#8a919c" stroke-width="2" stroke-dasharray="2 2" fill="none"/>',
  rocket:'<path d="M16 1c6 5 7 13 5 23h-10C9 14 10 6 16 1z" fill="#fff" stroke="'+K+'" stroke-width="1.3"/><circle cx="16" cy="11" r="3" fill="#5fa2f5" stroke="'+K+'" stroke-width="1.1"/><path d="M11 18l-5 8h5zM21 18l5 8h-5z" fill="#e2455f" stroke="'+K+'" stroke-width="1.1"/><path d="M13 24l3 7 3-7z" fill="#ffb03a"/>',
 };
 /* ต้นไม้ */
@@ -274,6 +292,11 @@ function placeSVG(k,N,win,r){ const P=PLACES[k], c=P.c; let s='';
      +pth([iso(c.gx+c.W/2-.25,c.gy+.2),iso(c.gx+c.W/2+.25,c.gy+.2),iso(c.gx+c.W/2+.25,c.gy+c.D-.2),iso(c.gx+c.W/2-.25,c.gy+c.D-.2)],'#eadcbf',0);
     const m=iso(c.gx+c.W/2,c.gy+c.D/2); s+='<ellipse cx="'+f1(m[0])+'" cy="'+f1(m[1])+'" rx="150" ry="75" fill="#eadcbf"/><ellipse cx="'+f1(m[0])+'" cy="'+f1(m[1])+'" rx="120" ry="60" fill="'+(N?'#2a5c86':'#6ec6f0')+'" stroke="'+K+'" stroke-width="2"/><ellipse cx="'+f1(m[0]-20)+'" cy="'+f1(m[1]-8)+'" rx="50" ry="14" fill="#bfe9ff" opacity=".6"/>'
       +'<ellipse cx="'+f1(m[0])+'" cy="'+f1(m[1])+'" rx="34" ry="16" fill="#c8d3df" stroke="'+K+'" stroke-width="2"/><rect x="'+f1(m[0]-6)+'" y="'+f1(m[1]-40)+'" width="12" height="40" fill="#a3acba" stroke="'+K+'" stroke-width="1.5"/><circle class="flt" cx="'+f1(m[0])+'" cy="'+f1(m[1]-50)+'" r="10" fill="#8fd3ff" opacity=".85"/>'; }
+  else if(k==='loan'){ const b=B(.35,40,'#f2e6c9'); s+=box3(b.gx,b.gy,b.w,b.d,b.h,b.col)+pth([iso(b.gx+.15,b.gy+b.d,6),iso(b.gx+b.w-.15,b.gy+b.d,6),iso(b.gx+b.w-.15,b.gy+b.d,26),iso(b.gx+.15,b.gy+b.d,26)],'#bfe6ff',1.5)+wallSign(b.gx,b.gy,b.w,b.d,b.h-4,'LOAN $','#2f6b2f','#fff',15)+roofProp(b.gx+b.w/2,b.gy+b.d/2,b.h,100,ICON.moneybag); }
+  else if(k==='tutor'){ const b=B(.35,52,'#ffe9a8'); s+=box3(b.gx,b.gy,b.w,b.d,b.h,b.col)+wins(b.gx,b.gy,b.w,b.d,0,b.h,'L',2,3,'#bfe6ff')+wins(b.gx,b.gy,b.w,b.d,0,b.h,'R',2,3,'#bfe6ff')+roofProp(b.gx+b.w/2,b.gy+b.d/2,b.h,100,ICON.book); }
+  else if(k==='icecream'){ const b=B(.45,30,'#fde6ef'); s+=quad(c.gx+.1,c.gy+.1,c.W-.2,c.D-.2,0,'#f3d99b',0)+box3(b.gx,b.gy,b.w,b.d,b.h,b.col);
+    for(let i=0;i<5;i++){ const a2=b.gx+i*b.w/5, b2=a2+b.w/5; s+=pth([iso(a2,b.gy+b.d,b.h-4),iso(b2,b.gy+b.d,b.h-4),iso(b2,b.gy+b.d+.3,b.h-12),iso(a2,b.gy+b.d+.3,b.h-12)],i%2?'#fff':'#ff8fbd',1.2); }
+    s+=roofProp(b.gx+b.w/2,b.gy+b.d/2,b.h,120,ICON.cone)+tree(c.gx+.3,c.gy+c.D-.3,.7,N,'palm'); }
   else if(k==='home'){ [[.4,.4],[2.4,.4],[.4,2.4],[2.4,2.4]].forEach(([x,y])=>{ s+=ihouse(c.gx+x,c.gy+y,1.3,1.2,N,win,r); }); }
   return s; }
 /* ---------- ภูมิประเทศสหรัฐฯ (ย่อแบบการ์ตูน) ---------- */
@@ -392,4 +415,6 @@ function route(C,A,B){
   if(onV(C,A)&&onH(C,B)) return [[A[0],B[1]],B];
   if(onH(C,A)&&onV(C,B)) return [[B[0],A[1]],B];
   if(Math.abs(A[1]-B[1])<1e-3) return [B]; const v=bestR(C.RX,v=>Math.abs(A[0]-v)+Math.abs(B[0]-v)); return [[v,A[1]],[v,B[1]],B]; }
+/* ชื่อที่ไปสำหรับแสดงผล */
+function plName(k){ if(PLACES[k]) return PLACES[k].e+' '+PLACES[k].n+' ('+CITIES[PLACES[k].city].n+')'; if(k==='jog') return '💪 วิ่งรอบบริษัท'; if(k==='walk') return '🚶 เดินเล่นแถวบริษัท'; if(k&&k.startsWith('hq:')) return '🏢 บริษัทตัวเอง'; return k; }
 function placeOf(k){ if(k&&k.startsWith('hq:')) return HQ_AT[k.slice(3)]||PLACES.home; return PLACES[k]||PLACES.home; }

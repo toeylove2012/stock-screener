@@ -27,6 +27,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 @media (max-width:600px){#citynav{bottom:200px;right:8px}#citynav select{font-size:12px;max-width:170px}}
 .hqfx{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%)}.hqfx b{display:block;white-space:nowrap;background:#ffd23f;border:2.5px solid #1d2230;border-radius:999px;padding:6px 14px;font-size:15px;box-shadow:0 4px 0 #1d2230;animation:hqb 2.6s ease forwards}.hqfx i{position:absolute;left:50%;top:50%;font-style:normal;font-size:26px;animation:hqs 1.4s ease-out forwards;transform:rotate(var(--a)) translateY(0)}@keyframes hqb{0%{transform:scale(0)}12%{transform:scale(1.15)}20%{transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}@keyframes hqs{to{transform:rotate(var(--a)) translateY(-110px);opacity:0}}
 .car{position:absolute;left:0;top:0;width:140px;height:100px;transform-origin:0 0;pointer-events:none;will-change:transform}.car .cy{display:none}.car[data-ax=y] .cx{display:none}.car[data-ax=y] .cy{display:block}.car svg{display:block}
+.walker.jog .body{animation:jogb .35s ease-in-out infinite alternate}@keyframes jogb{to{transform:translateY(-6px)}}
 .walker.inside{opacity:0;pointer-events:none}.walker.inside .body{transform:scale(.5) translateY(30px)}
 .walker{transition:opacity .45s;position:absolute;left:0;top:0;will-change:transform;cursor:pointer;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent}
 .walker .body{width:96px;height:96px;transition:transform .2s}
@@ -630,7 +631,7 @@ const onRoad=(C,p)=>onV(C,p)||onH(C,p);
 function citySetup(){
   const W=getW();
   walkers.forEach((w,i)=>{
-    w.plans=placesFor(w.d,J.macro); w.pi=0; w.fav=W.has(w.d.t); w.said={}; w.el.style.transformOrigin='0 0'; w.lane=(Math.random()*2-1)*.3;
+    w.fav=W.has(w.d.t); w.plans=placesFor(w.d,J.macro,w.fav); w.pi=0; w.said={}; w.el.style.transformOrigin='0 0'; w.lane=(Math.random()*2-1)*.3;
     w.at=(!w.fav&&HQ_AT[w.d.t])?'hq:'+w.d.t:'home'; const P=placeOf(w.at); w.city=P.city; w.g=P.door.slice(); w.path=[]; w.mode='leave'; w.wait=0;
     setIn(w,true); w.exitAt=Date.now()+800+i*1100+Math.random()*900;
   });
@@ -646,7 +647,12 @@ function exitBuilding(w){
   if(!lv && PLACES[w.at] && (Math.random()<.5||n<2)){
     const rd=P.road, along=onV(C,rd)&&!onH(C,rd)?1:0, q=rd.slice(); q[along]=clampN(q[along]+(Math.random()<.5?-1:1)*(1+Math.random()*2),along?C.RY[0]:C.RX[0],along?C.RY[C.bh]:C.RX[C.bw]);
     w.mode='stroll'; w.path=[rd,q,rd,P.door]; }
-  else { if(!lv&&PLACES[w.at]) w.pi=(w.pi+1)%n; const k=w.plans[w.pi][0]; w.target=k; w.mode='go'; w.path=pathTo(w,k); }
+  else { if(!lv&&PLACES[w.at]) w.pi=(w.pi+1)%n; let k=w.plans[w.pi][0];
+    if(k==='jog'||k==='walk'){ const own='hq:'+w.d.t, H=placeOf(own);
+      if(H.city===w.city&&w.at===own){ const rd=H.road, C2=CITIES[w.city], along=onV(C2,rd)&&!onH(C2,rd)?1:0, q=rd.slice(); q[along]=clampN(q[along]+(Math.random()<.5?-1:1)*(1.5+Math.random()*2.5),along?C2.RY[0]:C2.RX[0],along?C2.RY[C2.bh]:C2.RX[C2.bw]);
+        w.mode='stroll'; w.path=[rd,q,rd,H.door]; w.pi=(w.pi+1)%n; if(k==='jog') w.el.classList.add('jog'); setTimeout(()=>w.el.classList.remove('jog'),20000); const pl=w.plans.find(x=>x[0]===k); if(pl&&!w.said[k]&&talking()<2){ w.said[k]=1; setTimeout(()=>say(w,pl[1]),800); } w.wait=20; return; }
+      k=own; }
+    w.target=k; w.mode='go'; w.path=pathTo(w,k); }
   w.wait=20;
 }
 function cityMeet(b,a){ if(b.in||a.in||b.fly||a.fly||b.city!==a.city||b.mode==='enter') return false; const C=CITIES[a.city]; if(!onRoad(C,a.g)||!onRoad(C,b.g)) return false;
@@ -811,7 +817,7 @@ function openP(d){
   const th=TH[d.sec]||TH.all, inHome=getW().has(d.t);
   $('#modal').innerHTML='<div class="glass pop"><div style="display:flex;justify-content:space-between;font-size:12px;color:#5b6477"><span>'+(d.pwRank?'อันดับ #'+d.pwRank+' จาก '+P.PWN:'')+'</span><span class="tb t'+TCLS(d.tier)+'">'+d.tier+'</span></div>'
    +'<div class="por">'+charSVG(d)+'</div><div class="nm"><b>'+d.t+'</b><b style="font-size:16px">PWR '+n0(d.pw)+'</b></div><div class="co">'+d.n+' · '+th.e+' '+d.sec+(personaOf(d)?'':' · ร่าง: '+ARCH_NAME[archOf(d)])+'</div>'+(personaOf(d)?'<div style="font-size:13px;line-height:1.5;background:#f4f1ff;border-radius:10px;padding:8px 10px;margin:0 0 8px"><b style="color:#6c2c91">🎭 '+personaOf(d).role+'</b><br>'+personaOf(d).desc+'</div>':'')
-   +(()=>{ const w=walkers.find(x=>x.d.t===d.t); return w&&w.plans&&map==='city'?'<div style="font-size:12.5px;line-height:1.6;background:#eef5ff;border-radius:10px;padding:7px 10px;margin:0 0 8px"><b>📍 ตารางวันนี้</b><br>'+w.plans.slice(0,3).map(x=>PLACES[x[0]].e+' '+PLACES[x[0]].n+' — '+x[1]).join('<br>')+'</div>':''; })()+'<div style="font-size:12px;font-weight:700;margin:2px 0">🎮 4 เสาหลักชีวิต · คะแนนรวม '+n0(d.life.score)+'</div>'+lifeBarsHTML(d,true)
+   +(()=>{ const w=walkers.find(x=>x.d.t===d.t); return w&&w.plans&&map==='city'?'<div style="font-size:12.5px;line-height:1.6;background:#eef5ff;border-radius:10px;padding:7px 10px;margin:0 0 8px"><b>📍 ตารางวันนี้</b><br>'+w.plans.slice(0,3).map(x=>plName(x[0])+' — '+x[1]).join('<br>')+'</div>':''; })()+'<div style="font-size:12px;font-weight:700;margin:2px 0">🎮 4 เสาหลักชีวิต · คะแนนรวม '+n0(d.life.score)+'</div>'+lifeBarsHTML(d,true)
    +'<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:15px"><span>$'+d.px.toFixed(2)+'</span>'+(d.chg==null?'':'<span class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'▲ +':'▼ ')+d.chg.toFixed(2)+'%</span>')+'</div>'
    +(()=>{ const rs=relsFor(d.t).filter(r=>DATA.some(x=>x.t===r.other)); if(!rs.length) return ''; const f=rs.filter(r=>r.type==='f'), r=rs.filter(r=>r.type==='r'); const li=a=>a.map(x=>'<span title="'+x.note+'" style="border-bottom:1px dotted;cursor:help">'+x.other+'</span>').join(', ');
   return '<div style="font-size:12.5px;line-height:1.6;margin:0 0 8px">'+(f.length?'🤝 <b>เพื่อนซี้:</b> '+li(f):'')+(f.length&&r.length?'<br>':'')+(r.length?'⚔️ <b>คู่ปรับ:</b> '+li(r):'')+'</div>'; })()
