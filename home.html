@@ -190,6 +190,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <script src="city.js"></script>
 <script src="decor.js"></script>
 <script src="interior.js"></script>
+<script src="home_iso.js"></script>
 <script>
 (async function(){
 const J = await (await fetch('data.json',{cache:'no-store'})).json();
@@ -205,29 +206,7 @@ const n0 = v=>v==null?'—':Math.round(v);
 
 /* ---------- scenes ---------- */
 let HOME_STYLE=null;
-function homeScene(list){
-  const r=rng('home'+(NIGHT?'n':'d')), W=1600, rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
-  const S=skyState(), sky=[S.top,S.bot];
-  let s=skySVG(S,'hs',420);
-  if(S.phase!=='night') s+=rep(5,i=>'<g class="drift" style="animation-delay:-'+(i*12)+'s;animation-duration:'+(55+i*9)+'s"><g transform="translate(0,'+(50+i*45)+')" fill="'+(S.phase==='day'?'#fff':mixC(S.bot,'#ffffff',.5))+'" opacity=".9"><ellipse rx="60" ry="22"/><ellipse cx="34" cy="-12" rx="38" ry="26"/><ellipse cx="-34" cy="-5" rx="30" ry="18"/></g></g>');
-  s+='<path d="M0 420 Q250 330 520 400 T1050 380 T1600 400 V900 H0Z" fill="'+(NIGHT?'#2d5a4a':'#9be3a8')+'"/>';
-  const D=homeDecorSVG(list||[],NIGHT); HOME_STYLE=D;
-  s+=D.house;
-  s+=D.back;
-  // fence
-  s+='<g fill="'+(NIGHT?'#cfc3b0':'#fff')+'">'+rep(38,i=>'<path d="M'+(560+i*28)+' 470 v-50 l10 -12 l10 12 v50Z"/>')+'<rect x="560" y="432" width="1064" height="8"/><rect x="560" y="455" width="1064" height="8"/></g>';
-  s+='<path d="M0 470 H1600 V900 H0Z" fill="'+(NIGHT?'#3f7a5c':'#7cd389')+'"/>';
-  // path
-  s+='<path d="M300 540 Q520 640 760 700 T1300 900 H1000 Q760 760 520 680 T250 560Z" fill="'+(NIGHT?'#a68b6a':'#f1d9a8')+'" opacity=".9"/>';
-  // pond
-  s+='<ellipse cx="1300" cy="600" rx="190" ry="60" fill="'+(NIGHT?'#2a4f7a':'#6ec6f0')+'"/><ellipse cx="1260" cy="590" rx="60" ry="10" fill="#fff" opacity=".35"/>';
-  s+=D.front;
-  // trees & flowers
-  s+=rep(4,i=>{const x=[60,1500,620,980][i],y=[520,520,470,470][i],k=[1.2,1.1,.8,.8][i];return '<g transform="translate('+x+','+y+') scale('+k+')"><rect x="-10" y="0" width="20" height="70" fill="#8a5a3c"/><circle cy="-20" r="60" fill="'+(NIGHT?'#2f6b4a':'#4fb96b')+'"/><circle cx="-30" cy="0" r="40" fill="'+(NIGHT?'#2a6044':'#45a95f')+'"/><circle cx="32" cy="-4" r="38" fill="'+(NIGHT?'#2a6044':'#45a95f')+'"/></g>';});
-  s+=rep(60,()=>{const x=r()*W,y=500+r()*390,c=['#ff8fbd','#ffd36b','#fff','#c9b6ff'][Math.floor(r()*4)];return '<g transform="translate('+x+','+y+')"><circle r="4" fill="'+c+'"/><circle r="1.6" fill="#ffb020"/></g>';});
-  if(NIGHT) s+=rep(18,()=>'<circle class="flt" style="animation-delay:-'+(r()*9).toFixed(1)+'s" cx="'+(r()*W)+'" cy="'+(480+r()*380)+'" r="2.5" fill="#fff59b"/>');
-  return '<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>';
-}
+function homeScene(list){ const D=homeIsoScene(list||[],NIGHT); HOME_STYLE=D; return D.svg; }
 function hallScene(){
   const r=rng('hall'), W=1600, rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
   const S=skyState(), sky=[mixC('#7b5cff',S.top,.55),mixC('#ffb3d9',S.bot,.55)];
@@ -539,11 +518,10 @@ function openMorning(){
 function maybeMorning(){ let last=''; try{ last=localStorage.getItem('mornDay')||''; }catch(e){} if(last===TODAY) return; if(openMorning()){ try{ localStorage.setItem('mornDay',TODAY); }catch(e){} } }
 /* ---------- ห้องในบ้าน ---------- */
 function houseHotspot(m){
-  document.querySelectorAll('.househot').forEach(e=>e.remove()); if(m!=='home'||!HOME_STYLE) return;
-  const W=innerWidth,H=innerHeight, sc=Math.max(W/1600,H/900), ox=(W-1600*sc)/2, oy=H-900*sc; // xMidYMax slice
-  const sz=HOME_STYLE.style.size, w=(sz===3?440:sz===2?360:300), h=sz*90+140;
+  document.querySelectorAll('.househot').forEach(e=>e.remove()); if(m!=='home'||!HOME_STYLE||!HOME_STYLE.box) return;
+  const W=innerWidth,H=innerHeight, sc=Math.max(W/1600,H/900), ox=(W-1600*sc)/2, oy=H-900*sc, B=HOME_STYLE.box; // xMidYMax slice
   const b=document.createElement('button'); b.className='hot househot'; b.type='button'; b.setAttribute('aria-label','เข้าบ้าน'); b.title='🚪 เข้าบ้าน';
-  b.style.left=(ox+(330-w/2)*sc)+'px'; b.style.top=(oy+(468-h)*sc)+'px'; b.style.width=(w*sc)+'px'; b.style.height=(h*sc)+'px'; b.onclick=()=>openRoom(0); b.innerHTML='<span class="doorsign">🚪 แตะเพื่อเข้าบ้าน</span>'; world.appendChild(b);
+  b.style.left=(ox+B.x*sc)+'px'; b.style.top=(oy+B.y*sc)+'px'; b.style.width=(B.w*sc)+'px'; b.style.height=(B.h*sc)+'px'; b.onclick=()=>openRoom(0); b.innerHTML='<span class="doorsign">🚪 แตะเพื่อเข้าบ้าน</span>'; world.appendChild(b);
 }
 addEventListener('resize',()=>{ if(map==='home') houseHotspot('home'); });
 let ROOM_I=0;
