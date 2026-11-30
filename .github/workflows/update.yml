@@ -35,7 +35,7 @@ jobs:
         run: |
           mkdir -p _site
           cp *.html *.js data.json _site/
-          sed -i -E 's/<script src="([a-z]+\.js)"/<script src="\1?v='"$GITHUB_RUN_ID"'"/g' _site/*.html
+          sed -i -E 's/<script src="([a-z_]+\.js)"/<script src="\1?v='"$GITHUB_RUN_ID"'"/g' _site/*.html
           cp -r vendor _site/vendor
           if [ -d history ]; then cp -r history _site/history; fi
           if [ -d news ]; then cp -r news _site/news; fi
