@@ -10,7 +10,8 @@ html,body{margin:0;height:100%;overflow:hidden}
 body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui,sans-serif;color:#1d2230;background:#9fd8ff}
 #scene{position:fixed;inset:0}
 #scene svg{width:100%;height:100%;display:block}
-#world{position:fixed;inset:0;overflow:hidden}
+#world{position:fixed;inset:0;overflow:hidden;z-index:2}
+.walker svg.ch{filter:var(--ct,none);transition:filter 2s}
 .hud{position:fixed;top:12px;left:12px;right:12px;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
 .hud>*{pointer-events:auto}
 .glass{background:rgba(255,255,255,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:16px;box-shadow:0 6px 24px rgba(20,30,60,.18)}
@@ -131,6 +132,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="ข้อมูลหุ้น"></div>
 <div class="evtoast" id="evtoast" role="status" aria-live="polite"></div>
 
+<script src="sky.js"></script>
 <script src="power.js"></script>
 <script src="persona.js"></script>
 <script src="chars.js"></script>
@@ -149,7 +151,7 @@ computeLife(DATA);
 const $ = s=>document.querySelector(s);
 const getW=()=>{ try{ return new Set(JSON.parse(localStorage.getItem('wl')||'[]')); }catch(e){ return new Set(); } };
 const setW=w=>{ try{ localStorage.setItem('wl',JSON.stringify([...w])); }catch(e){} };
-const hr = new Date().getHours(), qn=new URLSearchParams(location.search).get('t'), NIGHT = qn==='night' ? true : qn==='day' ? false : (hr<6||hr>=19);
+let SKY=skyState(); const NIGHT=SKY.lights&&SKY.phase==='night';
 const TCLS = t=>t==='S+'?'SP':t==='—'?'NA':t;
 const n0 = v=>v==null?'—':Math.round(v);
 
@@ -157,10 +159,9 @@ const n0 = v=>v==null?'—':Math.round(v);
 let HOME_STYLE=null;
 function homeScene(list){
   const r=rng('home'+(NIGHT?'n':'d')), W=1600, rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
-  const sky = NIGHT ? ['#0f1a3d','#3b3f7a'] : ['#8fd3ff','#e6f6ff'];
-  let s='<defs><linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sky[0]+'"/><stop offset="1" stop-color="'+sky[1]+'"/></linearGradient></defs><rect width="1600" height="900" fill="url(#hs)"/>';
-  if(NIGHT) s+=rep(70,()=>'<circle cx="'+(r()*W)+'" cy="'+(r()*330)+'" r="'+(r()*1.8+.4)+'" fill="#fff" opacity="'+(.3+r()*.7).toFixed(2)+'"/>')+'<circle cx="1320" cy="110" r="46" fill="#fff6c4"/><circle cx="1340" cy="98" r="40" fill="'+sky[0]+'"/>';
-  else s+='<circle cx="1330" cy="120" r="60" fill="#ffe066"/>'+rep(5,i=>'<g class="drift" style="animation-delay:-'+(i*12)+'s;animation-duration:'+(55+i*9)+'s"><g transform="translate(0,'+(50+i*45)+')" fill="#fff" opacity=".9"><ellipse rx="60" ry="22"/><ellipse cx="34" cy="-12" rx="38" ry="26"/><ellipse cx="-34" cy="-5" rx="30" ry="18"/></g></g>');
+  const S=skyState(), sky=[S.top,S.bot];
+  let s=skySVG(S,'hs',420);
+  if(S.phase!=='night') s+=rep(5,i=>'<g class="drift" style="animation-delay:-'+(i*12)+'s;animation-duration:'+(55+i*9)+'s"><g transform="translate(0,'+(50+i*45)+')" fill="'+(S.phase==='day'?'#fff':mixC(S.bot,'#ffffff',.5))+'" opacity=".9"><ellipse rx="60" ry="22"/><ellipse cx="34" cy="-12" rx="38" ry="26"/><ellipse cx="-34" cy="-5" rx="30" ry="18"/></g></g>');
   s+='<path d="M0 420 Q250 330 520 400 T1050 380 T1600 400 V900 H0Z" fill="'+(NIGHT?'#2d5a4a':'#9be3a8')+'"/>';
   const D=homeDecorSVG(list||[],NIGHT); HOME_STYLE=D;
   s+=D.house;
@@ -181,7 +182,7 @@ function homeScene(list){
 }
 function hallScene(){
   const r=rng('hall'), W=1600, rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
-  const sky = NIGHT ? ['#1a0f3d','#5a2a7a'] : ['#7b5cff','#ffb3d9'];
+  const S=skyState(), sky=[mixC('#7b5cff',S.top,.55),mixC('#ffb3d9',S.bot,.55)];
   let s='<defs><linearGradient id="ks" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sky[0]+'"/><stop offset="1" stop-color="'+sky[1]+'"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#e08a00"/></linearGradient></defs><rect width="1600" height="900" fill="url(#ks)"/>';
   s+=rep(14,i=>{const x=r()*W,y=40+r()*260,c=['#ffd23f','#ff6fd8','#7af0ff','#9dff8a'][i%4];return '<g class="spk" style="animation-delay:'+(r()*2).toFixed(1)+'s" transform="translate('+x+','+y+')">'+rep(8,j=>'<rect x="-1.5" y="-'+(18+r()*10)+'" width="3" height="10" fill="'+c+'" transform="rotate('+(j*45)+')"/>')+'</g>';});
   // castle
@@ -545,7 +546,7 @@ function show(m){
   { const it=macroBannerItems(J.macro); $('#foot').innerHTML=(it.length?'<div class="mbar">'+it.map(x=>'<span><b>'+x.lab+'</b> <i class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</i></span>').join('')+'</div>':'')+'แตะตัวละครเพื่อดูค่าพลัง · ข้อมูลอัปเดต '+new Date(J.updated_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}); }
   spawn(list);
   if(m==='city') citySetup(); else { document.querySelectorAll('.hot').forEach(e=>e.remove()); drawPortraits(); }
-  buildDeck();
+  buildDeck(); applySky();
   setTimeout(morningRound,800);
   try{ history.replaceState(null,'','#'+m); }catch(e){}
 }
@@ -577,6 +578,11 @@ $('#deckBtn').onclick=openDeck;
 $('#metBtn').onclick=()=>{ const on=!document.body.classList.contains('showmeters'); document.body.classList.toggle('showmeters',on); $('#metBtn').setAttribute('aria-pressed',on); try{ localStorage.setItem('meters',on?'1':'0'); }catch(e){} };
 try{ if(localStorage.getItem('meters')!=='0'&&innerWidth>=600){ document.body.classList.add('showmeters'); $('#metBtn').setAttribute('aria-pressed','true'); } }catch(e){}
 setInterval(showToast,32000); setTimeout(showToast,9000);
+function applySky(){ SKY=applyTint(); const el=document.getElementById('skytint'); if(el) el.style.zIndex='1';
+  const ct={dawn:'sepia(.18) saturate(1.15) hue-rotate(-8deg)',evening:'sepia(.32) saturate(1.25) hue-rotate(-12deg) brightness(.98)',dusk:'sepia(.2) brightness(.85) saturate(.9)',night:'brightness(.82) saturate(.85)',day:'none'}[SKY.phase];
+  document.documentElement.style.setProperty('--ct',ct); const ttl=document.getElementById('msub'); if(ttl&&!/🕒/.test(ttl.textContent)) ttl.textContent+=' · 🕒 '+SKY.label; }
+applySky(); setInterval(()=>{ applySky(); },60000);
+setInterval(()=>{ const m=map; if(m==='city'){ $('#scene').innerHTML=cityScene(); positionCity(); } else if(m==='home'){ $('#scene').innerHTML=homeScene(walkers.map(w=>w.d)); } else $('#scene').innerHTML=hallScene(); },300000);
 show(location.hash==='#hall'?'hall':location.hash==='#home'?'home':'city');
 loop();
 })();

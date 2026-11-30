@@ -14,7 +14,7 @@ const PLACES={
  univ:{n:'มหาวิทยาลัย',e:'🎓',x:520,y:630,spot:[520,715]},
  office:{n:'ย่านออฟฟิศ',e:'🏢',x:1080,y:630,spot:[1080,715]},
 };
-const NIGHT_C=(()=>{ const h=new Date().getHours(); return h<6||h>=19; })();
+const NIGHT_C=(()=>{ const S=skyState(); return S.phase==='night'; })();
 /* ตัดสินว่าจะไปไหน (เหตุผลเป็นตัวเลขจริง) คืน [[place, เหตุผล], ...] เรียงตามความสำคัญ */
 function placesFor(d,M){
   const L=d.life||{}, out=[], P=v=>(v>=0?'+':'')+v.toFixed(1)+'%', x=(typeof newsOf==='function')?newsOf(d):null;
@@ -38,8 +38,7 @@ function cityScene(){
   const N=NIGHT_C, r=rng('city'), rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
   const g=N?'#3d6f53':'#8fd77c', g2=N?'#356349':'#7fcb6c', road=N?'#4c5566':'#8f98a8', sky=N?['#16224a','#2c3d73']:['#9bd8ff','#e4f6ff'];
   const win=N?'#ffe08a':'#cfeaff';
-  let s='<defs><linearGradient id="cs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sky[0]+'"/><stop offset="1" stop-color="'+sky[1]+'"/></linearGradient></defs><rect width="1600" height="900" fill="url(#cs)"/>';
-  if(N) s+=rep(50,()=>'<circle cx="'+(r()*1600)+'" cy="'+(r()*70)+'" r="'+(r()*1.6+.4)+'" fill="#fff" opacity=".8"/>');
+  const SK=skyState(); let s=skySVG(SK,'cs',95);
   s+='<path d="M0 90 Q200 20 420 70 T860 50 T1300 60 T1600 40 V900 H0Z" fill="'+(N?'#2f5a44':'#a5e08e')+'"/>';
   s+='<rect y="95" width="1600" height="805" fill="'+g+'"/>';
   // ถนน
@@ -84,7 +83,6 @@ function cityScene(){
   const dt=new Date().toLocaleDateString('th-TH',{day:'numeric',month:'short'});
   s+='<g transform="translate(800 790)"><rect x="-40" y="-70" width="80" height="120" fill="#c0503a" stroke="#1d2230" stroke-width="2.5"/><path d="M-50 -70 L0 -120 L50 -70Z" fill="#8a3a2a" stroke="#1d2230" stroke-width="2.5"/><circle cy="-34" r="24" fill="#fff" stroke="#1d2230" stroke-width="2.5"/><path d="M0 -34 V-50 M0 -34 L10 -28" stroke="#1d2230" stroke-width="2.5"/><rect x="-32" y="0" width="64" height="20" rx="3" fill="#fff" stroke="#1d2230" stroke-width="1.5"/><text y="15" text-anchor="middle" font-size="13" font-weight="800" fill="#1d2230" font-family="system-ui,sans-serif">'+dt+'</text></g>';
   s+='<style>@keyframes spin{to{transform:rotate(360deg)}}</style>';
-  if(N) s+='<rect width="1600" height="900" fill="#0b1230" opacity=".28"/>';
   return '<svg id="citysvg" viewBox="0 0 1600 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" style="position:absolute">'+s+'</svg>';
 }
 /* ขนาด/ตำแหน่งแผนที่บนจอ: จอกว้างใช้เต็มจอ (slice) จอแคบให้เห็นทั้งเมือง (meet) */
