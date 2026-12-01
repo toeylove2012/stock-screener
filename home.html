@@ -126,6 +126,16 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .roomwrap .rh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin-bottom:10px}
 .roomwrap .rh h2{margin:0;font-size:18px}.roomwrap .rh small{color:#c8d0dc;font-size:12px}
 .roomframe{border:6px solid #1d2230;border-radius:12px;overflow:hidden;background:#000;position:relative}
+.rchar{position:absolute;width:11%;transform:translate(-50%,-100%);transition:left 2.6s linear,top 2.6s linear;cursor:pointer;z-index:3;-webkit-tap-highlight-color:transparent}
+.rchar svg{width:100%;height:auto;display:block;overflow:visible}
+.rchar .rdo{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-2px);background:#fff;border:2px solid #1d2230;border-radius:12px;padding:1px 7px;font-size:13px;white-space:nowrap;box-shadow:0 2px 0 #1d2230;opacity:0;transition:opacity .3s}
+.rchar.act .rdo{opacity:1}.rchar.moving .rdo{opacity:0}
+.rchar.sit{transform:translate(-50%,-100%) scale(.92)}.rchar.sit svg{animation:rsit 2.4s ease-in-out infinite alternate}@keyframes rsit{to{transform:translateY(3px)}}
+.rchar.sleep svg{transform:rotate(-80deg);transform-origin:50% 80%}.rchar.sleep .rdo{opacity:1}
+.rchar.busy svg{animation:rbusy .5s ease-in-out infinite alternate}@keyframes rbusy{to{transform:translateY(-4px) rotate(2deg)}}
+.rchar.look svg{animation:rlook 3s ease-in-out infinite}@keyframes rlook{50%{transform:translateX(4px)}}
+.rchar.flip svg{transform:scaleX(-1)}
+.rchar .rsay{position:absolute;left:50%;bottom:118%;transform:translateX(-50%);background:#fff;border:2px solid #1d2230;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:700;white-space:nowrap;display:none}.rchar.saying .rsay{display:block}.rchar.saying .rdo{opacity:0}
 .roomframe .ritem:hover{filter:drop-shadow(0 0 6px #ffd23f)}
 .rbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;color:#c8d0dc}
 .rexit{font:inherit;font-weight:800;border:0;border-radius:10px;padding:9px 14px;background:#1a9a55;color:#fff;cursor:pointer}
@@ -564,9 +574,30 @@ function openRoom(i){
   $('#rl').onclick=()=>openRoom(ROOM_I-1); $('#rr').onclick=()=>openRoom(ROOM_I+1);
   $('#modal').querySelectorAll('.rtabs button').forEach(b=>b.onclick=()=>openRoom(+b.dataset.i));
   $('#rf').querySelectorAll('.ritem').forEach(g=>g.addEventListener('click',()=>guessItem(R.items[+g.dataset.i],list)));
+  roomLife(list,RM.id);
   $('#rr').focus();
 }
 document.addEventListener('keydown',e=>{ if(!$('#rf')||!$('#modal').classList.contains('on')) return; if(e.key==='ArrowLeft') openRoom(ROOM_I-1); if(e.key==='ArrowRight') openRoom(ROOM_I+1); });
+/* ---------- ตัวละครใช้ชีวิตในบ้าน: เดินไปใช้เฟอร์นิเจอร์ ---------- */
+const RSPOTS={ // [x,y,ท่า,ไอคอน,คำพูด] พิกัดบนภาพห้อง 1000x560 (ตำแหน่งเท้า)
+ living:[[790,428,'sit','📺','นั่งดูทีวีสบายๆ'],[330,520,'sit','🍿','ดูหนังกินป๊อปคอร์น'],[578,448,'look','🐟','ให้อาหารปลาทอง'],[600,500,'busy','📖','หยิบหนังสือมาอ่าน'],[110,500,'look','🌤️','มองวิวนอกหน้าต่าง'],[630,540,'walk','','']],
+ kitchen:[[635,445,'busy','🍳','ทำกับข้าวอยู่'],[792,445,'busy','🧽','ล้างจาน'],[520,450,'busy','☕','ชงกาแฟ'],[300,520,'sit','🍜','กินข้าว อร่อย!'],[700,540,'walk','','']],
+ office:[[612,505,'sit','💻','ทำงานหน้าคอม'],[265,500,'busy','📚','ค้นหนังสือ'],[485,430,'look','📌','ดูโน้ตบนบอร์ด'],[880,520,'walk','','']],
+ bedroom:[[770,345,'sleep','💤','ฝันดี...'],[475,445,'busy','📱','เล่นมือถือ'],[255,470,'busy','👕','เลือกชุด'],[640,530,'walk','','']],
+ bath:[[350,392,'sit','🛁','แช่น้ำอุ่น ฟินมาก'],[820,445,'busy','🪥','แปรงฟัน'],[606,430,'sit','📰','นั่งอ่านข่าว...'],[480,530,'walk','','']],
+ garage:[[105,480,'busy','🔧','ซ่อมของอยู่'],[520,505,'busy','🧰','ขัดรถ'],[135,500,'look','🛞','เช็กยาง'],[760,530,'walk','','']]};
+let RLIFE=null;
+function roomCast(list){ const key=list.map(d=>d.t).join(','); if(RLIFE&&RLIFE.key===key) return RLIFE.cast;
+  const sh=list.slice().sort(()=>Math.random()-.5), cast={}; ROOMS.forEach(r=>cast[r.id]=[]); sh.forEach((d,i)=>cast[ROOMS[i%ROOMS.length].id].push(d)); RLIFE={key,cast}; return cast; }
+function roomLife(list,roomId){ const rf=$('#rf'); if(!rf) return; clearInterval(window.RL_T); const svg=rf.querySelector('svg'), spots=RSPOTS[roomId]||[], who=(roomCast(list)[roomId]||[]).slice(0,4);
+  const used=new Set(), chars=who.map(d=>{ const el=document.createElement('div'); el.className='rchar'; el.innerHTML='<span class="rdo"></span><span class="rsay"></span>'+charSVG(d); rf.appendChild(el); return {d,el,spot:-1,next:0}; });
+  const pos=(c,s,inst)=>{ const p=spots[s]; if(inst) c.el.style.transition='none'; const old=parseFloat(c.el.style.left)||p[0]/10; c.el.classList.toggle('flip',p[0]/10<old); c.el.style.left=p[0]/10+'%'; c.el.style.top=p[1]/5.6+'%'; if(inst){ void c.el.offsetWidth; c.el.style.transition=''; } };
+  const act=c=>{ const p=spots[c.spot]; c.el.classList.remove('moving','sit','sleep','busy','look'); if(p[2]!=='walk'){ c.el.classList.add(p[2],'act'); c.el.querySelector('.rdo').textContent=p[3]; } else c.el.classList.remove('act'); };
+  const choose=c=>{ const free=spots.map((_,i)=>i).filter(i=>!used.has(i)&&i!==c.spot); if(!free.length) return; used.delete(c.spot); c.spot=free[Math.floor(Math.random()*free.length)]; used.add(c.spot); };
+  chars.forEach((c,i)=>{ choose(c); pos(c,c.spot,true); act(c); c.next=Date.now()+5000+Math.random()*8000;
+    c.el.onclick=e=>{ e.stopPropagation(); const p=spots[c.spot], s=c.el.querySelector('.rsay'); s.textContent=(personaOf(c.d)?personaOf(c.d).role:c.d.t)+': '+(p[4]||'เดินเล่นในบ้าน'); c.el.classList.add('saying'); setTimeout(()=>c.el.classList.remove('saying'),2600); }; });
+  window.RL_T=setInterval(()=>{ if(!document.body.contains(rf)){ clearInterval(window.RL_T); return; } const now=Date.now();
+    chars.forEach(c=>{ if(now<c.next) return; choose(c); c.el.classList.remove('act','sit','sleep','busy','look'); c.el.classList.add('moving'); pos(c,c.spot); setTimeout(()=>act(c),2600); c.next=now+2600+6000+Math.random()*9000; }); },500); }
 function guessItem(it,list){
   const ans=it.who[0], pool=list.map(d=>d.t).filter(t=>!it.who.includes(t));
   const others=[...pool].sort(()=>Math.random()-.5).slice(0,2), opts=[ans,...others].sort(()=>Math.random()-.5);
