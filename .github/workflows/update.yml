@@ -49,7 +49,8 @@ jobs:
         run: |
           echo '{"cleanUrls":true}' > _site/vercel.json
           rm -rf /tmp/stock-screener && cp -r _site /tmp/stock-screener && cd /tmp/stock-screener
-          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+          TOK="$(printf '%s' "$VERCEL_TOKEN" | tr -d '[:space:]')"
+          npx --yes vercel@latest deploy --prod --yes --token "$TOK" | tee /tmp/vercel.out
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: _site }
