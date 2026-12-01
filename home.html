@@ -636,7 +636,7 @@ const onRoad=(C,p)=>onV(C,p)||onH(C,p);
 /* โหลดข่าวล่วงหน้า: ตัวที่อยู่ในบ้าน/ในเมืองตอนนี้ ทยอยโหลดเงียบๆ ทีละ 4 ไฟล์ตอนเครื่องว่าง */
 let PRE_DONE=false;
 function preloadNews(){ if(PRE_DONE||typeof loadNews!=='function') return; PRE_DONE=true; const W=getW(), q=[...new Set([...W,...walkers.map(w=>w.d.t)])];
-  const run=()=>{ const batch=q.splice(0,4); if(!batch.length) return; Promise.all(batch.map(t=>loadNews(t))).then(()=>(window.requestIdleCallback||setTimeout)(run,150)); };
+  const run=()=>{ const batch=q.splice(0,4); if(!batch.length) return; Promise.all(batch.map(t=>loadNews(t))).then(()=>setTimeout(()=>window.requestIdleCallback?requestIdleCallback(run):run(),150)); };
   setTimeout(run,1500); }
 function citySetup(){
   const W=getW();
@@ -864,5 +864,7 @@ show(location.hash==='#hall'?'hall':location.hash==='#home'?'home':'city');
 loop();
 })();
 </script>
+<script src="vendor/supabase.js"></script>
+<script src="auth.js"></script>
 </body>
 </html>

@@ -782,5 +782,7 @@ if(location.hash){ const t0=decodeURIComponent(location.hash.slice(1)); if(DATA.
 }
 boot().catch(e=>{document.body.insertAdjacentHTML('beforeend','<p style="padding:20px">โหลดข้อมูลไม่ได้: '+e.message+' (ต้องเปิดผ่านเว็บ เช่น GitHub Pages ไม่ใช่เปิดไฟล์ตรงๆ)</p>');});
 </script>
+<script src="vendor/supabase.js"></script>
+<script src="auth.js"></script>
 </body>
 </html>

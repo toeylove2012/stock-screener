@@ -1,0 +1,43 @@
+/* ล็อกอินด้วย Google (Supabase) + เก็บหุ้นติดดาว/ความคืบหน้าขึ้นบัญชี ใช้ข้ามเครื่องได้
+   ไม่ล็อกอินก็ใช้เว็บได้ตามปกติ (เก็บในเบราว์เซอร์เหมือนเดิม) */
+(function(){
+  const SB_URL='https://wccklznlpjrnrwlcmhoh.supabase.co', SB_KEY='sb_publishable_kD4CzODC9P6vCI1ehdIWWQ_AjBDHfar';
+  const SYNC=['wl','hqSeen2'];            // คีย์ที่เก็บขึ้นบัญชี
+  if(!window.supabase||!window.supabase.createClient) return;
+  const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
+  window.SB=sb;
+  let user=null, pushT=0, applying=false;
+  const LS=window.localStorage, protoSet=Storage.prototype.setItem, rawSet=(k,v)=>protoSet.call(LS,k,v);
+  const readLocal=()=>{ const o={}; SYNC.forEach(k=>{ const v=LS.getItem(k); if(v!=null) o[k]=v; }); return o; };
+  const arr=v=>{ try{ const a=JSON.parse(v||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
+  // ทุกครั้งที่หน้าเว็บบันทึกคีย์ที่ต้องซิงก์ → ส่งขึ้นบัญชี (หน่วง 1.2 วิ รวมหลายครั้งเป็นครั้งเดียว)
+  Storage.prototype.setItem=function(k,v){ protoSet.call(this,k,v); if(this===LS&&user&&!applying&&SYNC.includes(k)){ clearTimeout(pushT); pushT=setTimeout(push,1200); } };
+  async function push(){ if(!user) return; const { error }=await sb.from('user_state').upsert({user_id:user.id,data:readLocal(),updated_at:new Date().toISOString()}); if(error) console.warn('sync',error.message); }
+  async function pull(){
+    const { data, error }=await sb.from('user_state').select('data').eq('user_id',user.id).maybeSingle();
+    if(error){ console.warn('sync',error.message); toast('⚠️ ซิงก์ไม่สำเร็จ ใช้ข้อมูลในเครื่องไปก่อน'); return; }
+    const remote=(data&&data.data)||{}, local=readLocal(), first=!LS.getItem('sbMerged:'+user.id);
+    let merged=Object.assign({},local,remote);
+    if(first){ // เครื่องนี้ล็อกอินครั้งแรก: รวมดาวในเครื่องกับในบัญชีเข้าด้วยกัน ไม่ทิ้งของใคร
+      SYNC.forEach(k=>{ const u=[...new Set([...arr(remote[k]),...arr(local[k])])]; if(u.length) merged[k]=JSON.stringify(u); });
+      rawSet('sbMerged:'+user.id,'1'); }
+    let changed=false; applying=true; SYNC.forEach(k=>{ if(merged[k]!=null&&merged[k]!==LS.getItem(k)){ rawSet(k,merged[k]); changed=true; } }); applying=false;
+    if(first||JSON.stringify(remote)!==JSON.stringify(merged)) await push();
+    if(changed){ sessionStorage.setItem('sbReloaded','1'); location.reload(); }
+  }
+  function toast(t){ const e=document.createElement('div'); e.textContent=t; e.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;background:#1d2230;color:#fff;font:700 13px system-ui,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25)'; document.body.appendChild(e); setTimeout(()=>e.remove(),3200); }
+  // ปุ่มล็อกอิน
+  const btn=document.createElement('button'); btn.type='button'; btn.id='authBtn';
+  btn.style.cssText='font:inherit;font-size:12px;font-weight:700;border:0;cursor:pointer;padding:6px 12px 6px 8px;border-radius:999px;background:#fff;color:#1d2230;box-shadow:0 2px 10px rgba(20,30,60,.15);display:inline-flex;align-items:center;gap:6px;white-space:nowrap';
+  const G='<svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
+  function render(){ if(user){ const m=user.user_metadata||{}, pic=m.avatar_url||m.picture, nm=(m.full_name||m.name||user.email||'').split(' ')[0];
+      btn.innerHTML=(pic?'<img src="'+pic+'" alt="" referrerpolicy="no-referrer" style="width:20px;height:20px;border-radius:50%">':'👤')+'<span>'+nm.replace(/[<>&]/g,'')+'</span>'; btn.title='ล็อกอินอยู่ · กดเพื่อออกจากระบบ'; }
+    else { btn.innerHTML=G+'<span>เข้าสู่ระบบ</span>'; btn.title='เข้าสู่ระบบด้วย Google เพื่อเก็บหุ้นติดดาวข้ามเครื่อง'; } }
+  btn.onclick=async()=>{ if(user){ if(confirmOut()){ await sb.auth.signOut(); user=null; render(); toast('ออกจากระบบแล้ว (ดาวในเครื่องนี้ยังอยู่)'); } return; }
+    const to=location.origin+location.pathname+location.hash; const { error }=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:to}}); if(error) toast('⚠️ '+error.message); };
+  function confirmOut(){ return btn.dataset.sure==='1' ? true : (btn.dataset.sure='1', btn.innerHTML='<span>กดอีกครั้งเพื่อออก</span>', setTimeout(()=>{ btn.dataset.sure=''; render(); },2500), false); }
+  function mount(){ const slot=document.querySelector('.links')||document.querySelector('header .nav')||document.querySelector('a.back')?.parentNode; if(slot) slot.appendChild(btn); else { btn.style.position='fixed'; btn.style.right='12px'; btn.style.top='12px'; btn.style.zIndex='60'; document.body.appendChild(btn); } render(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();
+  sb.auth.onAuthStateChange((ev,s)=>{ const nu=s&&s.user||null, was=user; user=nu; render();
+    if(nu&&(!was||was.id!==nu.id)){ if(ev==='SIGNED_IN'&&!sessionStorage.getItem('sbReloaded')) toast('✅ เข้าสู่ระบบแล้ว · กำลังซิงก์หุ้นติดดาว'); sessionStorage.removeItem('sbReloaded'); pull(); } });
+})();
