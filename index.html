@@ -581,7 +581,7 @@ async function initChart(d){
   const msg=$('#chartmsg'), el=$('#chartc'); if(!el) return;
   if(typeof LightweightCharts==='undefined'){ msg.textContent='โหลดไลบรารีกราฟไม่สำเร็จ'; return; }
   let H;
-  try{ const r=await fetch('history/'+d.t.replace('.','-')+'.json'); if(!r.ok) throw new Error(r.status); H=await r.json(); }
+  try{ const k=d.t.replace('.','-'); H=await bundleGet('hb',k); if(!H){ const r=await fetch('history/'+k+'.json'); if(!r.ok) throw new Error(r.status); H=await r.json(); } }
   catch(e){ msg.textContent='ยังไม่มีข้อมูลกราฟของหุ้นตัวนี้ (จะมีหลังรอบอัปเดตถัดไป)'; return; }
   if(cur!==d.t || !$('#chartc')) return;
   msg.textContent='';

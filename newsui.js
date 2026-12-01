@@ -1,3 +1,6 @@
+/* ข้อมูลรายหุ้นถูกรวมเป็นก้อนตามตัวอักษรแรก (hb/A.json, nb/A.json) โหลดก้อนเดียวใช้ได้หลายตัว */
+const BUNDLES={};
+function bundleGet(dir,k){ const g=dir+'/'+k[0].toUpperCase(); if(!BUNDLES[g]) BUNDLES[g]=fetch(g+'.json').then(r=>r.ok?r.json():null).catch(()=>null); return BUNDLES[g].then(o=>o&&o[k]||null); }
 /* แสดงข่าวล่าสุดต่อหุ้น (ไฟล์ news/<T>.json ที่บอทดึงทุกวัน) ใช้ร่วมกันทุกหน้า */
 const NEWS_POS=/\b(beat|beats|surge|surges|soar|soars|jump|jumps|rall(y|ies)|record|upgrade[sd]?|raises?|boost|wins?|won|strong|profit|growth|bullish|outperform|buy rating|tops|higher|gains?|approval|approved|partnership|deal)\b/i;
 const NEWS_NEG=/\b(miss|misses|fall|falls|drop|drops|plunge|plunges|slump|sink|sinks|tumble|downgrade[sd]?|cut|cuts|lawsuit|sue[sd]?|probe|investigation|recall|loss|losses|weak|bearish|layoffs?|fine[sd]?|warn(s|ing)?|lower|decline[sd]?|crash|fraud|delay(s|ed)?|halt)\b/i;
@@ -7,7 +10,7 @@ const newsEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const NEWS_CACHE={};
 async function loadNews(t){
   if(NEWS_CACHE[t]) return NEWS_CACHE[t];
-  try{ const r=await fetch('news/'+t.replace('.','-')+'.json'); if(!r.ok) throw 0; return NEWS_CACHE[t]=await r.json(); }catch(e){ return NEWS_CACHE[t]=null; }
+  try{ const k=t.replace('.','-'), b=await bundleGet('nb',k); if(b) return NEWS_CACHE[t]=b; const r=await fetch('news/'+k+'.json'); if(!r.ok) throw 0; return NEWS_CACHE[t]=await r.json(); }catch(e){ return NEWS_CACHE[t]=null; }
 }
 const TOPIC_TH={earn:'งบการเงิน',guide:'ประมาณการ',rate:'นักวิเคราะห์',legal:'คดี/สอบสวน',deal:'ดีลธุรกิจ',exec:'ผู้บริหาร',cash:'ปันผล/ซื้อคืน',china:'จีน/ภาษีนำเข้า',drug:'ยา/FDA',ai:'AI/ชิป',jobs:'ปลดพนักงาน',prod:'สินค้า/บริการ',gen:'ทั่วไป'};
 const fmtP=v=>(v>=0?'+':'')+v.toFixed(2)+'%';

@@ -41,6 +41,8 @@ jobs:
           cp -r vendor _site/vendor
           if [ -d history ]; then cp -r history _site/history; fi
           if [ -d news ]; then cp -r news _site/news; fi
+          python scripts/bundle.py _site
+          rm -rf _site/history _site/news
       - name: ส่งเว็บขึ้น Vercel (ทำงานเมื่อมี secret VERCEL_TOKEN แล้ว)
         if: env.VERCEL_TOKEN != ''
         env:
