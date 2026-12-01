@@ -2,9 +2,11 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light only">
+<meta name="darkreader-lock">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>หมู่บ้านหุ้น · Stock Village</title>
-<style>
+<style>:root{color-scheme:light only}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden}
 body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui,sans-serif;color:#1d2230;background:#9fd8ff}
@@ -118,6 +120,11 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .port .pring{width:72px;height:72px;display:block;margin:0 auto}.port .face{position:absolute;left:50%;top:10px;width:58px;height:58px;transform:translateX(-50%)}.port .face .ch{width:100%;height:100%}
 .port b{display:block;font-size:11px;margin-top:2px}.port small{display:block;font-size:9px;color:#5b6477;letter-spacing:-.2px}
 @media (max-width:600px){.portraits{top:196px;left:8px;flex-direction:row}.port{width:62px}.port .pring{width:50px;height:50px}.port .face{width:44px;height:44px;top:8px}.port small{display:none}}
+@media (max-width:600px){.links{flex-wrap:nowrap;overflow-x:auto;max-width:calc(100vw - 24px);scrollbar-width:none;padding-bottom:2px}.links::-webkit-scrollbar{display:none}.links>*{flex:0 0 auto;white-space:nowrap}
+ .title small{display:none}.title h1{font-size:16px}
+ .dpad .u,.dpad .d,.dpad .l,.dpad .r{display:none}.dpad{grid-template-rows:32px;bottom:150px}
+ #citynav{bottom:196px}#wxb{bottom:auto!important;top:auto;left:auto;right:8px;transform:none;bottom:238px!important;font-size:11px;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+ #mmap{bottom:96px!important}}
 @media (max-width:600px){.hudbtn{font-size:11px;padding:6px 9px}.links a{font-size:11px;padding:6px 9px}.mbar{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;max-width:calc(100vw - 44px)}.maps button{padding:7px 10px;font-size:12px}}
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes nod{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
 .orbit{animation:orbit 6s ease-in-out infinite alternate}@keyframes orbit{from{transform:translateX(-60px)}to{transform:translateX(60px)}}
