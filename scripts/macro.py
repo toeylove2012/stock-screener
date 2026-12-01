@@ -6,7 +6,7 @@ SERIES = {  # key: (สัญลักษณ์ Yahoo, ชื่อไทย, �
     "spx": ("^GSPC", "S&P 500", "pt"), "ndx": ("^IXIC", "Nasdaq", "pt"),
     "tnx": ("^TNX", "บอนด์สหรัฐ 10 ปี", "%"), "vix": ("^VIX", "ดัชนีความกลัว VIX", "pt"),
     "oil": ("CL=F", "น้ำมันดิบ WTI", "$"), "gold": ("GC=F", "ทองคำ", "$"),
-    "dxy": ("DX-Y.NYB", "ดัชนีดอลลาร์", "pt"), "btc": ("BTC-USD", "บิตคอยน์", "$"),
+    "dxy": ("DX-Y.NYB", "ดัชนีดอลลาร์", "pt"), "btc": ("BTC-USD", "บิตคอยน์", "$"), "thb": ("THB=X", "เงินบาท ต่อ 1 ดอลลาร์", "฿"),
 }
 MACRO_TOPICS = [
     ("fed", r"\b(Fed|FOMC|Federal Reserve|rate cuts?|rate hikes?|interest rates?|central bank|Treasury yields?|bond yields?)\b"),

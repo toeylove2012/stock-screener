@@ -1,0 +1,45 @@
+/* พอร์ตหุ้นจริงของผู้เล่น (แยกจาก ⭐ หุ้นติดดาว) ใช้ร่วมกันใน portfolio.html และ home.html
+   เก็บเป็น "ล็อต" แบบ Google Finance: ซื้อ/ขายตัวไหน กี่หุ้น ราคาเท่าไร วันไหน
+   localStorage 'pf' = {ports:[{id,name,lots:[{id,t,s:'b'|'s',q,px,dt,fx}]}],cur} */
+const PF = {
+  load(){
+    try{ const o=JSON.parse(localStorage.getItem('pf')||'null'); if(o&&Array.isArray(o.ports)&&o.ports.length){ if(!o.ports.some(p=>p.id===o.cur)) o.cur=o.ports[0].id; return o; } }catch(e){}
+    return {ports:[{id:'p1',name:'พอร์ตหลัก',lots:[]}],cur:'p1'};
+  },
+  save(o){ localStorage.setItem('pf',JSON.stringify(o)); PF.publish(o); },
+  uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); },
+  today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); },
+  days(a,b){ return Math.round((new Date(b)-new Date(a))/864e5); },
+  /* รวมล็อตเป็นหุ้นที่ถืออยู่ (ขายแบบเข้าก่อนออกก่อน FIFO) */
+  positions(lots){
+    const by={};
+    [...lots].sort((a,b)=>a.dt<b.dt?-1:a.dt>b.dt?1:(a.s==='b'?-1:1)).forEach(l=>{
+      const P=by[l.t]||(by[l.t]={t:l.t,open:[],realized:0,soldCost:0,first:l.dt,sold:0});
+      if(l.s==='s'){ let left=l.q; while(left>1e-9&&P.open.length){ const o=P.open[0], k=Math.min(left,o.q); P.realized+=k*(l.px-o.px); P.soldCost+=k*o.px; o.q-=k; left-=k; if(o.q<=1e-9) P.open.shift(); } P.sold+=l.q; }
+      else P.open.push({id:l.id,q:+l.q,px:+l.px,dt:l.dt});
+    });
+    return Object.values(by).map(P=>{ P.q=P.open.reduce((s,o)=>s+o.q,0); P.cost=P.open.reduce((s,o)=>s+o.q*o.px,0); P.avg=P.q?P.cost/P.q:0; if(P.open.length) P.first=P.open[0].dt; return P; });
+  },
+  /* ตัวเลขสรุปของพอร์ต (ใช้ราคาล่าสุดจาก data.json) */
+  summary(lots,DATA,dataDate){
+    const M={}; DATA.forEach(d=>M[d.t]=d);
+    const pos=PF.positions(lots).map(P=>{ const d=M[P.t]; if(!d||d.px==null) return Object.assign(P,{d,px:null,val:0,gain:0,day:0});
+      const prev=d.chg!=null?d.px/(1+d.chg/100):d.px;
+      const day=P.open.reduce((s,o)=>s+o.q*(d.px-(dataDate&&o.dt>=dataDate?o.px:prev)),0);
+      return Object.assign(P,{d,px:d.px,val:P.q*d.px,gain:P.q*d.px-P.cost,day}); });
+    const S={pos,val:0,cost:0,gain:0,day:0,realized:0,soldCost:0};
+    pos.forEach(P=>{ S.val+=P.val; S.cost+=P.cost; S.gain+=P.gain; S.day+=P.day; S.realized+=P.realized; S.soldCost+=P.soldCost; });
+    S.gainPct=S.cost?S.gain/S.cost*100:0;
+    S.dayPct=S.val-S.day>0?S.day/(S.val-S.day)*100:0;
+    S.totPct=(S.cost+S.soldCost)?(S.gain+S.realized)/(S.cost+S.soldCost)*100:0;
+    pos.forEach(P=>P.w=S.val?P.val/S.val*100:0);
+    return S;
+  },
+  /* เผยแพร่เฉพาะ "เปอร์เซ็นต์" ให้ลีกเพื่อน (ไม่มีจำนวนเงิน) */
+  publish(o){
+    try{ const D=window.PF_DATA; if(!D) return; const lots=(o||PF.load()).ports.flatMap(p=>p.lots), S=PF.summary(lots,D,window.PF_DATE);
+      localStorage.setItem('pfPct', S.pos.some(p=>p.q>0)||S.realized ? JSON.stringify({t:+S.totPct.toFixed(2),d:+S.dayPct.toFixed(2),n:S.pos.filter(p=>p.q>0).length}) : '');
+    }catch(e){}
+  },
+  held(t){ const lots=PF.load().ports.flatMap(p=>p.lots).filter(l=>l.t===t); return PF.positions(lots).find(p=>p.q>1e-9)||null; }
+};

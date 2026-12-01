@@ -213,11 +213,13 @@ def write_history(stocks, yf_mod):
             except Exception:
                 continue
     try:
-        m = yf_mod.download("SPY", period="3mo", interval="1d", auto_adjust=False, progress=False)
+        m = yf_mod.download("SPY", period="2y", interval="1d", auto_adjust=False, progress=False)
         mc = m["Close"]
         if hasattr(mc, "columns"): mc = mc.iloc[:, 0]
         mc = mc.dropna()
         CLOSES["^MKT"] = ([x.strftime("%Y-%m-%d") for x in mc.index[-40:]], [float(x) for x in mc.iloc[-40:]])
+        with open(os.path.join(HIST_DIR, "_SPY.json"), "w", encoding="utf-8") as f:  # ใช้เทียบพอร์ตกับตลาด
+            json.dump({"t": "SPY", "d": [x.strftime("%Y-%m-%d") for x in mc.index], "c": [round(float(x), 2) for x in mc]}, f, separators=(",", ":"))
     except Exception as e:
         print("ดึง SPY ไม่ได้:", e)
     print(f"บันทึกราคาย้อนหลัง {done}/{len(items)} ตัว")

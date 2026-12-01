@@ -209,7 +209,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
     <button type="button" data-m="home" aria-pressed="false">🏡 บ้านของฉัน</button>
     <button type="button" data-m="hall" aria-pressed="false">👑 หอเกียรติยศ</button>
   </div>
-  <div class="links"><button class="hudbtn" id="roomBtn" type="button" hidden>🚪 เข้าบ้าน</button><button class="hudbtn" id="tourBtn" type="button">❓ วิธีเล่น</button><button class="hudbtn" id="questBtn" type="button">🎯 ภารกิจ</button><button class="hudbtn" id="paperBtn" type="button">🗞️ หนังสือพิมพ์</button><button class="hudbtn" id="friendBtn" type="button">👥 เพื่อน</button><button class="hudbtn" id="mornBtn" type="button" hidden>📰 ข่าวเช้า</button><button class="hudbtn" id="deckBtn" type="button">🃏 การ์ดวันนี้</button><a href="cards.html">🎴 โหมดการ์ด</a><a href="./">📊 ตาราง</a></div>
+  <div class="links"><button class="hudbtn" id="roomBtn" type="button" hidden>🚪 เข้าบ้าน</button><button class="hudbtn" id="tourBtn" type="button">❓ วิธีเล่น</button><button class="hudbtn" id="questBtn" type="button">🎯 ภารกิจ</button><button class="hudbtn" id="paperBtn" type="button">🗞️ หนังสือพิมพ์</button><button class="hudbtn" id="friendBtn" type="button">👥 เพื่อน</button><button class="hudbtn" id="mornBtn" type="button" hidden>📰 ข่าวเช้า</button><button class="hudbtn" id="deckBtn" type="button">🃏 การ์ดวันนี้</button><a href="portfolio.html" id="pfLink">💼 พอร์ต</a><a href="cards.html">🎴 โหมดการ์ด</a><a href="./">📊 ตาราง</a></div>
 </div>
 <div class="glass foot" id="foot"></div>
 <div id="portraits" class="portraits"></div>
@@ -230,12 +230,15 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <script src="interior.js"></script>
 <script src="home_iso.js"></script>
 <script src="room_art.js"></script>
+<script src="pf.js"></script>
 <script>
 (async function(){
 const J = await (await fetch('data.json',{cache:'no-store'})).json();
 const DATA = J.stocks.filter(d=>d.px!=null);
 const P = computePower(DATA);
 computeLife(DATA);
+window.PF_DATA=DATA; window.PF_DATE=(J.updated_at||'').slice(0,10);
+(()=>{ const a=document.getElementById('pfLink'); if(!a) return; const lots=PF.load().ports.flatMap(p=>p.lots); if(!lots.length) return; const S=PF.summary(lots,DATA,window.PF_DATE); if(!S.pos.some(p=>p.q>1e-9)) return; a.innerHTML='💼 พอร์ต <b style="color:'+(S.dayPct>=0?'#15965a':'#d23b4a')+'">'+(S.dayPct>=0?'+':'')+S.dayPct.toFixed(2)+'%</b>'; a.title='พอร์ตของคุณวันนี้'; PF.publish(); })();
 const $ = s=>document.querySelector(s);
 const getW=()=>{ if(window.VIEW) return new Set(window.VIEW.w); try{ return new Set(JSON.parse(localStorage.getItem('wl')||'[]')); }catch(e){ return new Set(); } };
 const setW=w=>{ if(window.VIEW){ const e=document.createElement('div'); e.className='hqfx'; e.style.left='50%'; e.style.top='140px'; e.innerHTML='<b>👀 กำลังดูบ้านเพื่อน แก้ไขไม่ได้</b>'; document.body.appendChild(e); setTimeout(()=>e.remove(),2000); return; } try{ localStorage.setItem('wl',JSON.stringify([...w])); }catch(e){} };
@@ -1100,7 +1103,8 @@ function openP(d){
    +'<div style="font-size:14px;line-height:1.55;border-radius:12px;padding:9px 12px;margin:0 0 8px;background:'+(d.chg==null?'#f4f6fb':d.chg>=0?'#e9f8ef':'#fdecee')+'">'+moodLine(d)+'</div>'
    +(plan.length?'<div style="font-size:13.5px;line-height:1.6;background:#eef5ff;border-radius:12px;padding:9px 12px;margin:0 0 8px"><b>📍 วันนี้ทำอะไร</b><br>'+plan.join('<br>')+'</div>':'')
    +'<div style="font-size:13px;font-weight:800;margin:6px 0 2px">สุขภาพของบริษัท</div>'+easyBars(d)
-   +'<div style="display:flex;gap:6px;margin:10px 0 0"><button class="btn alt" id="ppr" style="flex:1">🔮 ทายพรุ่งนี้</button><button class="btn alt" id="pgf" style="flex:1">🎁 ส่งให้เพื่อน</button></div>'
+   +(()=>{ const h=PF.held(d.t); if(!h) return ''; const g=h.q*d.px-h.cost, gp=h.cost?g/h.cost*100:0; return '<div style="font-size:13.5px;line-height:1.55;border-radius:12px;padding:9px 12px;margin:8px 0 0;background:#f1edff">💼 <b>คุณถือ '+(+h.q.toFixed(4))+' หุ้น</b> ทุนเฉลี่ย $'+h.avg.toFixed(2)+' · ตอนนี้ <b style="color:'+(g>=0?'#15965a':'#d23b4a')+'">'+(gp>=0?'+':'')+gp.toFixed(2)+'%</b><br>'+(gp>=10?'“ขอบคุณที่เชื่อใจกันนะ!” 🥰':gp>=0?'“จะพยายามต่อไป!” 💪':'“ขอโทษที่ทำให้ติดลบ จะสู้ใหม่” 🥲')+'</div>'; })()
+   +'<div style="display:flex;gap:6px;margin:10px 0 0"><button class="btn alt" id="ppr" style="flex:1">🔮 ทายพรุ่งนี้</button><a class="btn alt" href="portfolio.html?add='+encodeURIComponent(d.t)+'" style="flex:1;text-align:center;text-decoration:none">💼 ใส่พอร์ต</a><button class="btn alt" id="pgf" style="flex:1">🎁 ส่งให้เพื่อน</button></div>'
    +'<details id="pdia" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#5c4aa8">📔 ไดอารี่ 7 วันที่ผ่านมา</summary><div id="pdiab" style="font-size:12px;opacity:.7">กำลังเปิดไดอารี่…</div></details>'
    +'<details style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#5c4aa8">📊 ดูข้อมูลแบบนักลงทุน</summary>'
    +'<div style="display:flex;justify-content:space-between;font-size:12px;color:#5b6477;margin:8px 0"><span>'+(d.pwRank?'อันดับ #'+d.pwRank+' จาก '+P.PWN:'')+'</span><span>PWR '+n0(d.pw)+' <span class="tb t'+TCLS(d.tier)+'">'+d.tier+'</span></span></div>'
