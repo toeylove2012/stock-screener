@@ -446,7 +446,7 @@ function cityScene(hq,fav,all,M){ if(M) CITY_M=M;
 let CITY_PX=0, CITY_PY=0, CITY_Z=.8;
 const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 const CITY_C=iso(88,48);
-function cityFit(){ const W=innerWidth,H=innerHeight, wide=W/H>=1.25, top=wide?70:150, avH=H-top;
+function cityFit(){ if(!isFinite(CITY_PX)) CITY_PX=0; if(!isFinite(CITY_PY)) CITY_PY=0; if(!isFinite(CITY_Z)) CITY_Z=.8; const W=innerWidth,H=innerHeight, wide=W/H>=1.25, top=wide?70:150, avH=H-top;
   const s=(wide?clampN(W/2300,.5,.85):.42)*CITY_Z, mw=CW*s, mh=CH*s; let ox,oy;
   const c=W/2-CITY_C[0]*s; if(mw>W+1){ CITY_PX=clampN(CITY_PX,W-mw-c,-c); ox=c+CITY_PX; } else { CITY_PX=0; ox=(W-mw)/2; }
   const cy=top+avH/2-CITY_C[1]*s; if(mh>avH+1){ CITY_PY=clampN(CITY_PY,H-mh-cy,top-cy); oy=cy+CITY_PY; } else { CITY_PY=0; oy=top+(avH-mh)/2; }
@@ -455,7 +455,7 @@ function zoomCity(f,mx,my){ const a=cityFit(), wx=(mx-a.ox)/a.s, wy=(my-a.oy)/a.
   CITY_PX+=(mx-wx*b.s)-b.ox; CITY_PY+=(my-wy*b.s)-b.oy; positionCity(); }
 /* เลื่อนกล้องไปที่เมือง (นุ่มๆ) */
 function flyCam(id,z){ const C=CITIES[id]; if(!C) return; return flyCamTo(C.mid[0],C.mid[1],z); }
-function flyCamTo(gx,gy,z){ if(z) CITY_Z=z; const f0=cityFit(), tgt=iso(gx,gy), sx=CITY_PX, sy=CITY_PY, ex=(CITY_C[0]-tgt[0])*f0.s, ey=(CITY_C[1]-tgt[1])*f0.s; let n=0;
+function flyCamTo(gx,gy,z){ if(!isFinite(gx)||!isFinite(gy)) return Promise.resolve(); if(z) CITY_Z=z; const f0=cityFit(), tgt=iso(gx,gy), sx=CITY_PX, sy=CITY_PY, ex=(CITY_C[0]-tgt[0])*f0.s, ey=(CITY_C[1]-tgt[1])*f0.s; let n=0;
   const far=Math.hypot(ex-sx,ey-sy)>Math.max(innerWidth,innerHeight)*1.5;
   if(far){ // ระยะไกล: กระโดดทีเดียวพร้อมจางภาพ (ไม่ให้เครื่องต้องวาดแผนที่ระหว่างทางทั้งหมด ซึ่งทำให้มือถือค้าง)
     let fd=document.getElementById('camfade'); if(!fd){ fd=document.createElement('div'); fd.id='camfade'; fd.style.cssText='position:fixed;inset:0;background:#cfe8ff;z-index:40;pointer-events:none;opacity:0;transition:opacity .18s'; document.body.appendChild(fd); }

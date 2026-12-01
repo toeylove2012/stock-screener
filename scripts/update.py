@@ -171,7 +171,7 @@ def write_history(stocks, yf_mod):
     for i in range(0, len(items), 100):
         chunk = items[i:i + 100]
         try:
-            df = yf_mod.download([y for _, y in chunk], period="2y", interval="1d", auto_adjust=False,
+            df = yf_mod.download([y for _, y in chunk], period="2y", interval="1d", auto_adjust=False, actions=True,
                                  group_by="ticker", threads=True, progress=False)
         except Exception as e:
             print("ดึงราคาย้อนหลังชุดที่", i // 100 + 1, "ไม่ได้:", e); continue
@@ -187,7 +187,15 @@ def write_history(stocks, yf_mod):
                 rec = {"t": t, "d": [x.strftime("%Y-%m-%d") for x in tail.index],
                        "o": r2(tail["Open"]), "h": r2(tail["High"]), "l": r2(tail["Low"]), "c": r2(tail["Close"]),
                        "v": [int(x) if x == x else 0 for x in tail["Volume"]],
-                       "e": {str(k): r2(v.tail(KEEP_BARS)) for k, v in emas.items()}}
+                       "e": {str(k): r2(v.tail(KEEP_BARS)) for k, v in emas.items()},
+                       # ราคาปิด 2 ปี (ใช้กับพอร์ต/ถ้าซื้อตอนนั้น) + ปันผลที่จ่ายจริง [วันขึ้น XD, ดอลลาร์ต่อหุ้น]
+                       "ld": [x.strftime("%Y-%m-%d") for x in sub.index], "lc": r2(c)}
+                try:
+                    if "Dividends" in sub.columns:
+                        dv = sub["Dividends"].fillna(0)
+                        rec["dv"] = [[x.strftime("%Y-%m-%d"), round(float(v), 4)] for x, v in dv.items() if v > 0]
+                except Exception:
+                    pass
                 with open(os.path.join(HIST_DIR, t.replace(".", "-") + ".json"), "w", encoding="utf-8") as f:
                     json.dump(rec, f, separators=(",", ":"))
                 try:

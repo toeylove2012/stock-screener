@@ -37,9 +37,21 @@ const PF = {
   },
   /* เผยแพร่เฉพาะ "เปอร์เซ็นต์" ให้ลีกเพื่อน (ไม่มีจำนวนเงิน) */
   publish(o){
-    try{ const D=window.PF_DATA; if(!D) return; const lots=(o||PF.load()).ports.flatMap(p=>p.lots), S=PF.summary(lots,D,window.PF_DATE);
-      localStorage.setItem('pfPct', S.pos.some(p=>p.q>0)||S.realized ? JSON.stringify({t:+S.totPct.toFixed(2),d:+S.dayPct.toFixed(2),n:S.pos.filter(p=>p.q>0).length}) : '');
+    try{ const D=window.PF_DATA; if(!D) return; o=o||PF.load(); const lots=PF.realLots(o), S=PF.summary(lots,D,window.PF_DATE), out={};
+      if(S.pos.some(p=>p.q>0)||S.realized) Object.assign(out,{t:+S.totPct.toFixed(2),d:+S.dayPct.toFixed(2),n:S.pos.filter(p=>p.q>0).length});
+      const sim=o.ports.find(p=>p.sim); if(sim&&sim.lots.length){ const T=PF.simTotals(sim,D,window.PF_DATE); out.s=+T.ret.toFixed(2); }
+      localStorage.setItem('pfPct', Object.keys(out).length?JSON.stringify(out):'');
     }catch(e){}
   },
-  held(t){ const lots=PF.load().ports.flatMap(p=>p.lots).filter(l=>l.t===t); return PF.positions(lots).find(p=>p.q>1e-9)||null; }
+  realLots(o){ return (o||PF.load()).ports.filter(p=>!p.sim).flatMap(p=>p.lots); },
+  held(t){ const lots=PF.realLots().filter(l=>l.t===t); return PF.positions(lots).find(p=>p.q>1e-9)||null; },
+  /* พอร์ตซ้อม: เริ่มด้วยเงินสมมติ ซื้อขายได้แค่ราคาล่าสุด */
+  simCash(P){ return P.cash0-P.lots.reduce((s,l)=>s+(l.s==='s'?-1:1)*l.q*l.px,0); },
+  simTotals(P,D,dd){ const S=PF.summary(P.lots,D,dd), cash=PF.simCash(P), tot=S.val+cash; return {S,cash,tot,ret:(tot/P.cash0-1)*100}; },
+  /* แจ้งเตือนราคา: localStorage 'alerts' = [{id,t,op:'>'|'<',px,done}] */
+  alerts(){ try{ const a=JSON.parse(localStorage.getItem('alerts')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } },
+  saveAlerts(a){ localStorage.setItem('alerts',JSON.stringify(a)); },
+  checkAlerts(D){ const M={}; D.forEach(d=>M[d.t]=d); const a=PF.alerts(), fired=[];
+    a.forEach(x=>{ const d=M[x.t]; if(x.done||!d||d.px==null) return; if(x.op==='>'?d.px>=x.px:d.px<=x.px){ x.done=PF.today(); x.hit=d.px; fired.push({a:x,d}); } });
+    if(fired.length) PF.saveAlerts(a); return fired; }
 };

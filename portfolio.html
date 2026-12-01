@@ -167,8 +167,12 @@ function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); 
 $('#tk').innerHTML=DATA.map(d=>'<option value="'+d.t+'">'+esc(d.n)+(role(d)!==d.n?' · '+esc(role(d)):'')+'</option>').join('');
 /* ---------- ราคาย้อนหลัง ---------- */
 const HC={};
-const hist=t=>HC[t]||(HC[t]=bundleGet('hb',t==='_SPY'?'_SPY':t.replace('.','-')).then(h=>h||fetch('history/'+(t==='_SPY'?'_SPY':t.replace('.','-'))+'.json').then(r=>r.ok?r.json():null).catch(()=>null)));
+const hist0=t=>bundleGet('hb',t==='_SPY'?'_SPY':t.replace('.','-')).then(h=>h||fetch('history/'+(t==='_SPY'?'_SPY':t.replace('.','-'))+'.json').then(r=>r.ok?r.json():null).catch(()=>null));
+const hist=t=>HC[t]||(HC[t]=hist0(t).then(h=>h&&h.ld&&h.lc?Object.assign({},h,{d:h.ld,c:h.lc}):h));
 async function closeOn(t,dt){ const h=await hist(t); if(!h||!h.d) return null; let i=h.d.length-1; if(dt>h.d[i]) return null; while(i>0&&h.d[i]>dt) i--; return h.d[i]<=dt?{px:h.c[i],d:h.d[i]}:null; }
+let EV={}; const evP=fetch('events.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(o=>{ EV=(o&&o.ev)||{}; }).catch(()=>{});
+const thd=d=>{ const [y,m,dd]=d.split('-'); return +dd+' '+['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][+m-1]; };
+const addDays=(d,n)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
 /* ---------- ระดับ/เหรียญ ---------- */
 const LV=[[0,'มือใหม่หัดออม'],[60,'นักสะสมหุ้น'],[150,'นักกระจายเสี่ยง'],[300,'นักลงทุนตัวจริง'],[520,'เซียนประจำหมู่บ้าน'],[800,'ตำนานวอลล์สตรีท']];
 function badges(S,lots,beat){
@@ -220,11 +224,12 @@ async function series(lots){
   const first=dates.findIndex((d,i)=>val[i]>0);
   return {dates,val,r,spy,first:first<0?dates.length-1:first,skipped:ts.filter(t=>!ok.includes(t))};
 }
-let SER=null, SERKEY='';
+let SER=null, SERKEY=''; const BEAT={};
 async function drawChart(lots){
   const box=$('#chart'); if(!box) return;
   const key=JSON.stringify(lots); if(key!==SERKEY){ SERKEY=key; box.innerHTML='<div class="cmsg">กำลังวาดกราฟ…</div>'; SER=await series(lots); }
   if(!SER){ box.innerHTML='<div class="cmsg">ยังไม่มีราคาย้อนหลังของหุ้นในพอร์ต (จะมีหลังรอบอัปเดตถัดไป)</div>'; return; }
+  if(SER.first>=SER.dates.length-2&&!SER.val.slice(-2).every(v=>v>0)){ box.innerHTML='<div class="cmsg">📈 กราฟจะเริ่มขึ้นหลังตลาดปิดวันแรกที่คุณถือหุ้น</div>'; return; }
   const N={'1W':5,'1M':21,'3M':63,'6M':126,'ALL':1e9}[range], n=SER.dates.length;
   let a=Math.max(0,n-1-N); if(SER.first>a) a=SER.first; if(a>=n-1) a=Math.max(0,n-2);
   const idx=[]; for(let i=a;i<n;i++) idx.push(i);
@@ -248,7 +253,7 @@ async function drawChart(lots){
     const d=SER.dates[idx[k]]; tip.innerHTML=d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4)+'<br>'+lines.map(l=>'<span style="color:'+(cmp?l.c==='#5c4aa8'?'#c7bcff':'#ffc58c':'#fff')+'">'+l.n+' '+fmt(l.v[k])+'</span>').join('<br>'); };
   sv.addEventListener('mousemove',mv); sv.addEventListener('touchmove',mv,{passive:true}); sv.addEventListener('mouseleave',()=>{ tip.style.display='none'; xh.style.display='none'; });
   // ชนะตลาดไหม (ตั้งแต่วันแรกที่ถือ)
-  if(SER.spy&&SER.spy[SER.first]){ const me=SER.r[n-1]/SER.r[SER.first], mk=SER.spy[n-1]/SER.spy[SER.first]; if(window._beat!==(me>mk)&&n-1>SER.first+4){ window._beat=me>mk; render(true); } }
+  if(SER.spy&&SER.spy[SER.first]){ const me=SER.r[n-1]/SER.r[SER.first], mk=SER.spy[n-1]/SER.spy[SER.first]; const id=port().id; if(BEAT[id]!==(me>mk)&&n-1>SER.first+4){ BEAT[id]=me>mk; render(true); } }
 }
 /* ---------- สีกลุ่ม ---------- */
 const SC=['#8b7bff','#ff8fb3','#4cc9a0','#ffb84d','#5ab0ff','#e06bd6','#a3d65c','#ff7a6b','#46b6c9','#c49a6c','#9aa3b5'];
@@ -266,15 +271,15 @@ function donut(S){
 }
 /* ---------- หน้าหลัก ---------- */
 function tabs(){
-  $('#tabs').innerHTML=st.ports.map(p=>'<button class="tab" data-p="'+p.id+'" aria-pressed="'+(view===p.id)+'">💼 '+esc(p.name)+'</button>').join('')
+  $('#tabs').innerHTML=st.ports.map(p=>'<button class="tab" data-p="'+p.id+'" aria-pressed="'+(view===p.id)+'">'+(p.sim?'🎮 ':'💼 ')+esc(p.name)+'</button>').join('')
     +'<button class="tab add" id="newP">＋ พอร์ตใหม่</button><button class="tab" data-p="wl" aria-pressed="'+(view==='wl')+'">⭐ หุ้นติดดาว</button>';
   document.querySelectorAll('.tab[data-p]').forEach(b=>b.onclick=()=>{ view=b.dataset.p; if(view!=='wl'){ st.cur=view; save(); } openT=null; render(); });
-  $('#newP').onclick=()=>{ const n=prompt('ตั้งชื่อพอร์ตใหม่ (เช่น พอร์ตเกษียณ, พอร์ตซ้อมมือ)'); if(!n||!n.trim()) return; const p={id:PF.uid(),name:n.trim().slice(0,24),lots:[]}; st.ports.push(p); st.cur=view=p.id; save(); render(); };
+  $('#newP').onclick=newPort;
 }
 function render(keepChart){
   tabs();
   if(view==='wl') return renderWL();
-  const P=port(), S=PF.summary(P.lots,DATA,DDATE), open=S.pos.filter(p=>p.q>1e-9).sort((a,b)=>b.val-a.val), B=badges(S,P.lots,window._beat), lv=level(S,B);
+  const P=port(), SIM=!!P.sim, ST=SIM?PF.simTotals(P,DATA,DDATE):null, S=PF.summary(P.lots,DATA,DDATE), open=S.pos.filter(p=>p.q>1e-9).sort((a,b)=>b.val-a.val), B=badges(S,P.lots,BEAT[P.id]), lv=level(S,B);
   document.body.classList.toggle('hidden-money',hide);
   // ปาร์ตี้ครบรอบ
   const now=PF.today(), md=now.slice(5), part=[];
@@ -284,15 +289,15 @@ function render(keepChart){
   const div=open.reduce((s,p)=>s+(p.d&&p.d.div>0?p.val*p.d.div/100:0),0);
   const thbLine=v=>RATE?'<div class="thb">'+M(thb(v))+'</div>':'';
   let h='<div class="col" style="gap:14px">'
-   +'<div class="card hero"><div class="yard">'+houseSVG(S,lv)+'<div class="res">'+(res||'')+'</div></div>'
-   +'<div class="sum"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:12.5px;color:var(--mut);font-weight:600">มูลค่าพอร์ต '+esc(P.name)+'</span><button class="eye" id="eye">'+(hide?'👁️ แสดงตัวเลข':'🙈 ซ่อนตัวเลข')+'</button></div>'
-   +'<div class="big">'+M(usd(S.val))+'</div>'+thbLine(S.val)
-   +'<div class="kv"><span>วันนี้</span><b class="'+cls(S.day)+'">'+M(usd(S.day,1))+' ('+pct(S.dayPct)+')</b>'
+   +'<div class="card hero"><div class="yard">'+houseSVG(SIM?Object.assign({},S,{val:ST.tot,totPct:ST.ret}):S,lv)+'<div class="res">'+(res||'')+'</div></div>'
+   +'<div class="sum"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:12.5px;color:var(--mut);font-weight:600">'+(SIM?'พอร์ตซ้อม ':'มูลค่าพอร์ต ')+esc(P.name)+'</span><button class="eye" id="eye">'+(hide?'👁️ แสดงตัวเลข':'🙈 ซ่อนตัวเลข')+'</button></div>'
+   +(SIM?'<div class="big">'+usd(ST.tot)+'</div><div class="thb">🎮 เงินสมมติ เริ่มที่ '+usd(P.cash0)+' · ผลงาน <b class="'+cls(ST.ret)+'">'+pct(ST.ret)+'</b></div>':'<div class="big">'+M(usd(S.val))+'</div>'+thbLine(S.val))
+   +'<div class="kv">'+(SIM?'<span>เงินสดคงเหลือ</span><b>'+usd(ST.cash)+'</b><span>มูลค่าหุ้น</span><b>'+usd(S.val)+'</b>':'')+'<span>วันนี้</span><b class="'+cls(S.day)+'">'+M(usd(S.day,1))+' ('+pct(S.dayPct)+')</b>'
    +'<span>กำไร/ขาดทุนที่ยังไม่ขาย</span><b class="'+cls(S.gain)+'">'+M(usd(S.gain,1))+' ('+pct(S.gainPct)+')</b>'
    +(S.realized?'<span>กำไรที่ขายไปแล้ว</span><b class="'+cls(S.realized)+'">'+M(usd(S.realized,1))+'</b>':'')
    +'<span>เงินที่ลงไป (ทุน)</span><b>'+M(usd(S.cost))+'</b></div>'
    +'<div class="lvl" title="คะแนนมาจาก: จำนวนหุ้น, จำนวนกลุ่มธุรกิจ, จำนวนวันที่ถือ และเหรียญที่ได้">⭐ <b>'+lv.name+'</b><div class="xp"><i style="width:'+lv.p+'%"></i></div><span style="color:var(--mut)">'+(lv.next?'อีก '+lv.need+' แต้ม':'สูงสุดแล้ว')+'</span></div>'
-   +'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn" id="addB" style="flex:1">＋ เพิ่มหุ้นที่ซื้อ</button><button class="btn ghost" id="portM" title="เปลี่ยนชื่อ/ลบพอร์ต">⚙️</button></div></div></div>'
+   +'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn" id="addB" style="flex:1">'+(SIM?'🎮 ซื้อหุ้น (ราคาล่าสุด)':'＋ เพิ่มหุ้นที่ซื้อ')+'</button><button class="btn alt" id="cardB" title="การ์ดสรุปเดือนไว้แชร์">📤</button><button class="btn ghost" id="portM" title="เปลี่ยนชื่อ/ลบพอร์ต">⚙️</button></div></div></div>'
    +'<div class="card"><h2>📈 มูลค่าพอร์ตย้อนหลัง</h2><div class="rng">'+['1W','1M','3M','6M','ALL'].map(r=>'<button data-r="'+r+'" aria-pressed="'+(range===r)+'">'+({'1W':'5 วัน','1M':'1 เดือน','3M':'3 เดือน','6M':'6 เดือน','ALL':'ทั้งหมด'})[r]+'</button>').join('')+'<label><input type="checkbox" id="cmp" '+(cmp?'checked':'')+'> เทียบกับตลาด (S&P 500)</label></div><div id="chart"></div>'
    +'<div class="note">'+(cmp?'เทียบเป็น % จากวันแรกของช่วง โดยไม่นับเงินที่เติมเข้ามาทีหลัง (วิธีเดียวกับกองทุน) จึงเทียบกับตลาดได้ตรงๆ':'มูลค่า = จำนวนหุ้นที่ถือในวันนั้น × ราคาปิดของวันนั้น')+'</div></div>'
    +'<div class="card"><h2>🏠 ลูกบ้านในพอร์ต<span class="sub">แตะแถวเพื่อดูล็อต/ขาย</span></h2>'+(open.length?'<div class="tw"><table class="tbl"><thead><tr><th>หุ้น</th><th class="hm">ราคา</th><th class="hm">วันนี้</th><th class="hm">จำนวน</th><th class="hm">ทุนเฉลี่ย</th><th>มูลค่า</th><th>กำไร/ขาดทุน</th></tr></thead><tbody>'
@@ -305,12 +310,16 @@ function render(keepChart){
    +'<div class="card"><h2>📰 ข่าวหุ้นในพอร์ต<span class="sub">ภาษาอังกฤษ</span></h2><div id="pnews" class="note">'+(open.length?'กำลังโหลด…':'เพิ่มหุ้นก่อน แล้วข่าวของหุ้นในพอร์ตจะมาโชว์ตรงนี้')+'</div></div>'
    +'</div><div class="col">'
    +'<div class="card"><h2>🧩 กระจายไปกลุ่มไหนบ้าง</h2>'+donut(S)+'</div>'
-   +'<div class="card"><h2>💌 ซองปันผล</h2><div class="env"><div class="e" id="envE">'+(div>0?'💌':'✉️')+'</div><div><div style="font-size:13px">ปันผลโดยประมาณต่อปี</div><div style="font-size:20px;font-weight:800">'+M(usd(div))+'</div>'+(RATE?'<div class="thb">'+M(thb(div))+'</div>':'')+'<div style="font-size:12px;color:var(--mut)">≈ '+M(usd(div/12))+' ต่อเดือน</div></div></div><div class="note">คำนวณจากอัตราปันผลล่าสุดของแต่ละบริษัท × มูลค่าที่คุณถือ (ก่อนหักภาษี) ตัวเลขจริงขึ้นกับว่าบริษัทประกาศจ่ายเท่าไร</div></div>'
+   +'<div class="card"><h2>📅 ปฏิทินพอร์ต<span class="sub">60 วันข้างหน้า</span></h2><div id="cal" class="note">กำลังโหลด…</div></div>'
+   +'<div class="card"><h2>💌 ซองปันผล</h2><div class="env"><div class="e" id="envE">'+(div>0?'💌':'✉️')+'</div><div><div style="font-size:13px">ปันผลโดยประมาณต่อปี</div><div style="font-size:20px;font-weight:800">'+M(usd(div))+'</div>'+(RATE?'<div class="thb">'+M(thb(div))+'</div>':'')+'<div style="font-size:12px;color:var(--mut)">≈ '+M(usd(div/12))+' ต่อเดือน</div></div></div><div class="note">คำนวณจากอัตราปันผลล่าสุดของแต่ละบริษัท × มูลค่าที่คุณถือ (ก่อนหักภาษี) ตัวเลขจริงขึ้นกับว่าบริษัทประกาศจ่ายเท่าไร</div><div id="divGot"></div></div>'
+   +'<div class="card"><h2>🔔 แจ้งเตือนราคา</h2><div id="alts"></div><button class="btn alt" id="altB" style="width:100%;margin-top:8px">＋ ตั้งเตือนราคา</button><div class="note">ราคาอัปเดตทุกเช้า ถ้าถึงราคาที่ตั้งไว้ ตัวละครจะมาบอกที่นี่และในหมู่บ้าน</div></div>'
+   +'<div class="card"><h2>🔮 ถ้าซื้อตอนนั้น…</h2><div class="row2"><div class="fld">หุ้น<input id="wt" list="tk" placeholder="เช่น NVDA" autocomplete="off"></div><div class="fld">วันที่<input id="wd" type="date" max="'+PF.today()+'"></div></div><div class="row2"><div class="fld">จำนวนเงิน<input id="wa" type="number" inputmode="decimal" min="0" value="1000"></div><div class="fld">สกุลเงิน<select id="wc"><option value="usd">ดอลลาร์ $</option>'+(RATE?'<option value="thb">บาท ฿</option>':'')+'</select></div></div><button class="btn" id="wgo" style="width:100%">ดูผล</button><div id="wres" style="margin-top:10px"></div></div>'
    +'<div class="card"><h2>🏅 เหรียญรางวัล</h2><div class="bdg">'+B.map(b=>'<div class="'+(b[3]?'on':'')+'" title="'+esc(b[2])+'"><b>'+b[0]+'</b>'+esc(b[1])+'</div>').join('')+'</div><div class="note">แตะค้างหรือชี้ที่เหรียญเพื่อดูวิธีปลดล็อก</div></div>'
    +'<div class="card"><h2>🏁 ลีกเพื่อน<span class="sub">เทียบเป็น % เท่านั้น</span></h2><div id="league" class="lg"></div><div class="note">เพื่อนเห็นแค่ % กำไร/ขาดทุนของคุณ ไม่เห็นจำนวนเงินหรือจำนวนหุ้น</div></div>'
    +'</div>';
   $('#main').className='grid'; $('#main').innerHTML=h;
   bind(P,S,open);
+  extras(P,S,open,part);
   drawChart(P.lots);
   if(open.length) loadPNews(open);
   league(S);
@@ -321,7 +330,7 @@ function quickPicks(){ let w=[]; try{ w=JSON.parse(localStorage.getItem('wl')||'
 function lotsHTML(P,p){
   const lots=P.lots.filter(l=>l.t===p.t).sort((a,b)=>a.dt<b.dt?-1:1);
   return '<div class="lotl"><b>ประวัติการซื้อขาย '+esc(p.t)+'</b>'+lots.map(l=>'<div><span>'+(l.s==='s'?'🔻 ขาย':'🟢 ซื้อ')+' '+M(qf(l.q))+' หุ้น @ $'+(+l.px).toFixed(2)+' · '+l.dt.split('-').reverse().join('/')+(l.s!=='s'?' · ถือมา '+PF.days(l.dt,PF.today())+' วัน':'')+'</span><button data-del="'+l.id+'" title="ลบรายการนี้">🗑️</button></div>').join('')
-   +'</div><div style="display:flex;gap:6px;margin-top:8px"><button class="btn alt" data-buy="'+p.t+'">＋ ซื้อเพิ่ม</button><button class="btn red" data-sell="'+p.t+'">🔻 ขาย</button><a class="btn ghost" style="text-decoration:none" href="./#'+encodeURIComponent(p.t)+'">📈 กราฟหุ้น</a></div>';
+   +'</div><div style="display:flex;gap:6px;margin-top:8px"><button class="btn alt" data-buy="'+p.t+'">＋ ซื้อเพิ่ม</button><button class="btn red" data-sell="'+p.t+'">🔻 ขาย</button><button class="btn ghost" data-alt="'+p.t+'">🔔 เตือนราคา</button><a class="btn ghost" style="text-decoration:none" href="./#'+encodeURIComponent(p.t)+'">📈 กราฟ</a></div>';
 }
 function bind(P,S,open){
   $('#eye').onclick=()=>{ hide=!hide; localStorage.setItem('pfHide',hide?'1':'0'); render(); };
@@ -334,6 +343,8 @@ function bind(P,S,open){
   document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openAdd(b.dataset.buy,'b'); });
   document.querySelectorAll('[data-sell]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openAdd(b.dataset.sell,'s'); });
   document.querySelectorAll('.qp').forEach(b=>b.onclick=()=>openAdd(b.dataset.t));
+  document.querySelectorAll('[data-alt]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); alertModal(b.dataset.alt); });
+  $('#cardB').onclick=()=>monthCard(P);
   document.querySelectorAll('.rz').forEach(z=>z.onclick=()=>{ document.querySelectorAll('.rz.say').forEach(x=>x!==z&&x.classList.remove('say')); z.classList.toggle('say'); });
   const ee=$('#envE'); if(ee) ee.onclick=()=>{ const top=open.filter(p=>p.d&&p.d.div>0).sort((a,b)=>b.val*b.d.div-a.val*a.d.div)[0]; toast(top?'💌 ตัวที่ส่งซองให้เยอะสุด: '+role(top.d)+' ('+top.t+') ปันผล '+top.d.div.toFixed(2)+'% ต่อปี':'ยังไม่มีหุ้นที่จ่ายปันผลในพอร์ต'); };
   // ลูกบ้านทักทายทีละตัว
@@ -348,12 +359,14 @@ async function loadPNews(open){
   el.className=''; el.innerHTML='<ul class="nwlist">'+items.slice(0,8).map(x=>'<li><a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer"><b style="font-size:11px;background:#f1edff;color:#5c4aa8;border-radius:6px;padding:1px 6px;margin-right:4px">'+esc(x._t)+'</b>'+(newsMood(x.t||'')>0?'🟢 ':newsMood(x.t||'')<0?'🔴 ':'')+esc(x.t||'')+'<br><small>'+esc(x.p||'')+' · '+newsAgo(x.ts)+'</small></a></li>').join('')+'</ul>';
 }
 async function league(S){
-  const el=$('#league'); if(!el) return;
-  const me={name:'คุณ',t:S.pos.some(p=>p.q>1e-9)?S.totPct:null,me:1}; let fr=[]; try{ fr=JSON.parse(localStorage.getItem('friends')||'[]'); }catch(e){}
+  const el=$('#league'); if(!el) return; const SIMV=!!port().sim, k=SIMV?'s':'t';
+  const RS=PF.summary(PF.realLots(st),DATA,DDATE), sp=st.ports.find(p=>p.sim);
+  const me={name:'คุณ',t:SIMV?(sp&&sp.lots.length?PF.simTotals(sp,DATA,DDATE).ret:null):(RS.pos.some(p=>p.q>1e-9)||RS.realized?RS.totPct:null),me:1};
+  const hd=el.parentNode.querySelector('h2 .sub'); if(hd) hd.textContent=SIMV?'ลีกพอร์ตซ้อม $10,000':'เทียบเป็น % เท่านั้น'; let fr=[]; try{ fr=JSON.parse(localStorage.getItem('friends')||'[]'); }catch(e){}
   const draw=list=>{ list.sort((a,b)=>(b.t==null?-1e9:b.t)-(a.t==null?-1e9:a.t)); el.innerHTML=list.map((x,i)=>'<div class="'+(x.me?'me':'')+'"><b>'+(x.t==null?'·':['🥇','🥈','🥉'][i]||i+1)+'</b><span>'+esc(x.name)+'</span><b class="'+cls(x.t)+'">'+(x.t==null?'ยังไม่มีพอร์ต':pct(x.t))+'</b></div>').join('')
     +(fr.length?'':'<div style="background:none;padding:2px 0;font-size:12px;color:var(--mut)">ยังไม่มีเพื่อน · เพิ่มเพื่อนได้จากปุ่ม 👥 เพื่อน ในหมู่บ้าน</div>'); };
   draw([me]);
-  if(fr.length&&window.SBAPI){ const L=await Promise.all(fr.slice(0,12).map(async f=>{ const o=await SBAPI.friend(f.uid).catch(()=>null); return {name:(o&&o.name)||f.name||'เพื่อน',t:o&&o.pf?o.pf.t:null}; })); draw([me,...L]); }
+  if(fr.length&&window.SBAPI){ const L=await Promise.all(fr.slice(0,12).map(async f=>{ const o=await SBAPI.friend(f.uid).catch(()=>null); return {name:(o&&o.name)||f.name||'เพื่อน',t:o&&o.pf&&o.pf[k]!=null?o.pf[k]:null}; })); draw([me,...L]); }
 }
 function portMenu(P){
   $('#modal').innerHTML='<div class="pop"><h3>⚙️ ตั้งค่าพอร์ต</h3><div class="fld">ชื่อพอร์ต<input id="pn" maxlength="24" value="'+esc(P.name)+'"></div><div style="display:flex;gap:6px"><button class="btn" id="pok" style="flex:1">บันทึก</button>'+(st.ports.length>1?'<button class="btn red" id="pdel">ลบพอร์ตนี้</button>':'')+'<button class="btn ghost" id="pcl">ปิด</button></div><div class="err" id="perr" style="margin-top:8px"></div></div>';
@@ -366,15 +379,15 @@ function closeM(){ $('#modal').classList.remove('on'); $('#modal').innerHTML='';
 $('#modal').addEventListener('click',e=>{ if(e.target.id==='modal') closeM(); });
 addEventListener('keydown',e=>{ if(e.key==='Escape') closeM(); });
 function openAdd(t,side){
-  side=side||'b'; const P=port();
+  side=side||'b'; const P=port(), SIM=!!P.sim;
   $('#modal').innerHTML='<div class="pop"><h3>'+(side==='s'?'🔻 บันทึกการขาย':'＋ บันทึกการซื้อหุ้น')+'</h3>'
    +'<div class="seg"><button data-s="b" aria-pressed="'+(side==='b')+'">🟢 ซื้อ</button><button data-s="s" aria-pressed="'+(side==='s')+'">🔻 ขาย</button></div>'
    +'<div class="fld">หุ้นตัวไหน<input id="ft" list="tk" placeholder="พิมพ์ชื่อย่อ เช่น NVDA, AAPL" autocomplete="off" value="'+esc(t||'')+'"><small id="fnm">&nbsp;</small></div>'
    +'<div class="row2"><div class="fld">จำนวนหุ้น<input id="fq" type="number" inputmode="decimal" min="0" step="any" placeholder="เช่น 2 หรือ 0.5"><small id="fhold">ซื้อเป็นเศษหุ้นได้</small></div>'
-   +'<div class="fld">วันที่<input id="fd" type="date" max="'+PF.today()+'" value="'+PF.today()+'"></div></div>'
-   +'<div class="fld">ราคาต่อหุ้น (ดอลลาร์)<input id="fp" type="number" inputmode="decimal" min="0" step="any"><small id="fph">&nbsp;</small></div>'
+   +'<div class="fld">วันที่<input id="fd" type="date" max="'+PF.today()+'" value="'+PF.today()+'"'+(SIM?' disabled':'')+'></div></div>'
+   +'<div class="fld">ราคาต่อหุ้น (ดอลลาร์)<input id="fp" type="number" inputmode="decimal" min="0" step="any"'+(SIM?' readonly':'')+'><small id="fph">&nbsp;</small></div>'+(SIM?'<div class="note" id="fcash" style="margin:-4px 0 8px"></div>':'')
    +'<div class="err" id="ferr"></div><div style="display:flex;gap:6px"><button class="btn" id="fok" style="flex:1">บันทึก</button><button class="btn ghost" id="fcl">ยกเลิก</button></div>'
-   +'<div class="note">ใส่ข้อมูลตามที่ซื้อขายจริงในแอปโบรกเกอร์ของคุณ เว็บนี้แค่จดบันทึกและคำนวณให้ ไม่ได้ซื้อขายหุ้นจริง</div></div>';
+   +'<div class="note">'+(SIM?'🎮 พอร์ตซ้อมใช้เงินสมมติ ซื้อขายที่ราคาล่าสุดเท่านั้น (ย้อนเวลาไม่ได้ จะได้แข่งกับเพื่อนแบบแฟร์ๆ)':'ใส่ข้อมูลตามที่ซื้อขายจริงในแอปโบรกเกอร์ของคุณ เว็บนี้แค่จดบันทึกและคำนวณให้ ไม่ได้ซื้อขายหุ้นจริง')+'</div></div>';
   $('#modal').classList.add('on');
   const ft=$('#ft'), fq=$('#fq'), fd=$('#fd'), fp=$('#fp');
   document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ side=b.dataset.s; document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b)); $('.pop h3').textContent=side==='s'?'🔻 บันทึกการขาย':'＋ บันทึกการซื้อหุ้น'; upd(); });
@@ -385,7 +398,7 @@ function openAdd(t,side){
     const dt=fd.value; let c=null; if(dt&&dt<DDATE) c=await closeOn(T,dt);
     if(ft.value.trim().toUpperCase()!==T||fd.value!==dt) return;
     const px=c?c.px:d.px; $('#fph').textContent=c?'ราคาปิดวันที่ '+c.d.split('-').reverse().join('/')+' คือ $'+c.px.toFixed(2)+' (แก้ให้ตรงราคาที่ได้จริง)':'ราคาล่าสุด $'+d.px.toFixed(2)+' (แก้ให้ตรงราคาที่ได้จริง)';
-    if(auto) fp.value=px; }
+    if(auto||SIM) fp.value=SIM?d.px:px; if(SIM){ const c=PF.simCash(P); $('#fph').textContent='ราคาล่าสุด $'+d.px.toFixed(2); $('#fcash').textContent='เงินสดคงเหลือ '+usd(c)+' · ซื้อได้สูงสุดประมาณ '+qf(Math.floor(c/d.px*100)/100)+' หุ้น'; } }
   ft.oninput=()=>{ ft.value=ft.value.toUpperCase(); upd(); }; fd.onchange=upd; upd();
   (t?fq:ft).focus();
   $('#fcl').onclick=closeM;
@@ -395,18 +408,131 @@ function openAdd(t,side){
     if(!(px>0)) return er.textContent='ใส่ราคาต่อหุ้นมากกว่า 0';
     if(!dt||dt>PF.today()) return er.textContent='เลือกวันที่ที่ผ่านมาแล้ว';
     if(side==='s'){ const h=PF.positions(P.lots.filter(l=>l.t===T&&l.dt<=dt))[0]; if(!h||h.q+1e-9<q) return er.textContent='ขายได้ไม่เกินจำนวนที่ถืออยู่ ณ วันนั้น ('+qf(h?h.q:0)+' หุ้น)'; }
+    if(SIM&&side==='b'&&q*px>PF.simCash(P)+1e-6) return er.textContent='เงินสดในพอร์ตซ้อมไม่พอ (เหลือ '+usd(PF.simCash(P))+')';
     const isNew=side==='b'&&!PF.positions(P.lots.filter(l=>l.t===T)).some(p=>p.q>1e-9);
     P.lots.push({id:PF.uid(),t:T,s:side,q,px,dt,fx:RATE}); save(); closeM(); openT=null; render();
     const d=BY[T]; toast(side==='s'?'🔻 บันทึกการขาย '+T+' แล้ว':isNew?'🏠 '+role(d)+' ('+T+') ย้ายเข้าบ้านพอร์ตแล้ว!':'🟢 ซื้อ '+T+' เพิ่มแล้ว'); };
+}
+/* ---------- สร้างพอร์ตใหม่ (จริง / ซ้อม) ---------- */
+function newPort(){
+  const sp=st.ports.find(p=>p.sim);
+  $('#modal').innerHTML='<div class="pop"><h3>＋ พอร์ตใหม่</h3>'
+   +'<div class="fld">ตั้งชื่อพอร์ตจริง<input id="np" maxlength="24" placeholder="เช่น พอร์ตเกษียณ, พอร์ตลูก"></div><button class="btn" id="npR" style="width:100%">💼 สร้างพอร์ตจริง</button>'
+   +'<div style="text-align:center;color:var(--mut);font-size:12px;margin:12px 0">หรือ</div>'
+   +'<button class="btn alt" id="npS" style="width:100%">🎮 '+(sp?'ไปที่พอร์ตซ้อมของคุณ':'พอร์ตซ้อม · เงินสมมติ $10,000')+'</button>'
+   +'<div class="note">พอร์ตซ้อม: ลองซื้อขายด้วยเงินปลอม ราคาจริงล่าสุด แข่งกับเพื่อนในลีกพอร์ตซ้อม ไม่นับรวมกับพอร์ตจริง</div>'
+   +'<button class="btn ghost" id="npC" style="width:100%;margin-top:10px">ยกเลิก</button></div>';
+  $('#modal').classList.add('on'); $('#np').focus();
+  $('#npC').onclick=closeM;
+  $('#npR').onclick=()=>{ const n=$('#np').value.trim(); if(!n){ $('#np').focus(); return; } const p={id:PF.uid(),name:n.slice(0,24),lots:[]}; st.ports.push(p); st.cur=view=p.id; save(); closeM(); render(); };
+  $('#npS').onclick=()=>{ let p=st.ports.find(x=>x.sim); if(!p){ p={id:PF.uid(),name:'พอร์ตซ้อม',sim:true,cash0:10000,lots:[]}; st.ports.push(p); toast('🎮 ได้เงินสมมติ $10,000 ไปลองลงทุนได้เลย'); } st.cur=view=p.id; save(); closeM(); render(); };
+}
+/* ---------- การ์ดเสริมด้านข้าง ---------- */
+async function extras(P,S,open,part){
+  const now=PF.today(), banners=part.slice(0,2);
+  // แจ้งเตือนราคาที่เพิ่งถึง
+  PF.checkAlerts(DATA); PF.alerts().filter(a=>a.done&&PF.days(a.done,now)<=2).forEach(a=>{ const d=BY[a.t]; if(d) banners.unshift('🔔 '+role(d)+' ('+a.t+'): “ราคาผม'+(a.op==='>'?'ขึ้นไปถึง':'ลงมาถึง')+' $'+(+a.px).toFixed(2)+' แล้วนะ!” ตอนนี้ $'+d.px.toFixed(2)); });
+  const showB=()=>{ $('#party').innerHTML=banners.slice(0,4).map(t=>'<div class="party">'+esc(t)+'</div>').join(''); };
+  showB(); drawAlerts();
+  $('#altB').onclick=()=>alertModal(open[0]?open[0].t:'');
+  // ถ้าซื้อตอนนั้น
+  $('#wgo').onclick=whatIf;
+  // ปฏิทิน + จดหมายวันเงินเดือน
+  await evP;
+  let wl=[]; try{ wl=JSON.parse(localStorage.getItem('wl')||'[]'); }catch(e){}
+  const mine=new Set(open.map(p=>p.t)), ts=[...new Set([...mine,...wl])], end=addDays(now,60), items=[];
+  ts.forEach(t=>{ const e=EV[t]; if(!e) return; const nm=BY[t]?role(BY[t]):t, own=mine.has(t);
+    if(e.e&&e.e>=now&&e.e<=end) items.push([e.e,'📢',t,nm,'ประกาศงบ (ผลประกอบการ)',own]);
+    if(e.xd&&e.xd>=now&&e.xd<=end) items.push([e.xd,'✂️',t,nm,'วันขึ้น XD · ต้องถือก่อนวันนี้ถึงได้ปันผล',own]);
+    if(e.pay&&e.pay>=now&&e.pay<=end) items.push([e.pay,'💌',t,nm,'วันจ่ายปันผล',own]);
+    if(own&&e.e===addDays(now,1)) banners.push('📢 พรุ่งนี้ '+nm+' ('+t+') ประกาศงบ ลุ้นไปด้วยกัน!');
+    if(own&&e.e===now) banners.push('📢 วันนี้ '+nm+' ('+t+') ประกาศงบ ราคาอาจแกว่งแรงกว่าปกติ');
+  });
+  items.sort((a,b)=>a[0]<b[0]?-1:1);
+  const cal=$('#cal'); if(cal){ cal.className=''; cal.innerHTML=items.length?'<div class="lg">'+items.slice(0,10).map(x=>'<div><b style="min-width:52px;font-size:12px">'+thd(x[0])+'</b><span style="font-size:12.5px">'+x[1]+' <b>'+esc(x[2])+'</b> '+esc(x[4])+(x[5]?'':' <small style="color:var(--mut)">(⭐)</small>')+'</span></div>').join('')+'</div>':'<div class="note">'+(Object.keys(EV).length?'ไม่มีกำหนดการของหุ้นในพอร์ต/ติดดาวใน 60 วันนี้':'ปฏิทินงบและปันผลจะมาหลังรอบอัปเดตถัดไป')+'</div>'; }
+  // ปันผลที่ได้รับจริง (จากประวัติการจ่ายจริง × จำนวนหุ้นที่ถือก่อนวัน XD)
+  if(!P.sim){ const tick=[...new Set(P.lots.map(l=>l.t))], got=[]; await Promise.all(tick.map(async t=>{ const h=await hist(t); (h&&h.dv||[]).forEach(([xd,amt])=>{ if(xd>now) return; const q=P.lots.filter(l=>l.t===t&&l.dt<xd).reduce((s,l)=>s+(l.s==='s'?-l.q:+l.q),0); if(q>1e-9) got.push({t,xd,amt,q,v:q*amt}); }); }));
+    got.sort((a,b)=>a.xd<b.xd?1:-1); const tot=got.reduce((s,x)=>s+x.v,0), el=$('#divGot');
+    if(el&&got.length) el.innerHTML='<div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:8px;font-size:13px">📬 <b>ได้รับจริงแล้ว '+M(usd(tot))+'</b>'+(RATE?' <span class="thb">'+M(thb(tot))+'</span>':'')+' จาก '+got.length+' ซอง<div class="lg" style="margin-top:6px">'+got.slice(0,4).map(x=>'<div><span style="font-size:12px">'+thd(x.xd)+' · <b>'+x.t+'</b> $'+x.amt+'/หุ้น × '+M(qf(x.q))+'</span><b>'+M(usd(x.v))+'</b></div>').join('')+'</div></div>';
+    // จดหมายวันเงินเดือน: บริษัทที่จ่ายปันผลใน 3 วันที่ผ่านมา
+    open.forEach(p=>{ const e=EV[p.t]; if(!e||!e.pay) return; const ago=PF.days(e.pay,now); if(ago<0||ago>3) return; if(e.xd&&!P.lots.some(l=>l.t===p.t&&l.s!=='s'&&l.dt<e.xd)) return;
+      hist(p.t).then(h=>{ const last=(h&&h.dv||[]).slice(-1)[0]; banners.unshift('💌 จดหมายจาก '+(p.d?role(p.d):p.t)+': “'+(ago?ago+' วันก่อน':'วันนี้')+'เราโอนปันผลให้คุณแล้ว'+(last&&!hide?' ประมาณ '+usd(p.q*last[1])+' (ก่อนหักภาษี)':'')+' ขอบคุณที่ถือหุ้นเรานะ!”'); showB(); }); });
+  }
+  showB();
+}
+function drawAlerts(){ const el=$('#alts'); if(!el) return; const a=PF.alerts();
+  el.innerHTML=a.length?'<div class="lg">'+a.map(x=>{ const d=BY[x.t]; return '<div><span style="font-size:12.5px"><b>'+esc(x.t)+'</b> '+(x.op==='>'?'ขึ้นถึง':'ลงถึง')+' $'+(+x.px).toFixed(2)+'<br><small style="color:var(--mut)">'+(x.done?'✅ ถึงแล้ววันที่ '+thd(x.done):'ตอนนี้ $'+(d?d.px.toFixed(2):'—')+(d?' · ห่างอีก '+Math.abs((x.px/d.px-1)*100).toFixed(1)+'%':''))+'</small></span><button data-adel="'+x.id+'" style="border:0;background:none;cursor:pointer;font-size:15px" title="ลบ">🗑️</button></div>'; }).join('')+'</div>':'<div class="note" style="margin:0">ยังไม่ได้ตั้งเตือน เช่น “บอกฉันเมื่อ NVDA ลงมาถึง $150”</div>';
+  el.querySelectorAll('[data-adel]').forEach(b=>b.onclick=()=>{ PF.saveAlerts(PF.alerts().filter(x=>x.id!==b.dataset.adel)); drawAlerts(); }); }
+function alertModal(t){
+  $('#modal').innerHTML='<div class="pop"><h3>🔔 ตั้งเตือนราคา</h3><div class="fld">หุ้นตัวไหน<input id="at" list="tk" autocomplete="off" value="'+esc(t||'')+'"><small id="anm">&nbsp;</small></div>'
+   +'<div class="seg"><button data-o="<" aria-pressed="true">📉 ลงมาถึง</button><button data-o=">" aria-pressed="false">📈 ขึ้นไปถึง</button></div>'
+   +'<div class="fld">ราคา (ดอลลาร์)<input id="ap" type="number" inputmode="decimal" min="0" step="any"></div><div class="err" id="aerr"></div>'
+   +'<div style="display:flex;gap:6px"><button class="btn" id="aok" style="flex:1">ตั้งเตือน</button><button class="btn ghost" id="acl">ยกเลิก</button></div></div>';
+  $('#modal').classList.add('on'); let op='<';
+  const at=$('#at'), ap=$('#ap'), upd=()=>{ const d=BY[at.value.trim().toUpperCase()]; $('#anm').textContent=d?role(d)+' · ตอนนี้ $'+d.px.toFixed(2):' '; if(d&&!ap.value) ap.value=(d.px*(op==='<'?.9:1.1)).toFixed(2); };
+  at.oninput=()=>{ at.value=at.value.toUpperCase(); ap.value=''; upd(); }; upd(); (t?ap:at).focus();
+  document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ op=b.dataset.o; document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b)); ap.value=''; upd(); });
+  $('#acl').onclick=closeM;
+  $('#aok').onclick=()=>{ const T=at.value.trim().toUpperCase(), d=BY[T], px=+ap.value, er=$('#aerr'); if(!d) return er.textContent='เลือกหุ้นจากรายชื่อก่อน'; if(!(px>0)) return er.textContent='ใส่ราคามากกว่า 0';
+    if(op==='<'?px>=d.px:px<=d.px) return er.textContent='ราคาตอนนี้ $'+d.px.toFixed(2)+' '+(op==='<'?'ต่ำกว่านี้อยู่แล้ว ลองตั้งให้ต่ำกว่าราคาปัจจุบัน':'สูงกว่านี้อยู่แล้ว ลองตั้งให้สูงกว่าราคาปัจจุบัน');
+    const a=PF.alerts(); a.push({id:PF.uid(),t:T,op,px}); PF.saveAlerts(a); closeM(); drawAlerts(); toast('🔔 '+role(d)+' จะมาบอกเมื่อราคา'+(op==='<'?'ลงมาถึง':'ขึ้นไปถึง')+' $'+px.toFixed(2)); };
+}
+/* ---------- ถ้าซื้อตอนนั้น ---------- */
+async function whatIf(){
+  const T=$('#wt').value.trim().toUpperCase(), d=BY[T], dt=$('#wd').value, amt=+$('#wa').value, cur=$('#wc').value, out=$('#wres');
+  if(!d){ out.innerHTML='<div class="err">เลือกหุ้นจากรายชื่อก่อน</div>'; return; } if(!dt){ out.innerHTML='<div class="err">เลือกวันที่</div>'; return; } if(!(amt>0)){ out.innerHTML='<div class="err">ใส่จำนวนเงิน</div>'; return; }
+  out.innerHTML='<div class="note">กำลังย้อนเวลา…</div>';
+  const [h,sp]=await Promise.all([hist(T),hist('_SPY')]);
+  if(!h||!h.d){ out.innerHTML='<div class="note">ยังไม่มีราคาย้อนหลังของหุ้นตัวนี้</div>'; return; }
+  if(dt<h.d[0]){ out.innerHTML='<div class="note">ย้อนได้ถึงวันที่ '+h.d[0].split('-').reverse().join('/')+' ลองเลือกวันหลังจากนั้น</div>'; return; }
+  const c0=await closeOn(T,dt); if(!c0){ out.innerHTML='<div class="note">เลือกวันที่ที่ผ่านมาแล้ว</div>'; return; }
+  const usdAmt=cur==='thb'?amt/RATE:amt, sh=usdAmt/c0.px, now=sh*d.px, g=(d.px/c0.px-1)*100;
+  let mk=null; if(sp&&sp.d){ const s0=await closeOn('_SPY',dt); if(s0) mk=(sp.c[sp.c.length-1]/s0.px-1)*100; }
+  const money=v=>cur==='thb'?'฿'+Math.round(v*RATE).toLocaleString('th-TH'):usd(v);
+  out.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="width:58px;flex:0 0 58px">'+charSVG(d)+'</div><div style="font-size:13.5px;line-height:1.55">ถ้าซื้อ <b>'+esc(T)+'</b> วันที่ '+c0.d.split('-').reverse().join('/')+' ที่ $'+c0.px.toFixed(2)+'<br>ได้ '+qf(sh)+' หุ้น · ตอนนี้มีค่า <b class="'+cls(g)+'" style="font-size:16px">'+money(now)+'</b> ('+pct(g)+')'
+   +(mk!=null?'<br><small>ถ้าเอาเงินเท่ากันไปซื้อทั้งตลาด (S&P 500) จะได้ '+money(usdAmt*(1+mk/100))+' ('+pct(mk)+') → '+(g>mk?'🏆 หุ้นตัวนี้ชนะตลาด':'📉 แพ้ตลาด')+'</small>':'')+'</div></div><div class="note">คิดจากราคาปิดจริง ไม่รวมปันผลและค่าธรรมเนียม</div>';
+}
+/* ---------- การ์ดสรุปเดือน (แชร์ได้ มีแต่ %) ---------- */
+async function monthCard(P){
+  const lots=P.lots; if(!lots.length){ toast('เพิ่มหุ้นในพอร์ตก่อน แล้วค่อยทำการ์ดสรุป'); return; }
+  toast('กำลังทำการ์ด…'); const ser=await series(lots); if(!ser){ toast('ยังไม่มีราคาย้อนหลังพอจะสรุป'); return; }
+  const today=new Date(), useLast=today.getDate()<=3, mDate=new Date(today.getFullYear(),today.getMonth()-(useLast?1:0),1), ym=mDate.toISOString().slice(0,7);
+  const n=ser.dates.length; let b=ser.dates.findIndex(d=>d.slice(0,7)>=ym)-1; if(b<0) b=0; b=Math.max(b,ser.first); let e=n-1; if(useLast){ const nx=ser.dates.findIndex(d=>d.slice(0,7)>ym); if(nx>0) e=nx-1; }
+  if(e<=b){ toast('ยังมีข้อมูลเดือนนี้ไม่พอ'); return; }
+  const ret=(ser.r[e]/ser.r[b]-1)*100, mk=ser.spy&&ser.spy[b]?(ser.spy[e]/ser.spy[b]-1)*100:null;
+  const ts=[...new Set(lots.map(l=>l.t))], ch=[]; await Promise.all(ts.map(async t=>{ const h=await hist(t); if(!h) return; const a=await closeOn(t,ser.dates[b]), z=await closeOn(t,ser.dates[e]); if(a&&z&&BY[t]) ch.push({d:BY[t],v:(z.px/a.px-1)*100}); })); ch.sort((x,y)=>y.v-x.v);
+  const mon=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'][mDate.getMonth()]+' '+(mDate.getFullYear()+543);
+  const S=PF.summary(lots,DATA,DDATE), B=badges(S,lots,BEAT[P.id]), lv=level(S,B);
+  try{ await document.fonts.load('700 40px "IBM Plex Sans Thai"'); }catch(e){}
+  const cv=document.createElement('canvas'); cv.width=1080; cv.height=1350; const g=cv.getContext('2d'), F=(w,s)=>w+' '+s+'px "IBM Plex Sans Thai","Noto Sans Thai",sans-serif';
+  const gr=g.createLinearGradient(0,0,0,1350); gr.addColorStop(0,'#bfe6ff'); gr.addColorStop(.55,'#eaf6ff'); gr.addColorStop(.55,'#8fd27a'); gr.addColorStop(1,'#6fbf5e'); g.fillStyle=gr; g.fillRect(0,0,1080,1350);
+  const rr=(x,y,w,h,r,c)=>{ g.fillStyle=c; g.beginPath(); g.roundRect(x,y,w,h,r); g.fill(); };
+  rr(60,60,960,560,44,'rgba(255,255,255,.92)');
+  g.textAlign='center'; g.fillStyle='#6b7488'; g.font=F(600,40); g.fillText((P.sim?'🎮 พอร์ตซ้อม · ':'💼 พอร์ตของฉัน · ')+'สรุป'+mon,540,150);
+  g.fillStyle=ret>=0?'#15965a':'#d23b4a'; g.font=F(800,170); g.fillText(pct(ret),540,340);
+  g.fillStyle='#1d2230'; g.font=F(600,40); if(mk!=null) g.fillText('ตลาด S&P 500 '+pct(mk)+(ret>mk?'  ·  🏆 ชนะตลาด!':''),540,420);
+  g.font=F(600,36); g.fillStyle='#5c4aa8'; g.fillText('⭐ '+lv.name+' · เหรียญ '+B.filter(x=>x[3]).length+'/'+B.length,540,500);
+  g.fillStyle='#6b7488'; g.font=F(500,30); g.fillText(ch.length+' ตัวในพอร์ต · ไม่แสดงจำนวนเงิน',540,570);
+  const img=svg=>new Promise(res=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>res(null); i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); });
+  const pick=[ch[0],ch.length>1?ch[ch.length-1]:null].filter(Boolean);
+  for(let k=0;k<pick.length;k++){ const x=pick.length===1?540:300+k*480, it=pick[k], im=await img(charSVG(it.d)); if(im) g.drawImage(im,x-150,700,300,300);
+    rr(x-200,1010,400,190,30,'rgba(255,255,255,.92)'); g.fillStyle='#1d2230'; g.font=F(700,34); g.fillText((k?'😅 ห่วยสุด ':'🥇 เก่งสุด ')+it.d.t,x,1065); g.font=F(500,28); g.fillStyle='#6b7488'; g.fillText(role(it.d).slice(0,18),x,1108); g.fillStyle=it.v>=0?'#15965a':'#d23b4a'; g.font=F(800,48); g.fillText(pct(it.v),x,1170); }
+  g.fillStyle='#fff'; g.font=F(700,30); g.fillText('หมู่บ้านหุ้น · Stock Village',540,1300);
+  cv.toBlob(bl=>{ const url=URL.createObjectURL(bl), f=new File([bl],'portfolio-'+ym+'.png',{type:'image/png'});
+    $('#modal').innerHTML='<div class="pop"><h3>📤 การ์ดสรุป'+mon+'</h3><img src="'+url+'" alt="การ์ดสรุปพอร์ต" style="width:100%;border-radius:14px;display:block"><div class="note">การ์ดนี้แสดงแค่ % ไม่มีจำนวนเงิน แชร์ได้สบายใจ</div><div style="display:flex;gap:6px;margin-top:10px"><button class="btn" id="shB" style="flex:1">แชร์</button><a class="btn alt" download="portfolio-'+ym+'.png" href="'+url+'" style="text-decoration:none;text-align:center;flex:1">บันทึกรูป</a><button class="btn ghost" id="shC">ปิด</button></div></div>';
+    $('#modal').classList.add('on'); $('#shC').onclick=closeM;
+    $('#shB').onclick=async()=>{ try{ if(navigator.canShare&&navigator.canShare({files:[f]})) await navigator.share({files:[f],title:'พอร์ตของฉัน '+mon}); else { $('#modal a[download]').click(); } }catch(e){} };
+  },'image/png');
 }
 function renderWL(){
   let w=[]; try{ w=JSON.parse(localStorage.getItem('wl')||'[]'); }catch(e){}
   const L=w.map(t=>BY[t]).filter(Boolean).sort((a,b)=>(b.chg||0)-(a.chg||0));
   $('#party').innerHTML='';
   $('#main').className=''; $('#main').innerHTML='<div class="card"><h2>⭐ หุ้นติดดาว<span class="sub">รายการที่สนใจ ไม่ได้นับเป็นพอร์ต</span></h2>'+(L.length?'<div class="tw"><table class="tbl wl"><thead><tr><th>หุ้น</th><th>ราคา</th><th>วันนี้</th><th class="hm">1 เดือน</th><th></th></tr></thead><tbody>'
-    +L.map(d=>'<tr><td><div class="nm"><div class="av">'+charSVG(d)+'</div><div><b>'+d.t+'</b><small>'+esc(role(d))+'</small></div></div></td><td>$'+d.px.toFixed(2)+'</td><td class="'+cls(d.chg)+'">'+(d.chg!=null?pct(d.chg):'')+'</td><td class="hm '+cls(d.tech&&d.tech.r1m)+'">'+(d.tech&&d.tech.r1m!=null?pct(d.tech.r1m):'')+'</td><td><button class="btn alt qp" data-t="'+d.t+'">＋ ใส่พอร์ต</button></td></tr>').join('')
+    +L.map(d=>'<tr><td><div class="nm"><div class="av">'+charSVG(d)+'</div><div><b>'+d.t+'</b><small>'+esc(role(d))+'</small></div></div></td><td>$'+d.px.toFixed(2)+'</td><td class="'+cls(d.chg)+'">'+(d.chg!=null?pct(d.chg):'')+'</td><td class="hm '+cls(d.tech&&d.tech.r1m)+'">'+(d.tech&&d.tech.r1m!=null?pct(d.tech.r1m):'')+'</td><td style="white-space:nowrap"><button class="btn ghost" data-alt="'+d.t+'" title="ตั้งเตือนราคา">🔔</button> <button class="btn alt qp" data-t="'+d.t+'">＋ ใส่พอร์ต</button></td></tr>').join('')
     +'</tbody></table></div>':'<div class="empty">ยังไม่ได้ติดดาวหุ้นตัวไหน<br>ไปกด ⭐ ในหมู่บ้านหรือหน้าตารางได้เลย</div>')+'</div>';
   document.querySelectorAll('.qp').forEach(b=>b.onclick=()=>{ const p=port(); view=p.id; render(); openAdd(b.dataset.t); });
+  document.querySelectorAll('[data-alt]').forEach(b=>b.onclick=()=>alertModal(b.dataset.alt));
 }
 let rt; addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if(view!=='wl'){ const P=port(); drawChart(P.lots); } },200); });
 // ข้อมูลวันล่าสุดจริงจากกราฟ S&P (ใช้แยก "ซื้อวันนี้" ออกจากกำไรวันนี้)
