@@ -454,10 +454,12 @@ function cityFit(){ const W=innerWidth,H=innerHeight, wide=W/H>=1.25, top=wide?7
 function zoomCity(f,mx,my){ const a=cityFit(), wx=(mx-a.ox)/a.s, wy=(my-a.oy)/a.s; CITY_Z=clampN(CITY_Z*f,.09,2.4); const b=cityFit();
   CITY_PX+=(mx-wx*b.s)-b.ox; CITY_PY+=(my-wy*b.s)-b.oy; positionCity(); }
 /* เลื่อนกล้องไปที่เมือง (นุ่มๆ) */
-function flyCam(id,z){ const C=CITIES[id]; if(!C) return; if(z) CITY_Z=z; const tgt=iso(C.mid[0],C.mid[1]); let n=0; const f0=cityFit(), sx=CITY_PX, sy=CITY_PY;
-  const W=innerWidth, H=innerHeight, top=f0.slice?70:150; const ex=(CITY_C[0]-tgt[0])*f0.s, ey=(CITY_C[1]-tgt[1])*f0.s;
-  const step=()=>{ n++; const t=Math.min(1,n/36), e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; CITY_PX=sx+(ex-sx)*e; CITY_PY=sy+(ey-sy)*e; positionCity(); if(typeof placeLabel==='function') placeLabel(); if(t<1) requestAnimationFrame(step); }; step(); }
+function flyCam(id,z){ const C=CITIES[id]; if(!C) return; return flyCamTo(C.mid[0],C.mid[1],z); }
 function flyCamTo(gx,gy,z){ if(z) CITY_Z=z; const f0=cityFit(), tgt=iso(gx,gy), sx=CITY_PX, sy=CITY_PY, ex=(CITY_C[0]-tgt[0])*f0.s, ey=(CITY_C[1]-tgt[1])*f0.s; let n=0;
+  const far=Math.hypot(ex-sx,ey-sy)>Math.max(innerWidth,innerHeight)*1.5;
+  if(far){ // ระยะไกล: กระโดดทีเดียวพร้อมจางภาพ (ไม่ให้เครื่องต้องวาดแผนที่ระหว่างทางทั้งหมด ซึ่งทำให้มือถือค้าง)
+    let fd=document.getElementById('camfade'); if(!fd){ fd=document.createElement('div'); fd.id='camfade'; fd.style.cssText='position:fixed;inset:0;background:#cfe8ff;z-index:40;pointer-events:none;opacity:0;transition:opacity .18s'; document.body.appendChild(fd); }
+    return new Promise(res=>{ fd.style.opacity='1'; setTimeout(()=>{ CITY_PX=ex; CITY_PY=ey; positionCity(); if(typeof placeLabel==='function') placeLabel(); requestAnimationFrame(()=>requestAnimationFrame(()=>{ fd.style.opacity='0'; res(); })); },190); }); }
   return new Promise(res=>{ const step=()=>{ n++; const t=Math.min(1,n/40), e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; CITY_PX=sx+(ex-sx)*e; CITY_PY=sy+(ey-sy)*e; positionCity(); if(typeof placeLabel==='function') placeLabel(); if(t<1) requestAnimationFrame(step); else res(); }; step(); }); }
 /* เลื่อนแผนที่ด้วย transform (การ์ดจอเลื่อนภาพเดิม ไม่ต้องวาดใหม่) · เปลี่ยนขนาดเฉพาะตอนซูม */
 function positionCity(){ const e=document.getElementById('citysvg'); if(!e) return; const f=cityFit();
