@@ -341,6 +341,7 @@ const LANDMARKS={
  observ:{n:'หอดูดาวบนเนินเขา',e:'🔭',d:'หอดูดาวโดมสีขาวบนเนินเขาเหนือลอสแอนเจลิส มองเห็นทั้งเมือง'},
  needle:{n:'หอคอยลาสเวกัส',e:'🗼',d:'หอคอยสูงริมถนนสายบันเทิงของลาสเวกัส ไฟสว่างทั้งคืน'},
 };
+const LM_POS={geyser:[60,22],yosemite:[24,26],canyon:[38,60],niagara:[144,36],hawaii:[-4,96],alcatraz:[2,48],observ:[23,61],needle:[70,44],whitehouse:[157,69.5],capitol:[157,73],brooklyn:[178,52.5],deco:[157,46.5],times:[154,47]};
 const LM_ZONES=[[24,26,5],[36,58,8],[44,58,6],[60,22,4],[144,37,3],[-6,94,9],[2,48,3],[23,61,3],[70,44,3],[157,71,4],[178,52,5]];
 const nearLM=p=>LM_ZONES.some(([x,y,r])=>Math.hypot(p[0]-x,p[1]-y)<r);
 function lmSVG(k,N,M){ const P=(a,b,z)=>iso(a,b,z), sea=N?'#1f4f7a':'#5cc3ee'; let s='';
@@ -433,7 +434,7 @@ function cityScene(hq,fav,all,M){ if(M) CITY_M=M;
   (()=>{ const rk=cellRect('hou',3,1,0,1,2,1); add(rk.gx+rk.gy+4.5,box3(rk.gx+.5,rk.gy+.5,3,1,10,'#9aa6b8')+roofProp(rk.gx+2,rk.gy+1,10,170,ICON.rocket)); })();
   [['ks',0,1],['ks',2,-1],['ks',-1,3],['ks',4,6],['ks',24,2],['ks',22,9],['ks',8,19]].forEach(([id,u,v])=>{ const C=CITIES[id]; add(C.ox+u+C.oy+v-8,field(C.ox+u-6,C.oy+v-1,3,2,N,N?'#8a8a3a':'#e6c74a')); });
   // สถานที่สำคัญ
-  Object.keys(LANDMARKS).forEach(k=>{ const z={geyser:[60,22],yosemite:[24,26],canyon:[38,60],niagara:[144,36],hawaii:[-4,96],alcatraz:[2,48],observ:[23,61],needle:[70,44],whitehouse:[157,69.5],capitol:[157,73],brooklyn:[178,52.5],deco:[157,46.5],times:[154,47]}[k]; add(k==='canyon'||k==='hawaii'?z[0]+z[1]-8:z[0]+z[1]+2,'<g class="pl" data-pl="lm:'+k+'">'+lmSVG(k,N,CITY_M)+'</g>'); });
+  Object.keys(LANDMARKS).forEach(k=>{ const z=LM_POS[k]; add(k==='canyon'||k==='hawaii'?z[0]+z[1]-8:z[0]+z[1]+2,'<g class="pl" data-pl="lm:'+k+'">'+lmSVG(k,N,CITY_M)+'</g>'); });
   // ป้ายชื่อเมือง
   Object.values(CITIES).forEach(C=>{ const p=iso(C.ox-1.2,C.oy-1.2), x=f1(p[0]), y=f1(p[1]), L=Math.max(C.n.length*26,C.en.length*16)+60;
     add(C.ox+C.oy-2,'<g transform="translate('+x+' '+y+')"><rect x="-5" y="-60" width="10" height="60" fill="#5c6b80"/><rect x="'+f1(-L/2)+'" y="-134" width="'+f1(L)+'" height="82" rx="14" fill="#1f6f4a" stroke="#fff" stroke-width="5"/><text y="-94" text-anchor="middle" font-size="38" font-weight="900" fill="#fff" font-family="system-ui,sans-serif">'+C.n+'</text><text y="-64" text-anchor="middle" font-size="22" font-weight="800" fill="#cfe9da" letter-spacing="3" font-family="system-ui,sans-serif">'+C.en+'</text></g>'); });

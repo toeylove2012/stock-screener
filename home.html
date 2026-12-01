@@ -133,6 +133,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 #wxb{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:50;background:rgba(255,255,255,.92);border:2px solid #1d2230;border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:800;box-shadow:0 3px 0 #1d2230;display:none;white-space:nowrap}body.incity #wxb{display:block}
 @media (max-width:600px){#wxb{top:auto;bottom:112px;font-size:11px}}
 .cbadge{position:absolute;left:0;top:0;z-index:4000;display:flex;flex-direction:column;align-items:center;gap:1px;background:#fff;border:2.5px solid #1d2230;border-radius:14px;padding:5px 10px;font:inherit;font-size:12px;box-shadow:0 4px 0 #1d2230;cursor:pointer;white-space:nowrap}.cbadge b{font-size:14px}.cbadge span{font-weight:700}
+#qarrow{position:fixed;left:0;top:0;z-index:58;pointer-events:none;display:none}#qarrow b{display:block;white-space:nowrap;background:#ffd23f;border:3px solid #1d2230;border-radius:14px;padding:6px 12px;font-size:15px;box-shadow:0 4px 0 #1d2230;animation:qab .6s ease-in-out infinite alternate}@keyframes qab{to{transform:translateY(-10px)}}
 .cevt{position:absolute;left:0;top:0;z-index:3500;width:34px;height:34px;border-radius:50%;border:2.5px solid #1d2230;background:#ffd23f;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #1d2230;animation:evb 1.1s ease-in-out infinite alternate;padding:0}.cevt.dn{background:#ff8fa0}@keyframes evb{to{margin-top:-8px}}
 #mmap{position:fixed;left:14px;bottom:70px;z-index:55;border:3px solid #1d2230;border-radius:12px;box-shadow:0 4px 0 #1d2230;cursor:pointer;display:none}body.incity #mmap{display:block}@media (max-width:600px){#mmap{left:8px;bottom:118px}}
 .ped{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}.ped svg{display:block;animation:pedb .3s ease-in-out infinite alternate}@keyframes pedb{to{transform:translateY(-1.5px)}}
@@ -506,14 +507,36 @@ function questDefs(){ const act=walkers.map(w=>w.d), top=act.filter(d=>d.chg!=nu
 function qState(){ try{ const g=JSON.parse(localStorage.getItem('quest')||'null'); if(g&&g.day===TODAY) return g; }catch(e){} return {day:TODAY,done:{},cnt:{}}; }
 function qSave(s){ try{ localStorage.setItem('quest',JSON.stringify(s)); }catch(e){} }
 function questHit(id,d){ const s=qState(), q=questDefs().find(x=>x.id===id); if(!q||s.done[id]) return; if(q.ok&&!q.ok(d)) return;
-  s.cnt[id]=(s.cnt[id]||0)+1; if(s.cnt[id]>=(q.need||1)){ s.done[id]=1; const all=questDefs().every(x=>s.done[x.id]); if(all&&!s.reward){ s.reward=1; try{ localStorage.setItem('trophy',(+localStorage.getItem('trophy')||0)+1); }catch(e){} cfxToast('🏆 ทำภารกิจวันนี้ครบแล้ว! ได้ถ้วยรางวัล 1 ใบ'); } else cfxToast('✅ ภารกิจสำเร็จ: '+q.t); }
+  s.cnt[id]=(s.cnt[id]||0)+1; questUnguide(); if(s.cnt[id]>=(q.need||1)){ s.done[id]=1; const all=questDefs().every(x=>s.done[x.id]); if(all&&!s.reward){ s.reward=1; try{ localStorage.setItem('trophy',(+localStorage.getItem('trophy')||0)+1); }catch(e){} cfxToast('🏆 ทำภารกิจวันนี้ครบแล้ว! ได้ถ้วยรางวัล 1 ใบ'); } else cfxToast('✅ ภารกิจสำเร็จ: '+q.t); }
   qSave(s); questBtn(); }
 function questBtn(){ const b=$('#questBtn'); if(!b) return; const s=qState(), Q=questDefs(), n=Q.filter(q=>s.done[q.id]).length; b.innerHTML='🎯 ภารกิจ '+n+'/'+Q.length; }
 function openQuest(){ const s=qState(), Q=questDefs(), tr=+(localStorage.getItem('trophy')||0);
   $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 4px;font-size:20px">🎯 ภารกิจวันนี้</h2><p style="font-size:12.5px;color:#5b6477;margin:0 0 10px">เปลี่ยนทุกวันตามข้อมูลจริง · ทำครบได้ถ้วยรางวัล 🏆 (มีแล้ว '+tr+' ใบ)</p>'
-   +Q.map(q=>'<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;margin:0 0 6px;background:'+(s.done[q.id]?'#e9f8ef':'#f4f6fb')+'"><span style="font-size:20px">'+(s.done[q.id]?'✅':'⬜')+'</span><div><b style="font-size:14px">'+q.t+(q.need?' ('+Math.min(s.cnt[q.id]||0,q.need)+'/'+q.need+')':'')+'</b><div style="font-size:12px;color:#5b6477">💡 '+q.hint+'</div></div></div>').join('')
+   +Q.map(q=>'<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;margin:0 0 6px;background:'+(s.done[q.id]?'#e9f8ef':'#f4f6fb')+'"><span style="font-size:20px">'+(s.done[q.id]?'✅':'⬜')+'</span><div style="flex:1"><b style="font-size:14px">'+q.t+(q.need?' ('+Math.min(s.cnt[q.id]||0,q.need)+'/'+q.need+')':'')+'</b><div style="font-size:12px;color:#5b6477">💡 '+q.hint+'</div></div>'+(s.done[q.id]?'':'<button class="btn qgo" data-q="'+q.id+'" style="align-self:center;padding:8px 12px;white-space:nowrap">พาไป 👉</button>')+'</div>').join('')
    +'<div class="acts"><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
-  $('#modal').classList.add('on'); $('#px').onclick=closeP; }
+  $('#modal').classList.add('on'); $('#px').onclick=closeP; $('#modal').querySelectorAll('.qgo').forEach(b=>b.onclick=()=>questGo(b.dataset.q)); }
+/* พาไปทำภารกิจ: บินกล้องไปที่เป้าหมาย แล้วมีลูกศรเด้งชี้ให้แตะ */
+function questGo(id){ closeP(); if(map!=='city'){ show('city'); setTimeout(()=>questGo(id),1200); return; }
+  const Q=questDefs(), q=Q.find(x=>x.id===id); let tg=null;
+  const walkerTg=t=>{ const w=walkers.find(x=>x.d.t===t); return w?{w,msg:'👇 แตะ '+(personaOf(w.d)?personaOf(w.d).role:t)+' ตรงนี้!'}:null; };
+  if(id==='top'||id==='low'){ const act=walkers.map(w=>w.d).filter(d=>d.chg!=null).sort((a,b)=>id==='top'?b.chg-a.chg:a.chg-b.chg)[0]; if(act) tg=walkerTg(act.t); }
+  else if(id==='event'){ const o=(CFX.evts||[])[0]; if(o){ const H=HQ_AT[o.d.t]; tg={g:[H.c.gx+H.c.W/2,H.c.gy+H.c.D/2],up:230,msg:'👇 แตะ ❗ ตรงนี้!'}; } }
+  else if(id==='star'){ const sec=(q.t.match(/"(.+)"/)||[])[1], w=walkers.find(x=>x.d.sec===sec&&!getW().has(x.d.t));
+    if(w){ tg=walkerTg(w.d.t); tg.msg='👇 แตะตัวนี้ แล้วกด 🏡 เข้าบ้าน'; }
+    else { const t=Object.keys(HQ_AT).find(t=>HQ_AT[t].sec===sec&&!getW().has(t)); if(t){ const H=HQ_AT[t]; tg={g:[H.c.gx+H.c.W/2,H.c.gy+H.c.D/2],up:90,msg:'👇 แตะตึกนี้ แล้วกด 🏡 เข้าบ้าน'}; } } }
+  else if(id==='lm'){ let seen=[]; try{ seen=JSON.parse(localStorage.getItem('lmSeen')||'[]'); }catch(e){} const k=Object.keys(LANDMARKS).find(k=>!seen.includes(k))||'times'; tg={g:LM_POS[k],up:140,msg:'👇 แตะ '+LANDMARKS[k].n+' ตรงนี้!'}; }
+  if(!tg){ cfxToast('ตอนนี้ยังหาเป้าหมายไม่เจอ ลองใหม่อีกสักครู่'); return; }
+  const g=tg.w?(tg.w.fly?tg.w.fly.B:tg.w.g):tg.g; flyCamTo(g[0],g[1],Math.max(CITY_Z,1.2)).then(()=>{ CFX.guide=tg; let a=$('#qarrow'); if(!a){ a=document.createElement('div'); a.id='qarrow'; document.body.appendChild(a); } a.innerHTML='<b>'+tg.msg+'</b>'; a.style.display='block';
+    if(tg.w) CFX.follow=tg.w; clearTimeout(CFX.gT); CFX.gT=setTimeout(questUnguide,25000); }); }
+function questUnguide(){ CFX.guide=null; CFX.follow=null; const a=$('#qarrow'); if(a) a.style.display='none'; }
+function guideStep(){ const tg=CFX.guide, a=$('#qarrow'); if(!tg||!a) return; let p;
+  if(tg.w){ const w=tg.w; if(w.fly){ const F=w.fly, t=Math.min(1,(Date.now()-F.t0)/F.dur); p=gridToScreen(F.A[0]+(F.B[0]-F.A[0])*t,F.A[1]+(F.B[1]-F.A[1])*t); p.y-=80; }
+    else if(w.in){ const H=placeOf(w.at), g=(H&&H.door)||w.g; p=gridToScreen(g[0],g[1]); p.y-=60*p.s; a.firstChild&&(a.firstChild.textContent='👇 อยู่ในตึกนี้ รอออกมาแป๊บนึง…'); }
+    else { p=gridToScreen(w.g[0],w.g[1]); p.y-=130*Math.min(1.1,p.s*1.15); a.firstChild&&(a.firstChild.textContent=tg.msg); }
+    // กล้องตามตัวละครถ้าเดินออกนอกจอ
+    if(p.x<60||p.x>innerWidth-60||p.y<120||p.y>innerHeight-60){ const g=w.fly?w.fly.B:w.g; CITY_PX+=(innerWidth/2-p.x)*.08; CITY_PY+=(innerHeight/2-p.y)*.08; positionCity(); } }
+  else { p=gridToScreen(tg.g[0],tg.g[1]); p.y-=(tg.up||100)*p.s; }
+  a.style.transform='translate('+(p.x|0)+'px,'+(p.y|0)+'px) translate(-50%,-100%)'; }
 function cfxToast(t){ const e=document.createElement('div'); e.className='hqfx'; e.style.left='50%'; e.style.top='130px'; e.innerHTML='<b>'+t+'</b>'; document.body.appendChild(e); setTimeout(()=>e.remove(),2600); }
 /* ----- สมุดสะสมสถานที่สำคัญ ----- */
 function lmVisit(k){ let s=[]; try{ s=JSON.parse(localStorage.getItem('lmSeen')||'[]'); }catch(e){} const fresh=!s.includes(k); if(fresh){ s.push(k); try{ localStorage.setItem('lmSeen',JSON.stringify(s)); }catch(e){} }
@@ -542,13 +565,13 @@ function pedStep(p){ if(!p.path.length){ const pts=[]; p.C.RX.forEach(x=>p.C.RY.
 function birds(){ if(map!=='city'||Math.random()<.5) return; const e=document.createElement('div'); e.className='birds'; e.textContent='🕊️ 🕊️  🕊️'; e.style.top=(110+Math.random()*200)+'px'; document.body.appendChild(e); setTimeout(()=>e.remove(),14000); }
 /* ----- ตั้งค่า/อัปเดต/ซ่อน ----- */
 function cityFxSetup(){ CFX.on=true; setupWeather(); setupBadges(); setupEvents(); setupMinimap(); setupScenery(); questBtn(); clearInterval(CFX.bt); CFX.bt=setInterval(birds,25000); document.body.classList.add('incity'); }
-function cityFxHide(){ CFX.on=false; document.body.classList.remove('incity'); clearInterval(CFX.bt); document.querySelectorAll('.cbadge,.cevt,.ped,.boat,.balloon,.birds').forEach(e=>e.remove()); }
+function cityFxHide(){ questUnguide(); CFX.on=false; document.body.classList.remove('incity'); clearInterval(CFX.bt); document.querySelectorAll('.cbadge,.cevt,.ped,.boat,.balloon,.birds').forEach(e=>e.remove()); }
 function cityFxStep(){ if(!CFX.on||map!=='city') return; const f=cityFit(), W=innerWidth, H=innerHeight, vis=(x,y)=>x>-80&&x<W+80&&y>-80&&y<H+120, far=f.s<.33;
   (CFX.badges||[]).forEach(b=>{ const p=gridToScreen(b.C.mid[0],b.C.oy-1.5); const v=far&&vis(p.x,p.y); b.e.style.display=v?'':'none'; if(v) b.e.style.transform='translate('+(p.x|0)+'px,'+((p.y-40)|0)+'px) translate(-50%,-100%)'; });
   (CFX.evts||[]).forEach(o=>{ const H2=HQ_AT[o.d.t]; if(!H2){ o.e.style.display='none'; return; } const p=gridToScreen(H2.c.gx+H2.c.W/2,H2.c.gy+H2.c.D/2), k=Math.max(.5,Math.min(1.2,f.s*1.6)); const v=!far&&vis(p.x,p.y); o.e.style.display=v?'':'none'; if(v) o.e.style.transform='translate('+(p.x|0)+'px,'+((p.y-170*f.s)|0)+'px) translate(-50%,-100%) scale('+k.toFixed(2)+')'; });
   (CFX.peds||[]).forEach(p=>{ const q=gridToScreen(p.g[0],p.g[1]); const v=!far&&vis(q.x,q.y); p.e.style.display=v?'':'none'; if(!v) return; pedStep(p); const o=p.dir==='x'?[0,p.lane]:[p.lane,0], r=gridToScreen(p.g[0]+o[0],p.g[1]+o[1]), k=Math.max(.4,f.s*1.5); p.e.style.transform='translate('+(r.x|0)+'px,'+((r.y-22*k)|0)+'px) scale('+k.toFixed(2)+')'; p.e.style.zIndex=Math.round(r.y); });
   (CFX.props||[]).forEach(o=>{ o.t+=o.sp; const u=(Math.sin(o.t*6.283)+1)/2, g=[o.a[0]+(o.b[0]-o.a[0])*u,o.a[1]+(o.b[1]-o.a[1])*u], p=gridToScreen(g[0],g[1]); const v=vis(p.x,p.y); o.e.style.display=v?'':'none'; if(v) o.e.style.transform='translate('+(p.x|0)+'px,'+((p.y-(o.z||0)*f.s)|0)+'px) translate(-50%,-100%) scale('+Math.max(.6,f.s*2).toFixed(2)+')'; });
-  if((CFX.mmT=(CFX.mmT||0)+1)%10===0) drawMinimap(); }
+  guideStep(); if((CFX.mmT=(CFX.mmT||0)+1)%10===0) drawMinimap(); }
 let tick=0;
 function loop(){
   const A=area(), sp=1.1;
