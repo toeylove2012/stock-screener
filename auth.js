@@ -2,7 +2,7 @@
    ไม่ล็อกอินก็ใช้เว็บได้ตามปกติ (เก็บในเบราว์เซอร์เหมือนเดิม) */
 (function(){
   const SB_URL='https://wccklznlpjrnrwlcmhoh.supabase.co', SB_KEY='sb_publishable_kD4CzODC9P6vCI1ehdIWWQ_AjBDHfar';
-  const SYNC=['wl','hqSeen2'];            // คีย์ที่เก็บขึ้นบัญชี
+  const SYNC=['wl','hqSeen2','lmSeen','trophy','quest','tour1'];            // คีย์ที่เก็บขึ้นบัญชี
   if(!window.supabase||!window.supabase.createClient) return;
   const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
   window.SB=sb;
@@ -19,7 +19,8 @@
     const remote=(data&&data.data)||{}, local=readLocal(), first=!LS.getItem('sbMerged:'+user.id);
     let merged=Object.assign({},local,remote);
     if(first){ // เครื่องนี้ล็อกอินครั้งแรก: รวมดาวในเครื่องกับในบัญชีเข้าด้วยกัน ไม่ทิ้งของใคร
-      SYNC.forEach(k=>{ const u=[...new Set([...arr(remote[k]),...arr(local[k])])]; if(u.length) merged[k]=JSON.stringify(u); });
+      SYNC.forEach(k=>{ if(k==='trophy'){ const m=Math.max(+remote[k]||0,+local[k]||0); if(m) merged[k]=String(m); return; }
+        if(k==='quest'||k==='tour1') return; const u=[...new Set([...arr(remote[k]),...arr(local[k])])]; if(u.length) merged[k]=JSON.stringify(u); });
       rawSet('sbMerged:'+user.id,'1'); }
     let changed=false; applying=true; SYNC.forEach(k=>{ if(merged[k]!=null&&merged[k]!==LS.getItem(k)){ rawSet(k,merged[k]); changed=true; } }); applying=false;
     if(first||JSON.stringify(remote)!==JSON.stringify(merged)) await push();
