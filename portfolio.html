@@ -274,7 +274,7 @@ function donut(S){
 /* ---------- หน้าหลัก ---------- */
 function tabs(){
   $('#tabs').innerHTML=st.ports.map(p=>'<button class="tab" data-p="'+p.id+'" aria-pressed="'+(view===p.id)+'">'+(p.sim?'🎮 บ้านตุ๊กตา':'💼 '+esc(p.name))+'</button>').join('')
-    +'<button class="tab add" id="newP">＋ พอร์ตใหม่</button><button class="tab" data-p="wl" aria-pressed="'+(view==='wl')+'">⭐ แขก (ติดดาว)</button>';
+    +'<button class="tab add" id="newP">＋ พอร์ตใหม่</button><button class="tab" data-p="wl" aria-pressed="'+(view==='wl')+'">⭐ ติดดาว</button>';
   document.querySelectorAll('.tab[data-p]').forEach(b=>b.onclick=()=>{ view=b.dataset.p; if(view!=='wl'){ st.cur=view; save(); } openT=null; render(); });
   $('#newP').onclick=newPort;
 }
@@ -328,7 +328,7 @@ function render(keepChart){
   PF.publish(st);
 }
 function quickPicks(){ let w=[]; try{ w=JSON.parse(localStorage.getItem('wl')||'[]'); }catch(e){} w=w.filter(t=>BY[t]).slice(0,6); if(!w.length) return '';
-  return '<div style="margin-top:12px;font-size:12.5px">หรือเริ่มจากแขกที่คุณติดดาวไว้:<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px">'+w.map(t=>'<button class="btn alt qp" data-t="'+t+'">'+t+'</button>').join('')+'</div></div>'; }
+  return '<div style="margin-top:12px;font-size:12.5px">หรือเริ่มจากหุ้นที่ติดดาวไว้:<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px">'+w.map(t=>'<button class="btn alt qp" data-t="'+t+'">'+t+'</button>').join('')+'</div></div>'; }
 function lotsHTML(P,p){
   const lots=P.lots.filter(l=>l.t===p.t).sort((a,b)=>a.dt<b.dt?-1:1);
   return '<div class="lotl"><b>ประวัติการซื้อขาย '+esc(p.t)+'</b>'+lots.map(l=>'<div><span>'+(l.s==='s'?'🔻 ขาย':'🟢 ซื้อ')+' '+M(qf(l.q))+' หุ้น @ $'+(+l.px).toFixed(2)+' · '+l.dt.split('-').reverse().join('/')+(l.s!=='s'?' · ถือมา '+PF.days(l.dt,PF.today())+' วัน':'')+'</span><button data-del="'+l.id+'" title="ลบรายการนี้">🗑️</button></div>').join('')
@@ -530,7 +530,7 @@ function renderWL(){
   let w=[]; try{ w=JSON.parse(localStorage.getItem('wl')||'[]'); }catch(e){}
   const L=w.map(t=>BY[t]).filter(Boolean).sort((a,b)=>(b.chg||0)-(a.chg||0));
   $('#party').innerHTML='';
-  $('#main').className=''; $('#main').innerHTML='<div class="card"><h2>⭐ แขกที่ติดดาวไว้<span class="sub">มาเยี่ยมบ้าน ยังไม่ได้ซื้อ · ไม่นับในบัญชี</span></h2>'+(L.length?'<div class="tw"><table class="tbl wl"><thead><tr><th>หุ้น</th><th>ราคา</th><th>วันนี้</th><th class="hm">1 เดือน</th><th></th></tr></thead><tbody>'
+  $('#main').className=''; $('#main').innerHTML='<div class="card"><h2>⭐ หุ้นที่ติดดาวไว้<span class="sub">สนใจแต่ยังไม่ได้ซื้อ · ไม่อยู่ในบ้าน ไม่นับในบัญชี</span></h2>'+(L.length?'<div class="tw"><table class="tbl wl"><thead><tr><th>หุ้น</th><th>ราคา</th><th>วันนี้</th><th class="hm">1 เดือน</th><th></th></tr></thead><tbody>'
     +L.map(d=>'<tr><td><div class="nm"><div class="av">'+charSVG(d)+'</div><div><b>'+d.t+'</b><small>'+esc(role(d))+'</small></div></div></td><td>$'+d.px.toFixed(2)+'</td><td class="'+cls(d.chg)+'">'+(d.chg!=null?pct(d.chg):'')+'</td><td class="hm '+cls(d.tech&&d.tech.r1m)+'">'+(d.tech&&d.tech.r1m!=null?pct(d.tech.r1m):'')+'</td><td style="white-space:nowrap"><button class="btn ghost" data-alt="'+d.t+'" title="ตั้งเตือนราคา">🔔</button> <button class="btn alt qp" data-t="'+d.t+'">＋ ใส่พอร์ต</button></td></tr>').join('')
     +'</tbody></table></div>':'<div class="empty">ยังไม่ได้ติดดาวหุ้นตัวไหน<br>ไปกด ⭐ ในหมู่บ้านหรือหน้าตารางได้เลย</div>')+'</div>';
   document.querySelectorAll('.qp').forEach(b=>b.onclick=()=>{ const p=port(); view=p.id; render(); openAdd(b.dataset.t); });
@@ -539,6 +539,7 @@ function renderWL(){
 let rt; addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if(view!=='wl'){ const P=port(); drawChart(P.lots); } },200); });
 // ข้อมูลวันล่าสุดจริงจากกราฟ S&P (ใช้แยก "ซื้อวันนี้" ออกจากกำไรวันนี้)
 hist('_SPY').then(h=>{ if(h&&h.d&&h.d.length){ const last=h.d[h.d.length-1]; if(last!==DDATE){ DDATE=last; window.PF_DATE=last; if(view!=='wl') render(); } } });
+if(new URLSearchParams(location.search).get('doll')){ let p=st.ports.find(x=>x.sim); if(!p){ p={id:PF.uid(),name:'พอร์ตซ้อม',sim:true,cash0:10000,lots:[]}; st.ports.push(p); setTimeout(()=>toast('🎮 ได้เงินสมมติ $10,000 ไปลองลงทุนได้เลย'),300); } st.cur=view=p.id; PF.save(st); history.replaceState(null,'',location.pathname); }
 render();
 const q=new URLSearchParams(location.search).get('add'); if(q&&BY[q.toUpperCase()]){ history.replaceState(null,'',location.pathname); openAdd(q.toUpperCase()); }
 })();

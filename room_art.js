@@ -157,7 +157,7 @@ const ROOM_ART={
 };
 /* แทนที่ roomSVG เดิม: ใช้ช่องวางของเดิม + ฟิลเตอร์เส้นสั่น */
 function roomSVG(list,roomId){
-  const L=roomLevel(list.length), A=allocItems(list), items=(A[roomId]||[]).slice().sort((a,b)=>a.pos[1]-b.pos[1]);
+  const L=window.HOUSE_LV||roomLevel(list.length), A=allocItems(list), items=(A[roomId]||[]).slice().sort((a,b)=>a.pos[1]-b.pos[1]);
   let s='<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6"/></filter></defs><g filter="url(#rough)">'+ROOM_ART[roomId](L);
   items.forEach((it,i)=>{ const sc=it.pos[2]||1; s+='<g class="ritem" data-i="'+i+'" transform="translate('+it.pos[0]+' '+it.pos[1]+') scale('+sc+')" style="cursor:pointer">'+itemSVG(it.k)+'</g>'; });
   s+='</g><rect x="440" y="14" width="76" height="34" rx="4" fill="#1a9a55" stroke="'+RA+'" stroke-width="3"/><text x="478" y="38" text-anchor="middle" font-size="18" fill="#fff">🏃➡</text>';

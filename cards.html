@@ -201,7 +201,7 @@ function openM(t){
   $('#modal').classList.add('on'); $('#mx').focus();
   loadNews(d.t).then(n=>{ const b=document.getElementById('mnews'); if(b){ b.style.cssText=''; b.innerHTML=newsListHTML(n,3); } });
   $('#mx').onclick=closeM;
-  const fb=$('#mfav'), upd=()=>{ fb.textContent=getW().has(d.t)?'★ อยู่ในบ้านแล้ว':'☆ รับเข้าบ้าน'; }; upd();
+  const fb=$('#mfav'), upd=()=>{ fb.textContent=getW().has(d.t)?'★ ติดดาวแล้ว':'☆ ติดดาว'; }; upd();
   fb.onclick=()=>{ const w=getW(); w.has(d.t)?w.delete(d.t):w.add(d.t); setW(w); upd(); };
 }
 function closeM(){ $('#modal').classList.remove('on'); }

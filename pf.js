@@ -38,7 +38,7 @@ const PF = {
   /* เผยแพร่เฉพาะ "เปอร์เซ็นต์" ให้ลีกเพื่อน (ไม่มีจำนวนเงิน) */
   publish(o){
     try{ const D=window.PF_DATA; if(!D) return; o=o||PF.load(); const lots=PF.realLots(o), S=PF.summary(lots,D,window.PF_DATE), out={};
-      if(S.pos.some(p=>p.q>0)||S.realized) Object.assign(out,{t:+S.totPct.toFixed(2),d:+S.dayPct.toFixed(2),n:S.pos.filter(p=>p.q>0).length});
+      if(S.pos.some(p=>p.q>0)||S.realized) Object.assign(out,{t:+S.totPct.toFixed(2),d:+S.dayPct.toFixed(2),n:S.pos.filter(p=>p.q>1e-9).length,h:S.pos.filter(p=>p.q>1e-9).map(p=>p.t)});  // h = ชื่อหุ้นลูกบ้าน (ไม่มีจำนวน/เงิน) ให้เพื่อนเห็นบ้าน
       const sim=o.ports.find(p=>p.sim); if(sim&&sim.lots.length){ const T=PF.simTotals(sim,D,window.PF_DATE); out.s=+T.ret.toFixed(2); }
       localStorage.setItem('pfPct', Object.keys(out).length?JSON.stringify(out):'');
     }catch(e){}

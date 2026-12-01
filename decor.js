@@ -73,7 +73,7 @@ function houseStyleOf(list){
   const cnt={}; list.forEach(d=>cnt[d.sec]=(cnt[d.sec]||0)+1);
   const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]; const sec=top?top[0]:'';
   const map={'เทคโนโลยี':'modern','สื่อสาร':'modern','การเงิน':'classic','อสังหาริมทรัพย์':'classic','พลังงาน':'brick','อุตสาหกรรม':'brick','วัสดุ':'brick','เฮลท์แคร์':'clinic','สาธารณูปโภค':'clinic','สินค้าฟุ่มเฟือย':'pop','สินค้าจำเป็น':'farmhouse'};
-  return {style:map[sec]||'cottage', sec, size:list.length>=6?3:list.length>=3?2:1};
+  return {style:map[sec]||'cottage', sec, size:window.HOUSE_SIZE||(list.length>=6?3:list.length>=3?2:1)};
 }
 function houseSVG(h,N){
   const win=N?'#ffd86b':'#bfe6ff', W=h.size===3?440:h.size===2?360:300, x0=330-W/2, base=468, floors=h.size, H=floors*90+40;
