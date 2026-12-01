@@ -252,7 +252,10 @@ function hqClosed(d,c,N){ const sd=hqSeed(d.t), R=(k,n)=>((sd>>>k)%n), city=c.ci
   return s; }
 function hqSVG(d,c,win,fav){ const p=(typeof personaOf==='function')?personaOf(d):null, B=hqBody(d,c,win), big=B.big||(['พลังงาน','วัสดุ','สาธารณูปโภค'].includes(d.sec)?72:92);
   const flag=fav?(()=>{ const q=iso(B.sg[0]+.15,B.sg[1]+.15,B.top[2]); return '<path d="M'+f1(q[0])+' '+f1(q[1])+' v-86" stroke="'+K+'" stroke-width="4"/><path class="wave" d="M'+f1(q[0])+' '+f1(q[1]-86)+' h50 l-10 16 l10 16 h-50Z" fill="#ffd23f" stroke="'+K+'" stroke-width="2.5"/><text x="'+f1(q[0]+20)+'" y="'+f1(q[1]-62)+'" text-anchor="middle" font-size="20">⭐</text>'; })():'';
-  return B.s+flag+wallSign(B.sg[0],B.sg[1],B.sg[2],B.sg[3],Math.max(18,B.sg[4]-6),d.t,'#fff',K,20)+roofProp(B.top[0],B.top[1],B.top[2],big,p&&p.svg?p.svg:ICON.chart); }
+  const ch=d.chg; let mood='';
+  if(ch!=null&&ch>=3){ const a=iso(B.sg[0],B.sg[1]+B.sg[3],B.sg[4]+4), b=iso(B.sg[0]+B.sg[2],B.sg[1]+B.sg[3],B.sg[4]+4), m=[(a[0]+b[0])/2,(a[1]+b[1])/2+22]; mood+='<path d="M'+f1(a[0])+' '+f1(a[1])+' Q'+f1(m[0])+' '+f1(m[1])+' '+f1(b[0])+' '+f1(b[1])+'" stroke="'+K+'" stroke-width="1.5" fill="none"/>'+Array.from({length:7},(_,i)=>{ const t=(i+.5)/7, x=(1-t)*(1-t)*a[0]+2*t*(1-t)*m[0]+t*t*b[0], y=(1-t)*(1-t)*a[1]+2*t*(1-t)*m[1]+t*t*b[1]; return '<path d="M'+f1(x-6)+' '+f1(y)+' h12 l-6 12z" fill="'+['#ff5c7a','#ffd23f','#5fa2f5','#3fd07a'][i%4]+'" stroke="'+K+'" stroke-width="1"/>'; }).join(''); }
+  const dim=ch!=null&&ch<=-3;
+  return (dim?'<g style="filter:brightness(.72) saturate(.55)">':'')+B.s+(dim?'</g>':'')+mood+flag+wallSign(B.sg[0],B.sg[1],B.sg[2],B.sg[3],Math.max(18,B.sg[4]-6),d.t,'#fff',K,20)+roofProp(B.top[0],B.top[1],B.top[2],big,p&&p.svg?p.svg:ICON.chart); }
 /* ช่องว่างในเขตอุตสาหกรรม: ของประกอบฉากตามเขต */
 function districtFill(key,c,N,win,r){ const gx=c.gx+.3, gy=c.gy+.3;
   if(key==='oil') return cyl(gx+.6,gy+.6,.5,46,'#e8ecf2')+cyl(gx+1.5,gy+1.4,.45,40,'#dfe4ec')+stack(gx+1.6,gy+.4,0,100,'#c8d0dc','fire');
@@ -369,7 +372,8 @@ function lmSVG(k,N,M){ const P=(a,b,z)=>iso(a,b,z), sea=N?'#1f4f7a':'#5cc3ee'; l
     [[0,0,'#ff5c7a'],[1.4,0,'#5fa2f5'],[2.8,0,'#c27df0']].forEach(([dx,dy,col],i)=>{ const x=c.gx+.3+dx, y=c.gy+.3, h=160+i*30; s+=box3(x,y,1.1,1.1,h,'#3a4256',0,'#4b5568');
       [[.25,.75],[.55,.95]].forEach(([a,b],j)=>{ const z1=h*a, z2=h*b; s+=pth([iso(x+.08,y+1.1,z1),iso(x+1.02,y+1.1,z1),iso(x+1.02,y+1.1,z2-6),iso(x+.08,y+1.1,z2-6)],j?col:'#ffd23f',1.5); });
       const q=iso(x+.55,y+1.1,h*.5); s+='<g transform="translate('+f1(q[0])+' '+f1(q[1])+') skewY(26.565)"><text text-anchor="middle" font-size="15" font-weight="900" fill="'+K+'" font-family="system-ui">'+txt[i]+'</text></g>'; });
-    const q=iso(c.gx+2.3,c.gy+1.75,24); s+='<g transform="translate('+f1(q[0])+' '+f1(q[1])+') skewY(26.565)"><rect x="-140" y="-16" width="280" height="22" fill="#1d2230" stroke="'+K+'" stroke-width="2"/><text y="0" text-anchor="middle" font-size="13" font-weight="800" fill="#3fd07a" font-family="monospace">'+txt.join(' · ')+'</text></g>'; }
+    const top=(CITY_ALL||[]).filter(d=>d.nwx&&d.nwx.imp!=null).sort((a,b)=>Math.abs(b.nwx.imp)-Math.abs(a.nwx.imp))[0], hl=top?'BREAKING: '+top.t+' '+(top.nwx.imp>=0?'▲':'▼')+Math.abs(top.nwx.imp).toFixed(1)+'% ON NEWS':txt.join(' · ');
+    const q=iso(c.gx+2.3,c.gy+1.75,24); s+='<g transform="translate('+f1(q[0])+' '+f1(q[1])+') skewY(26.565)"><rect x="-150" y="-16" width="300" height="22" fill="#1d2230" stroke="'+K+'" stroke-width="2"/><text y="0" text-anchor="middle" font-size="13" font-weight="800" fill="'+(top&&top.nwx.imp<0?'#ff7a8a':'#3fd07a')+'" font-family="monospace">'+hl+'</text></g>'; }
   return s; }
 let CITY_ALL=[], CITY_M=null;
 function cityScene(hq,fav,all,M){ if(M) CITY_M=M;
