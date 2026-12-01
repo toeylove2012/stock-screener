@@ -2,17 +2,18 @@
    ไม่ล็อกอินก็ใช้เว็บได้ตามปกติ (เก็บในเบราว์เซอร์เหมือนเดิม) */
 (function(){
   const SB_URL='https://wccklznlpjrnrwlcmhoh.supabase.co', SB_KEY='sb_publishable_kD4CzODC9P6vCI1ehdIWWQ_AjBDHfar';
-  const SYNC=['wl','hqSeen2','lmSeen','trophy','quest','tour1'];            // คีย์ที่เก็บขึ้นบัญชี
+  const SYNC=['wl','hqSeen2','lmSeen','trophy','quest','tour1','share','cityName','pred','friends'];            // คีย์ที่เก็บขึ้นบัญชี
   if(!window.supabase||!window.supabase.createClient) return;
   const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
   window.SB=sb;
+  window.SBAPI={ friend: async uid=>{ const { data, error }=await sb.from('user_state').select('data').eq('user_id',uid).maybeSingle(); if(error||!data||!data.data) return null; const o=data.data; let w=[]; try{ w=JSON.parse(o.wl||'[]'); }catch(e){} return {name:o.name,w:new Set(w)}; } };
   let user=null, pushT=0, applying=false;
   const LS=window.localStorage, protoSet=Storage.prototype.setItem, rawSet=(k,v)=>protoSet.call(LS,k,v);
   const readLocal=()=>{ const o={}; SYNC.forEach(k=>{ const v=LS.getItem(k); if(v!=null) o[k]=v; }); return o; };
   const arr=v=>{ try{ const a=JSON.parse(v||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
   // ทุกครั้งที่หน้าเว็บบันทึกคีย์ที่ต้องซิงก์ → ส่งขึ้นบัญชี (หน่วง 1.2 วิ รวมหลายครั้งเป็นครั้งเดียว)
   Storage.prototype.setItem=function(k,v){ protoSet.call(this,k,v); if(this===LS&&user&&!applying&&SYNC.includes(k)){ clearTimeout(pushT); pushT=setTimeout(push,1200); } };
-  async function push(){ if(!user) return; const { error }=await sb.from('user_state').upsert({user_id:user.id,data:readLocal(),updated_at:new Date().toISOString()}); if(error) console.warn('sync',error.message); }
+  async function push(){ if(!user) return; const m=user.user_metadata||{}, data=Object.assign(readLocal(),{name:(m.full_name||m.name||'').split(' ')[0]||'เพื่อน'}); const { error }=await sb.from('user_state').upsert({user_id:user.id,data,updated_at:new Date().toISOString()}); if(error) console.warn('sync',error.message); }
   async function pull(){
     const { data, error }=await sb.from('user_state').select('data').eq('user_id',user.id).maybeSingle();
     if(error){ console.warn('sync',error.message); toast('⚠️ ซิงก์ไม่สำเร็จ ใช้ข้อมูลในเครื่องไปก่อน'); return; }
@@ -20,7 +21,7 @@
     let merged=Object.assign({},local,remote);
     if(first){ // เครื่องนี้ล็อกอินครั้งแรก: รวมดาวในเครื่องกับในบัญชีเข้าด้วยกัน ไม่ทิ้งของใคร
       SYNC.forEach(k=>{ if(k==='trophy'){ const m=Math.max(+remote[k]||0,+local[k]||0); if(m) merged[k]=String(m); return; }
-        if(k==='quest'||k==='tour1') return; const u=[...new Set([...arr(remote[k]),...arr(local[k])])]; if(u.length) merged[k]=JSON.stringify(u); });
+        if(['quest','tour1','share','cityName','pred'].includes(k)) return; if(k==='friends'){ const m={}; [...arr(remote[k]),...arr(local[k])].forEach(f=>m[f.uid]=f); const u=Object.values(m); if(u.length) merged[k]=JSON.stringify(u); return; } const u=[...new Set([...arr(remote[k]),...arr(local[k])])]; if(u.length) merged[k]=JSON.stringify(u); });
       rawSet('sbMerged:'+user.id,'1'); }
     let changed=false; applying=true; SYNC.forEach(k=>{ if(merged[k]!=null&&merged[k]!==LS.getItem(k)){ rawSet(k,merged[k]); changed=true; } }); applying=false;
     if(first||JSON.stringify(remote)!==JSON.stringify(merged)) await push();
@@ -39,6 +40,6 @@
   function confirmOut(){ return btn.dataset.sure==='1' ? true : (btn.dataset.sure='1', btn.innerHTML='<span>กดอีกครั้งเพื่อออก</span>', setTimeout(()=>{ btn.dataset.sure=''; render(); },2500), false); }
   function mount(){ const slot=document.querySelector('.links')||document.querySelector('header .nav')||document.querySelector('a.back')?.parentNode; if(slot) slot.appendChild(btn); else { btn.style.position='fixed'; btn.style.right='12px'; btn.style.top='12px'; btn.style.zIndex='60'; document.body.appendChild(btn); } render(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();
-  sb.auth.onAuthStateChange((ev,s)=>{ const nu=s&&s.user||null, was=user; user=nu; render();
+  sb.auth.onAuthStateChange((ev,s)=>{ const nu=s&&s.user||null, was=user; user=nu; window.SB_USER=nu; render();
     if(nu&&(!was||was.id!==nu.id)){ if(ev==='SIGNED_IN'&&!sessionStorage.getItem('sbReloaded')) toast('✅ เข้าสู่ระบบแล้ว · กำลังซิงก์หุ้นติดดาว'); sessionStorage.removeItem('sbReloaded'); pull(); } });
 })();

@@ -46,9 +46,25 @@ function rshell(L,o){ o=o||{}; const C=RPAL(L), wall=o.wall||C.wall, side=o.side
   else if(L>=4&&!o.noChand) s+=rp('M'+lx+' 0v34',null,{st:'#c9a24a',sw:3})+rp('M'+(lx-60)+' 50q60 34 120 0',null,{st:'#c9a24a',sw:5})+[-54,-26,0,26,54].map(x=>rp('M'+(lx+x)+' 52l-6 18h12z','#fff6c4',{st:'#c9a24a',sw:2})).join('');
   else s+=rp('M'+(lx-70)+' 4q70 40 140 0z','#ffb3c8')+rp('M'+(lx-16)+' 26q16 10 32 0',null,{sw:2});
   return s; }
+const LSn=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const TROPHY=()=>+(LSn('trophy')||0), LMSEEN=()=>{ try{ return JSON.parse(LSn('lmSeen')||'[]').length; }catch(e){ return 0; } };
+/* ตู้ถ้วยรางวัล (จากภารกิจที่ทำครบ) */
+function trophyShelf(x,y){ const n=Math.min(TROPHY(),8); if(!n) return ''; let s=rr(x,y,150,92,'#8a5a36')+rr(x+6,y+6,138,80,'#bfe6ff',{sw:2})+rr(x,y+44,150,6,'#9a6a3c',{sw:2});
+  for(let i=0;i<n;i++){ const cx=x+22+(i%4)*34, cy=y+(i<4?42:86); s+=rp('M'+(cx-10)+' '+(cy-30)+'h20q0 16 -10 18q-10 -2 -10 -18z','#ffd23f',{sw:2})+rp('M'+(cx-10)+' '+(cy-26)+'q-7 0 -6 6q1 5 6 4M'+(cx+10)+' '+(cy-26)+'q7 0 6 6q-1 5 -6 4',null,{sw:2,st:'#c9a24a'})+rr(cx-2,cy-12,4,6,'#c9a24a',{sw:1})+rr(cx-8,cy-6,16,6,'#8a5a36',{sw:1.5}); }
+  return s+'<text x="'+(x+75)+'" y="'+(y-6)+'" text-anchor="middle" font-size="13" font-weight="800" fill="'+RA+'" font-family="system-ui">🏆 '+TROPHY()+'</text>'; }
+/* ภาพวาดแกรนด์แคนยอน (ปลดล็อกเมื่อเยี่ยมสถานที่สำคัญครบ 5 แห่ง) */
+function canyonArt(x,y){ return rr(x,y,100,72,'#fff',{sw:5,st:'#c9a24a'})+'<rect x="'+(x+6)+'" y="'+(y+6)+'" width="88" height="60" fill="#ffd9a0"/>'+rp('M'+(x+6)+' '+(y+40)+'l18 -16 14 10 16 -20 18 14 22 -6v44h-88z','#d9744a',{sw:1.5})+rp('M'+(x+6)+' '+(y+54)+'q44 -10 88 0v12h-88z','#b0502e',{sw:1.5})+'<circle cx="'+(x+80)+'" cy="'+(y+18)+'" r="6" fill="#fff6a0"/>'; }
 const ROOM_ART={
- living:L=>{ let s=rshell(L,{lampX:600});
-   if(L>=1) s+=rposter(250,110,90,120,L>=3?1:0); if(L>=3) s+=rr(360,96,70,52,'#ffffff',{sw:5,st:'#c9a24a'})+'<path d="M366 142l20-22 14 10 12-14 12 26z" fill="#5fa2f5"/>';
+ roof:L=>{ let s='<rect width="1000" height="560" fill="#9bd8ff"/><circle cx="840" cy="90" r="46" fill="#ffd23f" stroke="'+RA+'" stroke-width="3"/>';
+   [[120,80],[420,60],[640,110]].forEach(([x,y])=>{ s+='<g fill="#fff" stroke="'+RA+'" stroke-width="2.5"><ellipse cx="'+x+'" cy="'+y+'" rx="52" ry="20"/><ellipse cx="'+(x+30)+'" cy="'+(y-12)+'" rx="30" ry="20"/></g>'; });
+   s+='<path d="M0 300h1000v260H0z" fill="#8fb3d9"/>'; for(let i=0;i<14;i++){ const h2=60+((i*37)%120); s+=rr(i*74,300-h2,60,h2+10,['#c8ced8','#a9bcd3','#d9c9a8'][i%3],{sw:2}); }
+   s+=rp('M0 380H1000V560H0Z','#c9a77c')+rp('M0 380H1000',null,{sw:4})+rr(0,370,1000,16,'#f4f6fb',{sw:3});
+   for(let x=40;x<1000;x+=140){ s+=rr(x,470,90,40,'#8a5a36',{sw:2})+rplant(x+45,512,.7); }
+   s+=rp('M250 470h120v-10h-120z','#3fb5a8')+rr(260,480,100,40,'#3fb5a8')+rp('M790 470l20 -60M830 470l-20 -60M800 440h20',null,{sw:4})+'<circle cx="810" cy="402" r="14" fill="#5c6474" stroke="'+RA+'" stroke-width="2"/>';
+   s+='<path d="M560 540q30 -40 70 0" fill="#7cc6ff" stroke="'+RA+'" stroke-width="2"/>'; return s; },
+ living:L=>{ let s=rshell(L,{lampX:600,wall:TROPHY()>=7?'#f6e7b4':undefined});
+   if(LMSEEN()>=5) s+=canyonArt(250,120); else if(L>=1) s+=rposter(250,110,90,120,L>=3?1:0);
+   s+=trophyShelf(700,120); if(L>=3) s+=rr(360,96,70,52,'#ffffff',{sw:5,st:'#c9a24a'})+'<path d="M366 142l20-22 14 10 12-14 12 26z" fill="#5fa2f5"/>';
    // ชั้นหนังสือ
    s+=rr(510,110,140,320,'#8a5a36')+rr(520,120,120,300,'#6a4226',{sw:2});
    [180,245,310,375].forEach(y=>{ s+=rr(516,y,128,8,'#9a6a3c',{sw:2}); });
