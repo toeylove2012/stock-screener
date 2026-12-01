@@ -49,25 +49,28 @@ const NIGHT_C=(()=>{ const S=skyState(); return S.phase==='night'; })();
 function placesFor(d,M,fav){
   const L=d.life||{}, out=[], P=v=>(v>=0?'+':'')+v.toFixed(1)+'%', x=(typeof newsOf==='function')?newsOf(d):null, t1=(d.tech||{}).r1m, own='hq:'+d.t;
   if(NIGHT_C) return [[fav?'home':own, fav?'ดึกแล้ว กลับบ้านคุณ 🌙':'ดึกแล้ว กลับที่พัก 🌙']];
-  // 😊 ด้านร้าย: ราคาร่วง → ไปกินไอติมริมหาดทำใจ
-  if(d.chg!=null&&d.chg<=-3) out.push(['icecream','เมื่อวานโดนเทขาย '+P(d.chg)+' ขอไปกินไอติมริมหาดทำใจ 🍦']);
-  else if(L.happy!=null&&L.happy<=12) out.push(['icecream','ราคาเดือนนี้ '+(t1==null?'ลงต่อเนื่อง':P(t1))+' ใจห่อเหี่ยว ไปนั่งเหงาริมหาด 🌊']);
-  // ข่าวใหญ่
-  if(x&&x.imp!=null&&Math.abs(x.imp)>=2&&x.ts&&Date.now()/1000-x.ts<=3*86400) out.push(['news','ไปให้สัมภาษณ์ข่าว ราคาขยับ '+P(x.imp)+' 🎤']);
+  const cty=fav?'ks':(typeof HQ_AT!=='undefined'&&HQ_AT[d.t]?HQ_AT[d.t].city:null), loc=t=>localOf(t,cty), at=k=>PLACES[k]?PLACES[k].n:'';
+  // 😊 ด้านร้าย: ราคาร่วง → แวะคาเฟ่ใกล้ๆ ทำใจ (ร่วงหนักมากค่อยลาพักร้อนบินไปทะเล)
+  if(d.chg!=null&&d.chg<=-3){ if(d.chg<=-8||!loc('cafe')) out.push(['icecream','โดนเทขายหนัก '+P(d.chg)+' ขอลาพักร้อนไปนั่งกินไอติมริมหาด 🏖️']); else out.push([loc('cafe'),'เมื่อวานโดนเทขาย '+P(d.chg)+' ขอแวะคาเฟ่ใกล้ๆ นั่งทำใจ ☕']); }
+  else if(L.happy!=null&&L.happy<=12) out.push([loc('cafe')||'icecream','ราคาเดือนนี้ '+(t1==null?'ลงต่อเนื่อง':P(t1))+' ใจห่อเหี่ยว ไปนั่งคาเฟ่เงียบๆ ☕']);
+  // ข่าวใหญ่ (เรื่องใหญ่ระดับประเทศ ถึงจะบินไป)
+  if(x&&x.imp!=null&&Math.abs(x.imp)>=5&&x.ts&&Date.now()/1000-x.ts<=3*86400) out.push(['news','ไปให้สัมภาษณ์ข่าว ราคาขยับ '+P(x.imp)+' 🎤']);
   if(d.nw&&d.nw.tp==='earn'&&d.nw.rel) out.push(['exchange','ไปรายงานงบที่ตลาดหลักทรัพย์ 📊']);
-  if(M&&(M.news||[]).some(n=>n.tp==='fed')&&(d.sec==='การเงิน'||d.sec==='อสังหาริมทรัพย์')) out.push(['fed','ไปฟังข่าวเฟด ดอกเบี้ยกระทบผมเต็มๆ 🏛️']);
-  // 😊 ด้านดี: ราคาพุ่ง → ฉลอง
-  if(d.chg!=null&&d.chg>=3) out.push(['party','ไปฉลอง! เมื่อวาน '+P(d.chg)+' 🎉']);
-  // ❤️ ธุรกิจป่วย → หาหมอ
-  if(d.fm!=null&&d.fm<0) out.push(['hospital','ธุรกิจป่วย เงินสดไหลออก (FCF margin '+d.fm.toFixed(1)+'%) ไปหาหมอ 🏥']);
-  else if(L.health!=null&&L.health<=10&&d.gm!=null) out.push(['hospital','สุขภาพธุรกิจอ่อนแอ กำไรขั้นต้นแค่ '+d.gm.toFixed(0)+'% ไปตรวจสุขภาพ 🩺']);
-  // 🎓 รายได้หด → เรียนพิเศษ · รายได้โตแรง → มหาวิทยาลัย
-  if(d.g!=null&&d.g<0) out.push(['tutor','รายได้หด '+P(d.g)+' ต้องไปเรียนพิเศษ 📚']);
-  else if(L.edu!=null&&L.edu>=85&&d.g!=null) out.push(['univ','ไปเรียนต่อ รายได้โต '+P(d.g)+' 🎓']);
-  // 💰 เงินเหลือ → ฝากธนาคาร / จ่ายปันผล · หนี้เยอะ → ไฟแนนซ์ (ไม่นับหุ้นการเงิน ที่หนี้สูงเป็นธรรมชาติของธุรกิจ)
-  if(L.cash!=null&&L.cash>=85&&d.fm!=null) out.push(['bank','ไปฝากเงินสด FCF margin '+d.fm.toFixed(0)+'% 💰']);
-  else if(d.div!=null&&d.div>=3) out.push(['bank','ไปโอนปันผลให้ผู้ถือหุ้น '+d.div.toFixed(1)+'% ต่อปี 💵']);
-  if(d.de!=null&&d.de>2&&d.sec!=='การเงิน') out.push(['loan','หนี้ต่อทุน '+d.de.toFixed(1)+' เท่า ต้องไปคุยกับไฟแนนซ์ 💸']);
+  if(M&&(M.news||[]).some(n=>n.tp==='fed')&&(d.sec==='การเงิน'||d.sec==='อสังหาริมทรัพย์')&&d.chg!=null&&Math.abs(d.chg)>=2) out.push(['fed','ไปฟังข่าวเฟด ดอกเบี้ยกระทบผมเต็มๆ 🏛️']);
+  // 😊 ด้านดี: ราคาพุ่ง → ฉลองในเมือง (พุ่งแรงมากค่อยบินไปฉลองใหญ่ที่เวกัส)
+  if(d.chg!=null&&d.chg>=3){ if(d.chg>=8||!loc('fun')) out.push(['party','พุ่งแรง '+P(d.chg)+' ต้องฉลองใหญ่ที่สวนสนุก! 🎡']); else out.push([loc('fun'),'ไปฉลองที่'+at(loc('fun'))+' เมื่อวาน '+P(d.chg)+' '+PLACES[loc('fun')].e]); }
+  // ❤️ ธุรกิจป่วย → คลินิกใกล้บริษัท (ป่วยหนักค่อยไปโรงพยาบาลใหญ่)
+  if(d.fm!=null&&d.fm<-25) out.push(['hospital','ป่วยหนัก เงินสดไหลออกแรง (FCF margin '+d.fm.toFixed(1)+'%) ต้องไปโรงพยาบาลใหญ่ 🏥']);
+  else if(d.fm!=null&&d.fm<0) out.push([loc('clinic')||'hospital','ธุรกิจป่วย เงินสดไหลออก (FCF margin '+d.fm.toFixed(1)+'%) ไปหาหมอที่คลินิก 🩺']);
+  else if(L.health!=null&&L.health<=10&&d.gm!=null) out.push([loc('clinic')||'hospital','สุขภาพธุรกิจอ่อนแอ กำไรขั้นต้นแค่ '+d.gm.toFixed(0)+'% ไปตรวจสุขภาพ 🩺']);
+  // 🎓 รายได้หด → ห้องสมุด · รายได้โตแรงมาก → มหาวิทยาลัย
+  if(d.g!=null&&d.g<0) out.push([loc('lib')||'tutor','รายได้หด '+P(d.g)+' ต้องไปนั่งอ่านหนังสือทบทวน 📚']);
+  else if(L.edu!=null&&L.edu>=95&&d.g!=null) out.push(['univ','ไปเรียนต่อ รายได้โต '+P(d.g)+' 🎓']);
+  // 💰 เงินเหลือ → ธนาคารสาขาใกล้บริษัท · หนี้เยอะ → ไฟแนนซ์ (ไม่นับหุ้นการเงิน ที่หนี้สูงเป็นธรรมชาติของธุรกิจ)
+  if(L.cash!=null&&L.cash>=85&&d.fm!=null) out.push([loc('branch')||'bank','ไปฝากเงินสด FCF margin '+d.fm.toFixed(0)+'% 💰']);
+  else if(d.div!=null&&d.div>=3) out.push([loc('branch')||'bank','ไปโอนปันผลให้ผู้ถือหุ้น '+d.div.toFixed(1)+'% ต่อปี 💵']);
+  if(d.de!=null&&d.de>2&&d.de<=5&&d.sec!=='การเงิน'&&loc('branch')) out.push([loc('branch'),'หนี้ต่อทุน '+d.de.toFixed(1)+' เท่า แวะคุยเรื่องเงินกู้กับธนาคาร 💸']);
+  else if(d.de!=null&&d.de>2&&d.sec!=='การเงิน') out.push(['loan','หนี้ต่อทุน '+d.de.toFixed(1)+' เท่า ต้องไปคุยกับไฟแนนซ์ 💸']);
   // ของใช้ทุกวัน (ในเมืองตัวเอง)
   if(L.health!=null&&L.health>=85&&d.gm!=null) out.push(['jog','ธุรกิจแข็งแรง กำไรขั้นต้น '+d.gm.toFixed(0)+'% ออกไปวิ่งรอบบริษัท 💪']);
   out.push([own,'เข้าบริษัททำงานตามปกติ 💼']);
@@ -85,8 +88,17 @@ const SEC_SLOTS={};
 (function(){ const used=Object.assign({},RESERVED); Object.values(PLACES).forEach(P=>{ const c=P.c; for(let i=0;i<c.w;i++) for(let j=0;j<c.h;j++) used[[c.city,c.bi,c.bj,c.cx+i,c.cy+j].join(',')]=1; });
   Object.values(CITIES).forEach(C=>{ const cells=[]; for(let bj=0;bj<C.bh;bj++) for(let bi=0;bi<C.bw;bi++) for(let cy=0;cy<2;cy++) for(let cx=0;cx<2;cx++){ const k=[C.id,bi,bj,cx,cy].join(','); if(!used[k]) cells.push([C.id,bi,bj,cx,cy]); }
     let i=0; C.secs.forEach(([s,n])=>{ (SEC_SLOTS[s]=SEC_SLOTS[s]||[]).push(...cells.slice(i,i+n)); i+=n; }); }); })();
+/* สถานที่ประจำเมือง: ทุกเมืองมีคาเฟ่ ที่เที่ยว คลินิก ห้องสมุด ธนาคารสาขา ของตัวเอง ชีวิตประจำวันไม่ต้องบินข้ามประเทศ
+   (ตั้งบนช่องว่างที่ไม่มีสำนักงาน และกันไว้ก่อนจัดที่ตั้ง จึงไม่ทำให้ตึกบริษัทเดิมย้ายที่) */
+const LOCAL_CELLS={"nyc":[[0,0,1,0],[4,0,0,1],[1,1,0,1],[0,2,0,1],[2,4,0,1]],"bos":[[0,0,1,0],[2,1,1,1],[5,1,0,1],[2,2,0,0],[2,3,1,1]],"sf":[[0,0,1,0],[5,0,1,1],[3,1,1,1],[3,2,0,0],[0,4,1,0]],"la":[[3,0,1,1],[0,1,0,0],[1,1,1,0],[1,1,1,1],[3,1,1,0]],"lv":[[3,0,1,0],[1,1,1,1],[2,2,1,1],[1,3,0,0],[2,3,1,1]],"hou":[[0,0,0,0],[0,0,0,1],[1,0,0,1],[2,0,1,0],[0,1,1,0]],"chi":[[2,0,1,1],[0,1,0,0],[6,1,0,0],[0,2,1,0],[2,2,0,1]],"az":[[0,0,1,0],[3,0,1,1],[3,2,0,0],[0,3,0,1],[3,3,0,0]],"ks":[[1,0,0,0],[2,1,1,1],[0,2,0,0],[0,2,1,1],[1,2,1,0]],"mia":[[0,1,0,1],[0,1,1,1],[1,1,0,0],[1,1,1,0],[1,1,0,1]]};
+const LOCAL_T=[['cafe','คาเฟ่','☕'],['fun',null,null],['clinic','คลินิก','🩺'],['lib','ห้องสมุด','📚'],['branch','ธนาคารสาขา','🏦']];
+const FUN={nyc:['โรงละครบรอดเวย์','🎭'],bos:['โบว์ลิ่ง','🎳'],sf:['เกมเซ็นเตอร์','🕹️'],la:['โรงหนัง','🎬'],lv:['คาราโอเกะ','🎤'],hou:['ร้านบาร์บีคิว','🍖'],chi:['แจ๊สคลับ','🎷'],az:['ลานโบว์ลิ่ง','🎳'],ks:['งานออกร้านประจำเมือง','🎪'],mia:['บีชคลับ','🏖️']};
+const LOCAL_TAKEN={};
+Object.entries(LOCAL_CELLS).forEach(([id,cells])=>cells.forEach((cl,i)=>{ const T=LOCAL_T[i]; if(!T) return; const ne=T[0]==='fun'?FUN[id]:[T[1],T[2]], c=cellRect(id,...cl);
+  PLACES[T[0]+'_'+id]=Object.assign({n:ne[0],e:ne[1],c,local:T[0]},frontOf(c)); LOCAL_TAKEN[[id,...cl].join(',')]=1; }));
+const localOf=(type,city)=>city&&PLACES[type+'_'+city]?type+'_'+city:null;
 /* จัดที่ตั้งถาวร: แต่ละหุ้นได้ช่องจากการแฮชชื่อ (ชื่อเดิม = ที่เดิม) ชนกันค่อยขยับช่องถัดไป */
-function hqAssignAll(all){ const taken={}, out=[], by={}; all.forEach(d=>(by[d.sec]=by[d.sec]||[]).push(d));
+function hqAssignAll(all){ const taken=Object.assign({},LOCAL_TAKEN), out=[], by={}; all.forEach(d=>(by[d.sec]=by[d.sec]||[]).push(d));
   Object.keys(by).sort().forEach(s=>{ const own=SEC_SLOTS[s]||[], pool=own.concat(SEC_SLOTS['*']||[]), n=pool.length;
     by[s].sort((a,b)=>a.t<b.t?-1:1).forEach(d=>{ const st=hqSeed(d.t)%Math.max(1,own.length||n); for(let k=0;k<n;k++){ const c=pool[(st+k)%n], key=c.join(','); if(!taken[key]){ taken[key]=1; out.push([d,c]); return; } } }); });
   const free=[]; Object.entries(SEC_SLOTS).forEach(([s,v])=>v.forEach(c=>{ if(!taken[c.join(',')]) free.push(c); })); return {out,free}; }
@@ -272,6 +284,7 @@ function carSVG(axis,col,kind){ const li=(a,b,z)=>[(a-b)*64,(a+b)*32-(z||0)], P=
   else if(kind==='truck'){ const cw=axis==='x'?[x0+w*.3,y0,w*.7,d]:[x0,y0+d*.3,w,d*.7]; s+=bx(cw[0],cw[1],cw[2],cw[3],3+H,16,'#f4f6fb'); }
   else { const cw=axis==='x'?[x0+w*.25,y0+.03,w*.5,d-.06]:[x0+.03,y0+d*.25,w-.06,d*.5]; s+=bx(cw[0],cw[1],cw[2],cw[3],3+H,10,'#bfe6ff'); }
   return '<svg viewBox="-70 -60 140 100" width="140" height="100" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>'; }
+const city_tree=id=>['mia','la','lv','az','hou'].includes(id)?'palm':'round';
 function placeSVG(k,N,win,r){ const P=PLACES[k], c=P.c; let s='';
   const B=(i,h,col)=>({gx:c.gx+i,gy:c.gy+i,w:c.W-2*i,d:c.D-2*i,h,col});
   if(k==='exchange'){ const b=B(.25,92,'#f4f6fb'); s+=box3(b.gx,b.gy,b.w,b.d,b.h,b.col,0,'#e8eef5');
@@ -300,6 +313,15 @@ function placeSVG(k,N,win,r){ const P=PLACES[k], c=P.c; let s='';
   else if(k==='icecream'){ const b=B(.45,30,'#fde6ef'); s+=quad(c.gx+.1,c.gy+.1,c.W-.2,c.D-.2,0,'#f3d99b',0)+box3(b.gx,b.gy,b.w,b.d,b.h,b.col);
     for(let i=0;i<5;i++){ const a2=b.gx+i*b.w/5, b2=a2+b.w/5; s+=pth([iso(a2,b.gy+b.d,b.h-4),iso(b2,b.gy+b.d,b.h-4),iso(b2,b.gy+b.d+.3,b.h-12),iso(a2,b.gy+b.d+.3,b.h-12)],i%2?'#fff':'#ff8fbd',1.2); }
     s+=roofProp(b.gx+b.w/2,b.gy+b.d/2,b.h,120,ICON.cone)+tree(c.gx+.3,c.gy+c.D-.3,.7,N,'palm'); }
+  else if(P.local){ const emo=e=>'<text x="16" y="27" font-size="25" text-anchor="middle">'+e+'</text>', T=P.local;
+    const col={cafe:'#f6d7b0',fun:'#c9a7ff',clinic:'#ffffff',lib:'#d9b38c',branch:'#ffe7a3'}[T], h={cafe:32,fun:46,clinic:48,lib:44,branch:52}[T], b=B(.4,h,col);
+    s+=quad(c.gx+.1,c.gy+.1,c.W-.2,c.D-.2,0,N?'#5b6170':'#d8dde6',0)+box3(b.gx,b.gy,b.w,b.d,b.h,col,0,T==='clinic'?'#eef3f8':null);
+    if(T==='cafe'||T==='fun') for(let i=0;i<4;i++){ const a2=b.gx+i*b.w/4, b2=a2+b.w/4; s+=pth([iso(a2,b.gy+b.d,b.h-4),iso(b2,b.gy+b.d,b.h-4),iso(b2,b.gy+b.d+.3,b.h-12),iso(a2,b.gy+b.d+.3,b.h-12)],i%2?'#fff':(T==='cafe'?'#3fa34d':'#ff5c7a'),1.2); }
+    else s+=wins(b.gx,b.gy,b.w,b.d,0,b.h,'L',2,2,win)+wins(b.gx,b.gy,b.w,b.d,0,b.h,'R',2,2,win);
+    if(T==='clinic') s+=box3(b.gx+.2,b.gy+b.d-.05,b.w-.4,.05,6,'#e2455f',b.h-4);
+    if(T==='lib') s+=gable(b.gx-.1,b.gy-.1,b.w+.2,b.d+.2,b.h,22,'#7a3b2a');
+    if(T==='cafe') s+=tree(c.gx+c.W-.35,c.gy+.35,.45,N,city_tree(P.city));
+    s+=roofProp(b.gx+b.w/2,b.gy+b.d/2,b.h+(T==='lib'?22:0),70,emo(P.e)); }
   else if(k==='home'){ [[.4,.4],[2.4,.4],[.4,2.4],[2.4,2.4]].forEach(([x,y])=>{ s+=ihouse(c.gx+x,c.gy+y,1.3,1.2,N,win,r); }); }
   return s; }
 /* ---------- ภูมิประเทศสหรัฐฯ (ย่อแบบการ์ตูน) ---------- */

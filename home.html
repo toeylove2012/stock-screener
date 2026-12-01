@@ -1088,7 +1088,7 @@ const STATS=[['mom','⚔️','ATK โมเมนตัม','#ff6b6b'],['gro','�
 const WHY_EASY={univ:'รายได้บริษัทโตเร็ว เลยไปเรียนต่อ 🎓',tutor:'รายได้บริษัทลดลง ต้องไปเรียนพิเศษ 📚',hospital:'ธุรกิจไม่ค่อยแข็งแรง ไปหาหมอ 🏥',bank:'บริษัทมีเงินเหลือเยอะ ไปฝากธนาคาร 💰',loan:'บริษัทมีหนี้เยอะ ต้องไปคุยเรื่องเงินกู้ 💸',
  icecream:'ราคาหุ้นตก เลยเศร้า ไปกินไอติมทำใจ 🍦',party:'ราคาหุ้นพุ่ง! ไปฉลอง 🎉',news:'มีข่าวใหญ่ ไปให้สัมภาษณ์ 🎤',exchange:'ไปประกาศผลประกอบการ 📊',fed:'ไปฟังข่าวเรื่องดอกเบี้ย 🏛️',
  jog:'ธุรกิจแข็งแรง ออกไปวิ่ง 💪',walk:'เดินเล่นแถวบริษัท 🚶',home:'กลับบ้านคุณ 🏡'};
-const whyEasy=k=>WHY_EASY[k]||(k&&k.startsWith('hq:')?'ไปทำงานที่บริษัทตัวเอง 💼':'');
+const whyEasy=(k,why)=>(PLACES[k]&&PLACES[k].local==='branch'&&why&&why.includes('เงินกู้')?'บริษัทมีหนี้เยอะ แวะคุยเรื่องเงินกู้ที่ธนาคาร 💸':'')||WHY_EASY[k]||(PLACES[k]&&PLACES[k].local?({cafe:'ราคาหุ้นตก เลยแวะคาเฟ่ใกล้ๆ ทำใจ ☕',fun:'ราคาหุ้นขึ้น! ไปฉลองในเมือง '+PLACES[k].e,clinic:'ธุรกิจไม่ค่อยแข็งแรง ไปหาหมอที่คลินิก 🩺',lib:'รายได้บริษัทลดลง ไปนั่งอ่านหนังสือ 📚',branch:'บริษัทมีเงินเหลือ ไปฝากธนาคาร 🏦'})[PLACES[k].local]:'')||(k&&k.startsWith('hq:')?'ไปทำงานที่บริษัทตัวเอง 💼':'');
 const LEVEL=v=>v==null?'ไม่มีข้อมูล':v>=80?'ดีมาก':v>=60?'ดี':v>=40?'ปานกลาง':v>=20?'ค่อนข้างแย่':'แย่';
 const EASY_BAR={cash:'บริษัทมีเงินเหลือเก็บแค่ไหน',health:'ธุรกิจทำกำไรได้ดีแค่ไหน',edu:'บริษัทกำลังโตแค่ไหน',happy:'ช่วงนี้ราคาหุ้นขึ้นหรือลง'};
 function easyBars(d){ return LIFE.map(([k,e,n,c])=>{ const v=d.life&&d.life[k];
@@ -1098,7 +1098,7 @@ function moodLine(d){ if(d.chg==null) return ''; const a=Math.abs(d.chg).toFixed
 function openP(d){
   questHit('top',d); questHit('low',d);
   const th=TH[d.sec]||TH.all, inHome=getW().has(d.t), P0=personaOf(d), w=walkers.find(x=>x.d.t===d.t);
-  const plan=w&&w.plans&&map==='city'?w.plans.slice(0,2).map(x=>whyEasy(x[0])).filter(Boolean):[];
+  const plan=w&&w.plans&&map==='city'?w.plans.slice(0,2).map(x=>whyEasy(x[0],x[1])).filter(Boolean):[];
   $('#modal').innerHTML='<div class="glass pop">'
    +'<div class="por">'+charSVG(d)+'</div>'
    +'<div style="text-align:center;margin:-4px 0 8px"><div style="font-size:20px;font-weight:900">'+(P0?P0.role:d.t)+'</div><div style="font-size:12px;color:#7a8396">'+d.n+' ('+d.t+') · '+th.e+' '+d.sec+'</div></div>'
