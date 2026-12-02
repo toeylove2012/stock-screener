@@ -450,7 +450,7 @@ function cityScene(hq,fav,all,M){ if(M) CITY_M=M;
   // สถานที่ + สำนักงาน + ช่องว่าง
   Object.keys(PLACES).forEach(k=>{ const c=PLACES[k].c; add(c.gx+c.W+c.gy+c.D-(k==='park'?6:0),'<g class="pl" data-pl="'+k+'">'+placeSVG(k,N,win,r)+'</g>'); });
   HA.out.forEach(([d,cl])=>{ const c=HQ_AT[d.t].c, op=ACT.has(d.t); add(c.gx+c.gy+c.W+c.D,'<g class="pl'+(op?'':' shut')+(FAV.has(d.t)?' fav':'')+'" data-pl="hq:'+d.t+'">'+(op?hqSVG(d,c,win,FAV.has(d.t)):hqClosed(d,c,N))+'</g>'); });
-  HA.free.forEach(cl=>{ const c=cellRect(...cl); if(r()<.5) add(c.gx+c.gy+3,tree(c.gx+1,c.gy+1,.8,N,r()<.3?'palm':'round')); });
+  HA.free.forEach(cl=>{ const c=cellRect(...cl), th=typeof THEME!=='undefined'&&THEME&&typeof themeCityProp==='function'; if(th&&r()<.45) add(c.gx+c.gy+3,themeCityProp(c.gx+1,c.gy+1,N)); else if(r()<.5) add(c.gx+c.gy+3,tree(c.gx+1,c.gy+1,.8,N,r()<.3?'palm':'round')); });   // ช่วงเทศกาล: ช่องว่างบางช่องเป็นของประดับตามธีม
   // ของเฉพาะเมือง
   (()=>{ const c=cellRect('dc',0,0,0,0,2,1), p=iso(c.gx+2,c.gy+1); add(c.gx+c.gy+3,quad(c.gx+.5,c.gy+.6,3,.8,0,sea,2)+'<path d="M'+f1(p[0]-12)+' '+f1(p[1])+' L'+f1(p[0]-5)+' '+f1(p[1]-180)+' L'+p[0].toFixed(1)+' '+f1(p[1]-196)+' L'+f1(p[0]+5)+' '+f1(p[1]-180)+' L'+f1(p[0]+12)+' '+f1(p[1])+'Z" fill="#f4f6fb" stroke="'+K+'" stroke-width="2"/>'); })();
   (()=>{ const rk=cellRect('hou',3,1,0,1,2,1); add(rk.gx+rk.gy+4.5,box3(rk.gx+.5,rk.gy+.5,3,1,10,'#9aa6b8')+roofProp(rk.gx+2,rk.gy+1,10,170,ICON.rocket)); })();
