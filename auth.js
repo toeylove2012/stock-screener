@@ -18,28 +18,33 @@
   const readLocal=()=>{ const o={}; SYNC.forEach(k=>{ const v=LS.getItem(k); if(v!=null) o[k]=k==='share'?normShare(v):v; }); return o; };
   const arr=v=>{ try{ const a=JSON.parse(v||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
   // ทุกครั้งที่หน้าเว็บบันทึกคีย์ที่ต้องซิงก์ → ส่งขึ้นบัญชี (หน่วง 1.2 วิ รวมหลายครั้งเป็นครั้งเดียว)
-  Storage.prototype.setItem=function(k,v){ protoSet.call(this,k,v); if(this===LS&&user&&!applying&&SYNC.includes(k)){ clearTimeout(pushT); pushT=setTimeout(push,1200); } if(this===LS&&user&&!applying&&privOK&&PRIV.includes(k)){ clearTimeout(privT); privT=setTimeout(pushPriv,1200); } };
+  Storage.prototype.setItem=function(k,v){ protoSet.call(this,k,v); if(this===LS&&user&&!applying&&SYNC.includes(k)){ protoSet.call(LS,'sbDirty','1'); clearTimeout(pushT); pushT=setTimeout(push,1200); } if(this===LS&&user&&!applying&&privOK&&PRIV.includes(k)){ protoSet.call(LS,'sbDirtyP','1'); clearTimeout(privT); privT=setTimeout(pushPriv,1200); } };
+  // ปิด/เปลี่ยนหน้าก่อนส่งขึ้นบัญชีทัน: ส่งทันที (ของที่ยังไม่ส่ง จะถูกเก็บไว้เป็นของใหม่กว่า ไม่โดนข้อมูลเก่าในบัญชีทับ)
+  addEventListener('pagehide',()=>{ if(user){ if(LS.getItem('sbDirty')) push(); if(LS.getItem('sbDirtyP')) pushPriv(); } });
   const readPriv=()=>{ const o={}; PRIV.forEach(k=>{ const v=LS.getItem(k); if(v!=null) o[k]=v; }); return o; };
-  async function pushPriv(){ if(!user||!privOK) return; const { error }=await sb.from('user_private').upsert({user_id:user.id,data:readPriv(),updated_at:new Date().toISOString()}); if(error){ privOK=false; console.warn('private sync',error.message); } }
+  async function pushPriv(){ if(!user||!privOK) return; const { error }=await sb.from('user_private').upsert({user_id:user.id,data:readPriv(),updated_at:new Date().toISOString()}); if(error){ privOK=false; console.warn('private sync',error.message); } else LS.removeItem('sbDirtyP'); }
   function mergePf(a,b){ let A,B; try{ A=JSON.parse(a||'null'); }catch(e){} try{ B=JSON.parse(b||'null'); }catch(e){} if(!A||!A.ports) return b; if(!B||!B.ports) return a;
     const P={}; [...A.ports,...B.ports].forEach(p=>{ const q=P[p.id]||(P[p.id]={id:p.id,name:p.name,lots:[]}); const ids=new Set(q.lots.map(l=>l.id)); p.lots.forEach(l=>{ if(!ids.has(l.id)) q.lots.push(l); }); }); return JSON.stringify({ports:Object.values(P),cur:A.cur}); }
   async function pullPriv(first){ const { data, error }=await sb.from('user_private').select('data').eq('user_id',user.id).maybeSingle(); if(error){ privOK=false; console.warn('private sync',error.message); return false; }
-    const remote=(data&&data.data)||{}, local=readPriv(), m=Object.assign({},local,remote); if(first&&local.pf&&remote.pf) m.pf=mergePf(remote.pf,local.pf);
+    const remote=(data&&data.data)||{}, local=readPriv(), dirtyP=!!LS.getItem('sbDirtyP'), m=dirtyP?Object.assign({},remote,local):Object.assign({},local,remote); if(first&&local.pf&&remote.pf) m.pf=mergePf(remote.pf,local.pf);
     let ch=false; applying=true; PRIV.forEach(k=>{ if(m[k]!=null&&m[k]!==LS.getItem(k)){ rawSet(k,m[k]); ch=true; } }); applying=false;
-    if(JSON.stringify(remote)!==JSON.stringify(m)) await pushPriv(); return ch; }
-  async function push(){ if(!user) return; const m=user.user_metadata||{}, data=Object.assign(readLocal(),{name:(m.full_name||m.name||'').split(' ')[0]||'เพื่อน'}); const { error }=await sb.from('user_state').upsert({user_id:user.id,data,updated_at:new Date().toISOString()}); if(error) console.warn('sync',error.message); }
+    if(dirtyP||JSON.stringify(remote)!==JSON.stringify(m)) await pushPriv(); return ch; }
+  async function push(){ if(!user) return; const m=user.user_metadata||{}, data=Object.assign(readLocal(),{name:(m.full_name||m.name||'').split(' ')[0]||'เพื่อน'}); const { error }=await sb.from('user_state').upsert({user_id:user.id,data,updated_at:new Date().toISOString()}); if(error) console.warn('sync',error.message); else LS.removeItem('sbDirty'); }
   async function pull(){
     const { data, error }=await sb.from('user_state').select('data').eq('user_id',user.id).maybeSingle();
     if(error){ console.warn('sync',error.message); toast('⚠️ ซิงก์ไม่สำเร็จ ใช้ข้อมูลในเครื่องไปก่อน'); return; }
     const remote=Object.assign({},(data&&data.data)||{}), local=readLocal(), first=!LS.getItem('sbMerged:'+user.id); const rawShare=remote.share; if(remote.share!=null) remote.share=normShare(remote.share);
-    let merged=Object.assign({},local,remote);
+    const dirty=!!LS.getItem('sbDirty');   // มีของที่แก้ในเครื่องแต่ยังไม่ได้ส่งขึ้นบัญชี → ของในเครื่องใหม่กว่า
+    let merged=dirty?Object.assign({},remote,local):Object.assign({},local,remote); if(local.pfPct!=null) merged.pfPct=local.pfPct;   // ค่านี้คำนวณจากพอร์ตในเครื่องเสมอ ไม่ดึงทับ
     if(first){ // เครื่องนี้ล็อกอินครั้งแรก: รวมดาวในเครื่องกับในบัญชีเข้าด้วยกัน ไม่ทิ้งของใคร
       SYNC.forEach(k=>{ if(k==='trophy'||k==='coins'||k==='cups'){ const m=Math.max(+remote[k]||0,+local[k]||0); if(m) merged[k]=String(m); return; }
         if(['quest','tour1','share','cityName','pred','pfPct','streak','quiz','leagueSave','dramaDay','onb'].includes(k)||(k==='school'&&remote[k])) return; if(k==='friends'){ const m={}; [...arr(remote[k]),...arr(local[k])].forEach(f=>m[f.uid]=f); const u=Object.values(m); if(u.length) merged[k]=JSON.stringify(u); return; } const u=[...new Set([...arr(remote[k]),...arr(local[k])])]; if(u.length) merged[k]=JSON.stringify(u); });
       rawSet('sbMerged:'+user.id,'1'); }
     let changed=await pullPriv(first); applying=true; SYNC.forEach(k=>{ if(merged[k]!=null&&merged[k]!==LS.getItem(k)&&!(k==='share'&&normShare(LS.getItem(k))===merged[k])){ rawSet(k,merged[k]); changed=true; } }); applying=false;
-    if(first||JSON.stringify(remote)!==JSON.stringify(merged)||rawShare!==remote.share) await push();
-    if(changed){ sessionStorage.setItem('sbReloaded','1'); location.reload(); }
+    if(dirty||first||JSON.stringify(remote)!==JSON.stringify(merged)||rawShare!==remote.share) await push();
+    // รีเฟรชหน้าเพื่อโหลดข้อมูลจากบัญชี: ไม่เกิน 1 ครั้งต่อ 2 นาที (กันหน้ากระพริบรีเฟรชซ้ำๆ)
+    const last=+sessionStorage.getItem('sbReloadAt')||0;
+    if(changed&&Date.now()-last>120000){ sessionStorage.setItem('sbReloaded','1'); sessionStorage.setItem('sbReloadAt',String(Date.now())); location.reload(); }
   }
   function toast(t){ const e=document.createElement('div'); e.textContent=t; e.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;background:#1d2230;color:#fff;font:700 13px system-ui,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25)'; document.body.appendChild(e); setTimeout(()=>e.remove(),3200); }
   // ปุ่มล็อกอิน
