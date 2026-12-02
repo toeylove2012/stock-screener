@@ -1188,6 +1188,6 @@ show(location.hash==='#hall'?'hall':location.hash==='#home'?'home':'city');
 { const sp=document.getElementById('splash'); if(sp){ sp.classList.add('bye'); setTimeout(()=>sp.remove(),600); } }
 setTimeout(onbStart,2600);
 loop();
-})();
 /* บันทึกรหัสเพื่อนลงบัญชีอัตโนมัติหลังล็อกอิน เพื่อให้คนอื่นค้นเจอ */
 [4000,20000].forEach(ms=>setTimeout(()=>{ try{ const u=window.SB_USER&&window.SB_USER.id; if(u){ const c=friendCode(u); if(localStorage.getItem('fcode')!==JSON.stringify(c)&&localStorage.getItem('fcode')!==c) LSset('fcode',c); } }catch(e){} },ms));
+})();
