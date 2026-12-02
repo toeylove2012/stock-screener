@@ -415,14 +415,14 @@ const WINTER=[11,0,1].includes(new Date().getMonth());
 const myUid=()=>window.SB_USER&&window.SB_USER.id;
 function shareLink(q){ return location.origin+location.pathname+'?'+q; }
 async function copyText(t){ try{ await navigator.clipboard.writeText(t); xToast('📋 คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย'); }catch(e){ prompt('คัดลอกลิงก์นี้',t); } }
-async function openFriends(){ const share=LSget('share','0')==='1', fr=LSget('friends',[]), uid=myUid();
+async function openFriends(){ const share=String(LSget('share','0'))==='1', fr=LSget('friends',[]), uid=myUid();
   let rows='<div style="font-size:12px;opacity:.7">กำลังโหลดลีก…</div>';
   $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 6px;font-size:20px">👥 เพื่อน</h2>'
    +(uid?'<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 8px"><input type="checkbox" id="shr" '+(share?'checked':'')+'> เปิดให้เพื่อนเข้ามาดูบ้านฉันได้</label><button class="btn" id="cpl" style="width:100%;margin:0 0 10px">🔗 คัดลอกลิงก์บ้านฉัน</button>':'<p style="font-size:13.5px;background:#fff6dc;border-radius:10px;padding:8px 10px">เข้าสู่ระบบด้วย Google ก่อน ถึงจะแชร์บ้านและร่วมลีกได้</p>')
    +'<b style="font-size:14px">🏆 ลีกเพื่อน (ผลงานจริงของหุ้นในบ้าน)</b><div id="lg">'+rows+'</div><p style="font-size:11.5px;color:#5b6477">เปิดลิงก์บ้านของเพื่อนครั้งเดียว เพื่อนจะเข้ามาอยู่ในลีกอัตโนมัติ · เทียบจากราคาจริง ไม่มีเงินจริงเกี่ยวข้อง</p><div class="acts"><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#px').onclick=closeP;
   const s=$('#shr'); if(s) s.onchange=()=>{ LSset('share',s.checked?'1':'0'); xToast(s.checked?'🔓 เพื่อนดูบ้านคุณได้แล้ว':'🔒 ปิดการแชร์บ้านแล้ว'); };
-  const c=$('#cpl'); if(c) c.onclick=()=>{ if(LSget('share','0')!=='1'){ LSset('share','1'); if(s) s.checked=true; } copyText(shareLink('friend='+uid)); };
+  const c=$('#cpl'); if(c) c.onclick=()=>{ if(String(LSget('share','0'))!=='1'){ LSset('share','1'); if(s) s.checked=true; } copyText(shareLink('friend='+uid)); };
   const score=w=>{ const ds=DATA.filter(d=>w.has(d.t)); const a=x=>{ const v=ds.map(x).filter(v=>v!=null); return v.length?v.reduce((p,q)=>p+q,0)/v.length:null; }; return {n:ds.length,d1:a(d=>d.chg),m1:a(d=>d.tech&&d.tech.r1m)}; };
   const me={name:'คุณ',...score(getW()),me:1}, list=[me];
   if(window.SBAPI) for(const f of fr){ const o=await window.SBAPI.friend(f.uid); if(o) list.push({name:o.name||f.name||'เพื่อน',...score(o.w)}); }

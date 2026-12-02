@@ -14,7 +14,8 @@
     friend: async uid=>{ const { data, error }=await sb.from('user_state').select('data').eq('user_id',uid).maybeSingle(); if(error||!data||!data.data) return null; const o=data.data; let w=[]; try{ w=JSON.parse(o.wl||'[]'); }catch(e){} let pf=null; try{ pf=o.pfPct?JSON.parse(o.pfPct):null; }catch(e){} return {name:o.name,w:new Set(w),pf}; } };
   let user=null, pushT=0, privT=0, applying=false, privOK=true;
   const LS=window.localStorage, protoSet=Storage.prototype.setItem, rawSet=(k,v)=>protoSet.call(LS,k,v);
-  const readLocal=()=>{ const o={}; SYNC.forEach(k=>{ const v=LS.getItem(k); if(v!=null) o[k]=v; }); return o; };
+  const normShare=v=>v==null?v:String(v).replace(/"/g,'')==='1'?'1':'0';   // เก็บเป็น '1' ตรงๆ ให้กฎฐานข้อมูลอ่านออก (เดิมเป็น "1" มีเครื่องหมายคำพูด เพื่อนเลยเข้าบ้านไม่ได้)
+  const readLocal=()=>{ const o={}; SYNC.forEach(k=>{ const v=LS.getItem(k); if(v!=null) o[k]=k==='share'?normShare(v):v; }); return o; };
   const arr=v=>{ try{ const a=JSON.parse(v||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
   // ทุกครั้งที่หน้าเว็บบันทึกคีย์ที่ต้องซิงก์ → ส่งขึ้นบัญชี (หน่วง 1.2 วิ รวมหลายครั้งเป็นครั้งเดียว)
   Storage.prototype.setItem=function(k,v){ protoSet.call(this,k,v); if(this===LS&&user&&!applying&&SYNC.includes(k)){ clearTimeout(pushT); pushT=setTimeout(push,1200); } if(this===LS&&user&&!applying&&privOK&&PRIV.includes(k)){ clearTimeout(privT); privT=setTimeout(pushPriv,1200); } };
@@ -30,14 +31,14 @@
   async function pull(){
     const { data, error }=await sb.from('user_state').select('data').eq('user_id',user.id).maybeSingle();
     if(error){ console.warn('sync',error.message); toast('⚠️ ซิงก์ไม่สำเร็จ ใช้ข้อมูลในเครื่องไปก่อน'); return; }
-    const remote=(data&&data.data)||{}, local=readLocal(), first=!LS.getItem('sbMerged:'+user.id);
+    const remote=Object.assign({},(data&&data.data)||{}), local=readLocal(), first=!LS.getItem('sbMerged:'+user.id); const rawShare=remote.share; if(remote.share!=null) remote.share=normShare(remote.share);
     let merged=Object.assign({},local,remote);
     if(first){ // เครื่องนี้ล็อกอินครั้งแรก: รวมดาวในเครื่องกับในบัญชีเข้าด้วยกัน ไม่ทิ้งของใคร
       SYNC.forEach(k=>{ if(k==='trophy'||k==='coins'||k==='cups'){ const m=Math.max(+remote[k]||0,+local[k]||0); if(m) merged[k]=String(m); return; }
         if(['quest','tour1','share','cityName','pred','pfPct','streak','quiz','leagueSave','dramaDay','onb'].includes(k)||(k==='school'&&remote[k])) return; if(k==='friends'){ const m={}; [...arr(remote[k]),...arr(local[k])].forEach(f=>m[f.uid]=f); const u=Object.values(m); if(u.length) merged[k]=JSON.stringify(u); return; } const u=[...new Set([...arr(remote[k]),...arr(local[k])])]; if(u.length) merged[k]=JSON.stringify(u); });
       rawSet('sbMerged:'+user.id,'1'); }
-    let changed=await pullPriv(first); applying=true; SYNC.forEach(k=>{ if(merged[k]!=null&&merged[k]!==LS.getItem(k)){ rawSet(k,merged[k]); changed=true; } }); applying=false;
-    if(first||JSON.stringify(remote)!==JSON.stringify(merged)) await push();
+    let changed=await pullPriv(first); applying=true; SYNC.forEach(k=>{ if(merged[k]!=null&&merged[k]!==LS.getItem(k)&&!(k==='share'&&normShare(LS.getItem(k))===merged[k])){ rawSet(k,merged[k]); changed=true; } }); applying=false;
+    if(first||JSON.stringify(remote)!==JSON.stringify(merged)||rawShare!==remote.share) await push();
     if(changed){ sessionStorage.setItem('sbReloaded','1'); location.reload(); }
   }
   function toast(t){ const e=document.createElement('div'); e.textContent=t; e.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;background:#1d2230;color:#fff;font:700 13px system-ui,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25)'; document.body.appendChild(e); setTimeout(()=>e.remove(),3200); }
