@@ -154,6 +154,19 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .cbadge{position:absolute;left:0;top:0;z-index:4000;display:flex;flex-direction:column;align-items:center;gap:1px;background:#fff;border:2.5px solid #1d2230;border-radius:14px;padding:5px 10px;font:inherit;font-size:12px;box-shadow:0 4px 0 #1d2230;cursor:pointer;white-space:nowrap}.cbadge b{font-size:14px}.cbadge span{font-weight:700}
 #qarrow{position:fixed;left:0;top:0;z-index:58;pointer-events:none;display:none}#qarrow b{display:block;white-space:nowrap;background:#ffd23f;border:3px solid #1d2230;border-radius:14px;padding:6px 12px;font-size:15px;box-shadow:0 4px 0 #1d2230;animation:qab .6s ease-in-out infinite alternate}@keyframes qab{to{transform:translateY(-10px)}}
 .cevt{position:absolute;left:0;top:0;z-index:3500;width:34px;height:34px;border-radius:50%;border:2.5px solid #1d2230;background:#ffd23f;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #1d2230;animation:evb 1.1s ease-in-out infinite alternate;padding:0}.cevt.dn{background:#ff8fa0}@keyframes evb{to{margin-top:-8px}}
+.cevt.scn{width:auto;height:auto;border-radius:14px;background:#fff;padding:4px 10px 4px 6px;display:flex;align-items:center;gap:6px;max-width:170px;text-align:left;font-family:inherit;overflow:visible;animation:evb 1.4s ease-in-out infinite alternate}
+.cevt.scn.up{border-color:#15965a;box-shadow:0 3px 0 #15965a}.cevt.scn.dn{background:#fff;border-color:#d23b4a;box-shadow:0 3px 0 #d23b4a}
+.cevt.scn .sm{font-size:24px;line-height:1;grid-row:span 2}.cevt.scn b{font-size:12px;line-height:1.1}.cevt.scn.up b{color:#15965a}.cevt.scn.dn b{color:#d23b4a}
+.cevt.scn .tx{display:flex;flex-direction:column;line-height:1.15}.cevt.scn small{font-size:10.5px;font-weight:700;color:#5b6477;white-space:nowrap}
+.cevt.scn i{position:absolute;font-style:normal;font-size:16px;pointer-events:none;opacity:0;left:12px;top:-4px}
+.cevt.scn.rise i{animation:scR 2.2s ease-out infinite}.cevt.scn.rise .f2{left:34px;animation-delay:-1.1s}
+.cevt.scn.fall i{top:-26px;animation:scF 1.6s linear infinite}.cevt.scn.fall .f2{left:30px;animation-delay:-.8s}
+@keyframes scR{0%{transform:translate(0,0) scale(.6);opacity:0}20%{opacity:1}100%{transform:translate(8px,-46px) scale(1.15);opacity:0}}
+.cgnd{position:absolute;left:0;top:0;display:flex;gap:2px;font-size:24px;line-height:1;cursor:pointer;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25));white-space:nowrap}
+.cgnd i{font-style:normal;display:inline-block;animation:gB .6s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.17s)}
+.cgnd.march{animation:gM 6s ease-in-out infinite alternate}.cgnd.drive{animation:gM 3.5s ease-in-out infinite alternate}.cgnd.drive i{animation:none}.cgnd.walk{animation:gM 9s linear infinite alternate}
+@keyframes gB{to{transform:translateY(-4px)}}@keyframes gM{from{margin-left:-40px}to{margin-left:40px}}
+@keyframes scF{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(26px);opacity:0}}
 #mmap{position:fixed;left:14px;bottom:70px;z-index:55;border:3px solid #1d2230;border-radius:12px;box-shadow:0 4px 0 #1d2230;cursor:pointer;display:none}body.incity #mmap{display:block}@media (max-width:600px){#mmap{left:8px;bottom:118px}}
 .ped{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}.ped svg{display:block;animation:pedb .3s ease-in-out infinite alternate}@keyframes pedb{to{transform:translateY(-1.5px)}}
 .boat,.balloon{position:absolute;left:0;top:0;transform-origin:50% 100%;pointer-events:none;font-size:34px;z-index:1}.balloon{z-index:3000;font-size:30px}

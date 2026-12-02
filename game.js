@@ -270,10 +270,20 @@ function setupBadges(){ document.querySelectorAll('.cbadge').forEach(e=>e.remove
     const e=document.createElement('button'); e.type='button'; e.className='cbadge'; e.innerHTML='<b>'+ic+' '+C.n+'</b><span class="'+(m.avg>=0?'up':'dn')+'">'+sgn(m.avg)+'</span>'+(m.news?'<span>📰 '+m.news+'</span>':'')+'<span>🏢 '+m.n+'</span>';
     e.onclick=()=>flyCam(C.id,Math.max(CITY_Z,1)); world.appendChild(e); CFX.badges.push({e,C,m}); }); }
 /* ----- เหตุการณ์ ❗ (ข่าวจริงที่ขยับราคาแรง) ----- */
-function setupEvents(){ document.querySelectorAll('.cevt').forEach(e=>e.remove()); CFX.evts=[];
-  const big=DATA.filter(d=>d.nwx&&Math.abs(d.nwx.imp)>=3&&HQ_AT[d.t]&&HQ_AT[d.t].open).sort((a,b)=>Math.abs(b.nwx.imp)-Math.abs(a.nwx.imp)).slice(0,12);
-  big.forEach(d=>{ const e=document.createElement('button'); e.type='button'; e.className='cevt '+(d.nwx.imp>=0?'up':'dn'); e.textContent='❗'; e.title='มีเหตุการณ์ที่ '+d.t;
-    e.onclick=ev=>{ ev.stopPropagation(); openEvent(d); }; world.appendChild(e); CFX.evts.push({e,d}); }); }
+/* ข่าวตลาดจริง -> เหตุการณ์ในเมือง (หุ้นขยับแรง ≥3% จากข่าว) */
+const newsHot=()=>DATA.filter(d=>d.nwx&&Math.abs(d.nwx.imp)>=3).sort((a,b)=>Math.abs(b.nwx.imp)-Math.abs(a.nwx.imp)).slice(0,innerWidth<600?8:12);
+const NEWS_SCN={ earnU:['🎉','🎈','🎊','งบดีเกินคาด','rise'], earnD:['🌧️','💧','💧','งบไม่ปัง','fall'], deal:['🤝','🚚','📦','ดีลใหม่','rise'], drugU:['🚑','💊','✨','ข่าวยา/สุขภาพ','rise'], drugD:['🚑','💔','💊','ข่าวยาไม่ดี','fall'],
+  crypto:['🪙','🚀','💥','กระแสคริปโต','rise'], cryptoD:['🪙','📉','💨','คริปโตร่วง','fall'], ai:['🤖','⚡','✨','กระแส AI','rise'], aiD:['🤖','💨','⚡','AI ร่วง','fall'], contract:['📝','🚚','📦','ได้สัญญา/ออร์เดอร์','rise'], space:['🚀','⭐','✨','ข่าวอวกาศ','rise'], layoff:['📦','🚶','💼','ลดพนักงาน','fall'], record:['🏆','🎉','⭐','ทำสถิติใหม่','rise'],
+  rateU:['📈','⭐','⬆️','นักวิเคราะห์อัปเกรด','rise'], rateD:['📉','⚠️','⬇️','โดนลดเรท','fall'], legal:['🚓','📸','⚖️','ข่าวคดี/ผู้บริหาร','rise'], genU:['🎤','📸','✨','เป็นข่าวดัง','rise'], genD:['🎤','📸','💨','เป็นข่าวแรง','fall'] };
+const NEWS_GND={ earnU:['🥁','🎺','💃','🎈','march'], earnD:['☂️','🚶','☂️','','idle'], deal:['🚚','📦','','','drive'], contract:['🚚','📦','📦','','drive'], drugU:['🚑','👩‍⚕️','','','drive'], drugD:['🚑','','','','drive'], rateU:['👔','📊','👏','','idle'], rateD:['👔','📊','😬','','idle'],
+  legal:['🚓','📸','👥','🚓','idle'], genU:['📸','👥','🎤','📸','idle'], genD:['📸','👥','🎤','','idle'], crypto:['🪙','🙌','🪙','','idle'], cryptoD:['🪙','😱','','','idle'], ai:['🤖','👥','📸','','idle'], aiD:['🤖','😬','','','idle'], space:['👨‍🚀','📸','👥','','idle'], layoff:['📦','🚶','📦','🚶','walk'], record:['🏆','👏','👏','🎉','idle'] };
+const newsKind=x=>{ const u=x.imp>=0, t=x.tp, h=(x.t||'').toLowerCase();
+  if(t==='gen'||t==='drug'&&!/fda|drug|trial|cancer|therap|vaccin/.test(h)){ if(/bitcoin|crypto|ether|blockchain|stablecoin/.test(h)) return u?'crypto':'cryptoD'; if(/layoff|job cut|cuts? jobs|restructur/.test(h)) return 'layoff'; if(/record|all-time high/.test(h)&&u) return 'record'; if(/contract|order|supply|deal with|partnership|agreement/.test(h)) return u?'contract':'genD'; if(/rocket|space|satellite|launch/.test(h)&&u) return 'space'; if(/\bai\b|artificial intelligence|gpu|data center|nvidia|anthropic|openai/.test(h)) return u?'ai':'aiD'; }
+  return t==='earn'?(u?'earnU':'earnD'):t==='deal'?'deal':t==='drug'?(u?'drugU':'drugD'):t==='rate'?(u?'rateU':'rateD'):t==='legal'?'legal':(u?'genU':'genD'); };
+function setupEvents(){ document.querySelectorAll('.cevt,.cgnd').forEach(e=>e.remove()); CFX.evts=[];
+  const big=newsHot().filter(d=>HQ_AT[d.t]&&HQ_AT[d.t].open);
+  big.forEach(d=>{ const e=document.createElement('button'); e.type='button'; const K=NEWS_SCN[newsKind(d.nwx)]; e.className='cevt scn '+(d.nwx.imp>=0?'up':'dn')+' '+K[4]; e.innerHTML='<i class="f1">'+K[1]+'</i><i class="f2">'+K[2]+'</i><span class="sm">'+K[0]+'</span><span class="tx"><b>'+d.t+' '+(d.nwx.imp>=0?'▲':'▼')+Math.abs(d.nwx.imp).toFixed(1)+'%</b><small>'+K[3]+'</small></span>'; e.title='ข่าว '+d.t+': '+K[3]; const kd=newsKind(d.nwx), G=NEWS_GND[kd]||NEWS_GND.genU, g=document.createElement('div'); g.className='cgnd '+G[4]; g.innerHTML=G.slice(0,4).filter(Boolean).map((x,i)=>'<i style="--i:'+i+'">'+x+'</i>').join(''); g.onclick=ev=>{ ev.stopPropagation(); openEvent(d); }; world.appendChild(g);
+    e.onclick=ev=>{ ev.stopPropagation(); openEvent(d); }; world.appendChild(e); CFX.evts.push({e,d,g}); }); }
 function openEvent(d){ const x=d.nwx, P0=personaOf(d), rv=relsFor(d.t).filter(r=>r.type==='r'&&DATA.some(y=>y.t===r.other)).map(r=>DATA.find(y=>y.t===r.other)).filter(y=>y&&y.chg!=null);
   const tp=(typeof TOPIC_TH!=='undefined'&&TOPIC_TH[x.tp])||'ทั่วไป', up=x.imp>=0;
   $('#modal').innerHTML='<div class="glass pop"><div class="por">'+charSVG(d)+'</div><h2 style="margin:0 0 6px;font-size:19px;text-align:center">'+(up?'🎉 ':'😱 ')+(P0?P0.role:d.t)+(up?' มีข่าวดี!':' เจอข่าวร้าย!')+'</h2>'
@@ -351,10 +361,11 @@ function pedStep(p){ if(!p.path.length){ const pts=[]; p.C.RX.forEach(x=>p.C.RY.
 function birds(){ if(map!=='city'||Math.random()<.5) return; const e=document.createElement('div'); e.className='birds'; e.textContent='🕊️ 🕊️  🕊️'; e.style.top=(110+Math.random()*200)+'px'; document.body.appendChild(e); setTimeout(()=>e.remove(),14000); }
 /* ----- ตั้งค่า/อัปเดต/ซ่อน ----- */
 function cityFxSetup(){ CFX.on=true; setupWeather(); setupBadges(); setupEvents(); setupMinimap(); setupScenery(); questBtn(); clearInterval(CFX.bt); CFX.bt=setInterval(birds,25000); document.body.classList.add('incity'); }
-function cityFxHide(){ questUnguide(); CFX.on=false; if(typeof fx3dWeather==='function') fx3dWeather(null); document.body.classList.remove('incity'); clearInterval(CFX.bt); document.querySelectorAll('.cbadge,.cevt,.ped,.boat,.balloon,.birds').forEach(e=>e.remove()); }
+function cityFxHide(){ questUnguide(); CFX.on=false; if(typeof fx3dWeather==='function') fx3dWeather(null); document.body.classList.remove('incity'); clearInterval(CFX.bt); document.querySelectorAll('.cbadge,.cevt,.cgnd,.ped,.boat,.balloon,.birds').forEach(e=>e.remove()); }
 function cityFxStep(){ if(!CFX.on||map!=='city') return; const f=cityFit(), W=innerWidth, H=innerHeight, vis=(x,y)=>x>-80&&x<W+80&&y>-80&&y<H+120, far=f.s<.33;
   (CFX.badges||[]).forEach(b=>{ const p=gridToScreen(b.C.mid[0],b.C.oy-1.5); const v=far&&vis(p.x,p.y); b.e.style.display=v?'':'none'; if(v) b.e.style.transform='translate('+(p.x|0)+'px,'+((p.y-40)|0)+'px) translate(-50%,-100%)'; });
-  (CFX.evts||[]).forEach(o=>{ const H2=HQ_AT[o.d.t]; if(!H2){ o.e.style.display='none'; return; } const p=gridToScreen(H2.c.gx+H2.c.W/2,H2.c.gy+H2.c.D/2), k=Math.max(.5,Math.min(1.2,f.s*1.6)); const v=!far&&vis(p.x,p.y); o.e.style.display=v?'':'none'; if(v) o.e.style.transform='translate('+(p.x|0)+'px,'+((p.y-170*f.s)|0)+'px) translate(-50%,-100%) scale('+k.toFixed(2)+')'; });
+  (CFX.evts||[]).forEach(o=>{ const H2=HQ_AT[o.d.t]; if(!H2){ o.e.style.display='none'; return; } const p=gridToScreen(H2.c.gx+H2.c.W/2,H2.c.gy+H2.c.D/2), k=Math.max(.5,Math.min(1.2,f.s*1.6)); const v=!far&&vis(p.x,p.y); o.e.style.display=v?'':'none'; if(v) o.e.style.transform='translate('+(p.x|0)+'px,'+((p.y-170*f.s)|0)+'px) translate(-50%,-100%) scale('+k.toFixed(2)+')';
+    if(o.g){ const rd=H2.road||H2.door, q=gridToScreen(rd[0],rd[1]), vg=v&&f.s>.45; o.g.style.display=vg?'':'none'; if(vg){ o.g.style.transform='translate('+(q.x|0)+'px,'+(q.y|0)+'px) translate(-50%,-100%) scale('+Math.max(.6,f.s*1.4).toFixed(2)+')'; o.g.style.zIndex=Math.round(q.y)+2; } } });
   (CFX.peds||[]).forEach(p=>{ const q=gridToScreen(p.g[0],p.g[1]); const v=!far&&vis(q.x,q.y); p.e.style.display=v?'':'none'; if(!v) return; pedStep(p); const o=p.dir==='x'?[0,p.lane]:[p.lane,0], r=gridToScreen(p.g[0]+o[0],p.g[1]+o[1]), k=Math.max(.4,f.s*1.5); p.e.style.transform='translate('+(r.x|0)+'px,'+((r.y-22*k)|0)+'px) scale('+k.toFixed(2)+')'; p.e.style.zIndex=Math.round(r.y); });
   (CFX.props||[]).forEach(o=>{ o.t+=o.sp; const u=(Math.sin(o.t*6.283)+1)/2, g=[o.a[0]+(o.b[0]-o.a[0])*u,o.a[1]+(o.b[1]-o.a[1])*u], p=gridToScreen(g[0],g[1]); const v=vis(p.x,p.y); o.e.style.display=v?'':'none'; if(v) o.e.style.transform='translate('+(p.x|0)+'px,'+((p.y-(o.z||0)*f.s)|0)+'px) translate(-50%,-100%) scale('+Math.max(.6,f.s*2).toFixed(2)+')'; });
   guideStep(); if((CFX.mmT=(CFX.mmT||0)+1)%10===0) drawMinimap(); }
@@ -869,7 +880,7 @@ function show(m){
   if(m==='city'){
     const W=getW(), fav=DATA.filter(d=>W.has(d.t)), lim=innerWidth<600?14:26;
     list=[...fav.sort((a,b)=>(b.pw||0)-(a.pw||0)), ...DATA.filter(d=>!W.has(d.t)&&d.pw!=null).sort((a,b)=>b.pw-a.pw)].slice(0,lim);
-    window.CITY_OPEN=new Set([...DATA.filter(d=>d.tier==='S+').map(d=>d.t),...W,...(window.VIEW?[]:PF_HELD())]);   // ตึกโผล่เฉพาะ S+ / ติดดาว / ถือในพอร์ต ที่เหลือเป็นสวนหรือที่โล่ง
+    window.CITY_OPEN=new Set([...DATA.filter(d=>d.tier==='S+').map(d=>d.t),...W,...(window.VIEW?[]:PF_HELD()),...newsHot().map(d=>d.t)]);   // + บริษัทที่เป็นข่าวแรงวันนี้ โผล่ชั่วคราว   // ตึกโผล่เฉพาะ S+ / ติดดาว / ถือในพอร์ต ที่เหลือเป็นสวนหรือที่โล่ง
     $('#scene').innerHTML=cityScene(list,W,DATA,J.macro); positionCity(); $('#scene').style.background=NIGHT_C?'linear-gradient(#16224a 0 35%,#3d6f53 35%)':'linear-gradient(#9bd8ff 0 35%,#8fd77c 35%)';
     $('#mtitle').textContent='🏙️ '+cityName()+' ✏️'; $('#msub').textContent='หุ้นที่คุณกด ⭐ ('+fav.length+') + ตัวท็อปของวัน · แต่ละตัวไปไหนขึ้นกับตัวเลขจริง · ชี้/แตะตึกเพื่อดูชื่อ · กดค้างลาก หรือปุ่มลูกศร เพื่อเลื่อนเมือง';
   } else if(m==='home'){
