@@ -30,7 +30,7 @@ function fx3dCloudTex(){ if(FX3D.ctex) return FX3D.ctex; const c=document.create
   const t=new FX3D.T.CanvasTexture(c); t.colorSpace=FX3D.T.SRGBColorSpace; return FX3D.ctex=t; }
 /* 1) บินผ่านเมฆ: mid() ทำงานตอนเมฆหนาสุด (สลับฉาก/ย้ายกล้อง) คืน Promise · เครื่องที่ยังไม่พร้อมคืน null */
 function fx3dClouds(mid,opt){ if(!FX3D.ready||FX3D.flying) return null; opt=opt||{}; const T=FX3D.T, S=FX3D.scene, cam=FX3D.cam, tex=fx3dCloudTex();
-  FX3D.flying=true; const g=new T.Group(), dur=opt.dur||1300, tint=opt.night?0x9aa6c8:0xffffff;
+  FX3D.flying=true; if(typeof sfx==='function') sfx('whoosh'); const g=new T.Group(), dur=opt.dur||1300, tint=opt.night?0x9aa6c8:0xffffff;
   for(let i=0;i<70;i++){ const m=new T.SpriteMaterial({map:tex,color:tint,transparent:true,depthWrite:false,opacity:0}); const s=new T.Sprite(m); const z=-6-Math.random()*70, sp=4+Math.random()*9;
     s.position.set((Math.random()-.5)*sp*2.2,(Math.random()-.5)*sp*1.4,z); const k=5+Math.random()*9; s.scale.set(k,k*.62,1); s.material.rotation=Math.random()*6.28; g.add(s); }
   const cover=new T.Mesh(new T.PlaneGeometry(400,400),new T.MeshBasicMaterial({color:tint,transparent:true,opacity:0,depthWrite:false})); cover.position.z=-3; cover.renderOrder=9;
@@ -66,7 +66,7 @@ function fx3dWeather(kind){ if(!FX3D.ready) return false; const T=FX3D.T, S=FX3D
       geo.attributes.position.needsUpdate=true; return true; }};
   FX3D.wx={pts,job,kind}; FX3D.jobs.add(job); fx3dKick(); return true; }
 /* 3) พลุกระดาษ 3 มิติ ที่จุดบนจอ (x,y เป็นพิกเซล) */
-function fx3dConfetti(x,y,n){ if(!FX3D.ready) return false; const T=FX3D.T, S=FX3D.scene, cam=FX3D.cam; n=n||(innerWidth<700?90:160);
+function fx3dConfetti(x,y,n){ if(typeof sfx==='function') sfx('pop'); if(!FX3D.ready) return false; const T=FX3D.T, S=FX3D.scene, cam=FX3D.cam; n=n||(innerWidth<700?90:160);
   cam.position.set(0,0,10); cam.rotation.set(0,0,0); cam.updateMatrixWorld();
   const v=new T.Vector3((x/innerWidth)*2-1,-(y/innerHeight)*2+1,.5).unproject(cam), dir=v.sub(cam.position).normalize(), o=cam.position.clone().add(dir.multiplyScalar(10/Math.abs(dir.z)*.9));
   const geo=new T.PlaneGeometry(.22,.12), mat=new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true}); const mesh=new T.InstancedMesh(geo,mat,n);

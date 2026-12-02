@@ -145,6 +145,7 @@ header small{display:block;font-size:12px;color:var(--mut);font-weight:500}
 <script src="theme.js"></script>
 <script src="newsui.js"></script>
 <script src="pf.js"></script>
+<script src="pwa.js"></script>
 <script>
 (async function(){
 const $=s=>document.querySelector(s);
@@ -361,15 +362,30 @@ async function loadPNews(open){
   if(!items.length){ el.textContent='ยังไม่มีข่าวของหุ้นในพอร์ต'; return; }
   el.className=''; el.innerHTML='<ul class="nwlist">'+items.slice(0,8).map(x=>'<li><a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer"><b style="font-size:11px;background:#f1edff;color:#5c4aa8;border-radius:6px;padding:1px 6px;margin-right:4px">'+esc(x._t)+'</b>'+(newsMood(x.t||'')>0?'🟢 ':newsMood(x.t||'')<0?'🔴 ':'')+esc(x.t||'')+'<br><small>'+esc(x.p||'')+' · '+newsAgo(x.ts)+'</small></a></li>').join('')+'</ul>';
 }
+let LMODE='m';
+const MK=PF.today().slice(0,7), MSTART=MK+'-01';
+/* ผลงานเดือนนี้ของพอร์ตจริง: เทียบราคาวันนี้กับราคาปิดวันสุดท้ายของเดือนก่อน (ล็อตที่ซื้อในเดือนนี้ใช้ราคาที่ซื้อ) */
+async function monthPct(){ const lots=PF.realLots(st).filter(l=>l.s!=='s'), pos=PF.summary(PF.realLots(st),DATA,DDATE).pos.filter(p=>p.q>1e-9&&p.px!=null); if(!pos.length) return null;
+  const prev=(()=>{ const d=new Date(MSTART+'T12:00:00'); d.setDate(d.getDate()-1); return d.toISOString().slice(0,10); })(); let base=0, now=0;
+  for(const p of pos){ const c=await closeOn(p.t,prev); for(const o of p.open){ const b=o.dt>=MSTART?o.px:(c?c.px:null); if(b==null) continue; base+=o.q*b; now+=o.q*p.px; } }
+  return base>0?(now/base-1)*100:null; }
 async function league(S){
-  const el=$('#league'); if(!el) return; const SIMV=!!port().sim, k=SIMV?'s':'t';
-  const RS=PF.summary(PF.realLots(st),DATA,DDATE), sp=st.ports.find(p=>p.sim);
-  const me={name:'คุณ',t:SIMV?(sp&&sp.lots.length?PF.simTotals(sp,DATA,DDATE).ret:null):(RS.pos.some(p=>p.q>1e-9)||RS.realized?RS.totPct:null),me:1};
-  const hd=el.parentNode.querySelector('h2 .sub'); if(hd) hd.textContent=SIMV?'ลีกพอร์ตซ้อม $10,000':'เทียบเป็น % เท่านั้น'; let fr=[]; try{ fr=JSON.parse(localStorage.getItem('friends')||'[]'); }catch(e){}
-  const draw=list=>{ list.sort((a,b)=>(b.t==null?-1e9:b.t)-(a.t==null?-1e9:a.t)); el.innerHTML=list.map((x,i)=>'<div class="'+(x.me?'me':'')+'"><b>'+(x.t==null?'·':['🥇','🥈','🥉'][i]||i+1)+'</b><span>'+esc(x.name)+'</span><b class="'+cls(x.t)+'">'+(x.t==null?'ยังไม่มีพอร์ต':pct(x.t))+'</b></div>').join('')
-    +(fr.length?'':'<div style="background:none;padding:2px 0;font-size:12px;color:var(--mut)">ยังไม่มีเพื่อน · เพิ่มเพื่อนได้จากปุ่ม 👥 เพื่อน ในหมู่บ้าน</div>'); };
+  const el=$('#league'); if(!el) return; const SIMV=!!port().sim;
+  // ถ้วยแชมป์: เดือนที่แล้วเราอยู่อันดับ 1 ของลีกเพื่อน (มีผู้เล่นอย่างน้อย 2 คน)
+  try{ const ls=JSON.parse(localStorage.getItem('leagueSave')||'null'); if(ls&&ls.mk&&ls.mk!==MK&&!ls.awarded){ if(ls.rank===1&&ls.n>=2){ localStorage.setItem('cups',String((+localStorage.getItem('cups')||0)+1)); toast('🏆 คุณเป็นแชมป์ลีกเพื่อนเดือน '+ls.mk+'! ถ้วยไปตั้งที่สนามหน้าบ้านแล้ว'); } ls.awarded=1; localStorage.setItem('leagueSave',JSON.stringify(ls)); } }catch(e){}
+  const RS=PF.summary(PF.realLots(st),DATA,DDATE), sp=st.ports.find(p=>p.sim), mm=SIMV?null:await monthPct();
+  if(mm!=null){ try{ const o=JSON.parse(localStorage.getItem('pfPct')||'{}')||{}; o.m=+mm.toFixed(2); o.mk=MK; localStorage.setItem('pfPct',JSON.stringify(o)); }catch(e){} }
+  const mode=SIMV?'s':LMODE, val=o=>!o||!o.pf?null:mode==='m'?(o.pf.mk===MK&&o.pf.m!=null?o.pf.m:null):mode==='s'?(o.pf.s!=null?o.pf.s:null):(o.pf.t!=null?o.pf.t:null);
+  const meV=SIMV?(sp&&sp.lots.length?PF.simTotals(sp,DATA,DDATE).ret:null):mode==='m'?mm:(RS.pos.some(p=>p.q>1e-9)||RS.realized?RS.totPct:null);
+  const me={name:'คุณ',t:meV,me:1}; let fr=[]; try{ fr=JSON.parse(localStorage.getItem('friends')||'[]'); }catch(e){}
+  const hd=el.parentNode.querySelector('h2 .sub'); if(hd) hd.innerHTML=SIMV?'ลีกบ้านตุ๊กตา $10,000':'<span class="lm" data-m="m" style="cursor:pointer;'+(mode==='m'?'font-weight:800;color:var(--ink)':'')+'">เดือนนี้</span> · <span class="lm" data-m="t" style="cursor:pointer;'+(mode==='t'?'font-weight:800;color:var(--ink)':'')+'">ตั้งแต่เริ่ม</span>';
+  el.parentNode.querySelectorAll('.lm').forEach(x=>x.onclick=()=>{ LMODE=x.dataset.m; league(S); });
+  const draw=list=>{ list.sort((a,b)=>(b.t==null?-1e9:b.t)-(a.t==null?-1e9:a.t)); el.innerHTML=list.map((x,i)=>'<div class="'+(x.me?'me':'')+'"><b>'+(x.t==null?'·':['🥇','🥈','🥉'][i]||i+1)+'</b><span>'+esc(x.name)+'</span><b class="'+cls(x.t)+'">'+(x.t==null?'ยังไม่มีข้อมูล':pct(x.t))+'</b></div>').join('')
+    +(mode==='m'&&!SIMV?'<div style="background:none;padding:2px 0;font-size:12px;color:var(--mut)">🏆 จบเดือนใครอันดับ 1 ได้ถ้วยไปตั้งที่บ้าน</div>':'')
+    +(fr.length?'':'<div style="background:none;padding:2px 0;font-size:12px;color:var(--mut)">ยังไม่มีเพื่อน · เพิ่มเพื่อนได้จากปุ่ม 👥 เพื่อน ในหมู่บ้าน</div>');
+    if(mode==='m'&&!SIMV&&me.t!=null){ const ranked=list.filter(x=>x.t!=null), rk=ranked.findIndex(x=>x.me)+1; try{ localStorage.setItem('leagueSave',JSON.stringify({mk:MK,rank:rk,n:ranked.length})); }catch(e){} } };
   draw([me]);
-  if(fr.length&&window.SBAPI){ const L=await Promise.all(fr.slice(0,12).map(async f=>{ const o=await SBAPI.friend(f.uid).catch(()=>null); return {name:(o&&o.name)||f.name||'เพื่อน',t:o&&o.pf&&o.pf[k]!=null?o.pf[k]:null}; })); draw([me,...L]); }
+  if(fr.length&&window.SBAPI){ const L=await Promise.all(fr.slice(0,12).map(async f=>{ const o=await SBAPI.friend(f.uid).catch(()=>null); return {name:(o&&o.name)||f.name||'เพื่อน',t:val(o)}; })); draw([me,...L]); }
 }
 function portMenu(P){
   $('#modal').innerHTML='<div class="pop"><h3>⚙️ ตั้งค่าพอร์ต</h3><div class="fld">ชื่อพอร์ต<input id="pn" maxlength="24" value="'+esc(P.name)+'"></div><div style="display:flex;gap:6px"><button class="btn" id="pok" style="flex:1">บันทึก</button>'+(st.ports.length>1?'<button class="btn red" id="pdel">ลบพอร์ตนี้</button>':'')+'<button class="btn ghost" id="pcl">ปิด</button></div><div class="err" id="perr" style="margin-top:8px"></div></div>';

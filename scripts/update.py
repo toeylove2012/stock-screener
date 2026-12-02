@@ -296,7 +296,22 @@ def main(tk_cls=None, universe=None, workers=WORKERS, yf_mod=None):
     if ok < MIN_OK_RATIO * len(results):
         print("ดึงสำเร็จน้อยเกินไป ไม่เขียนทับ data.json"); sys.exit(1)
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7)))
-    json.dump({"updated_at": now.isoformat(timespec="minutes"), "ok": ok, "kept": kept, "macro": mac, "stocks": stocks},
+    # สมาชิกใหม่/ออกจากดัชนี: เทียบรายชื่อกับ data.json รอบก่อน เก็บย้อนหลัง 45 วัน (ใช้ทำขบวนต้อนรับ/งานอำลาในเมือง)
+    idx = []
+    try:
+        old = json.load(open(OUT, encoding="utf-8"))
+        idx = [x for x in old.get("idx", []) if (now.date() - datetime.date.fromisoformat(x["d"])).days <= 45]
+        ot = {d["t"]: d for d in old.get("stocks", [])}
+        nt = {d["t"]: d for d in stocks}
+        if len(ot) > 300 and len(nt) > 300:   # กันกรณีดึงข้อมูลพลาดทั้งชุด
+            today = now.date().isoformat()
+            for t in sorted(set(nt) - set(ot)):
+                idx.append({"t": t, "n": nt[t].get("n", t), "a": "in", "d": today})
+            for t in sorted(set(ot) - set(nt)):
+                idx.append({"t": t, "n": ot[t].get("n", t), "a": "out", "d": today})
+    except Exception as e:
+        print("ข้ามการเทียบสมาชิกดัชนี:", e)
+    json.dump({"updated_at": now.isoformat(timespec="minutes"), "ok": ok, "kept": kept, "macro": mac, "idx": idx[-60:], "stocks": stocks},
               open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
 if __name__ == "__main__":

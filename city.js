@@ -50,6 +50,10 @@ function placesFor(d,M,fav){
   const L=d.life||{}, out=[], P=v=>(v>=0?'+':'')+v.toFixed(1)+'%', x=(typeof newsOf==='function')?newsOf(d):null, t1=(d.tech||{}).r1m, own='hq:'+d.t;
   if(NIGHT_C) return [[fav?'home':own, fav?'ดึกแล้ว กลับบ้านคุณ 🌙':'ดึกแล้ว กลับที่พัก 🌙']];
   const cty=fav?'ks':(typeof HQ_AT!=='undefined'&&HQ_AT[d.t]?HQ_AT[d.t].city:null), loc=t=>localOf(t,cty), at=k=>PLACES[k]?PLACES[k].n:'';
+  // 🏖️ ตลาดหุ้นอเมริกาปิด (วันหยุดจริง/เสาร์-อาทิตย์) → ทุกคนพักผ่อนในเมือง
+  if(typeof window!=='undefined'&&window.MARKET_OFF){ const o=[]; if(loc('fun')) o.push([loc('fun'),'ตลาดหุ้นปิด ('+window.MARKET_OFF+') ไปเที่ยวพักผ่อน '+PLACES[loc('fun')].e]); if(loc('cafe')) o.push([loc('cafe'),'วันหยุด นั่งจิบกาแฟชิลๆ ☕']); o.push(['walk','เดินเล่นวันหยุด 🚶']); return o; }
+  // 📢 วันนี้ประกาศงบ (ปฏิทินบริษัทจริง) → ขึ้นเวทีที่ตลาดหลักทรัพย์
+  { const ev=typeof window!=='undefined'&&window.EVENTS&&window.EVENTS[d.t]; if(ev&&ev.e&&ev.e===window.US_DAY) out.push(['exchange','วันนี้ขึ้นเวทีประกาศงบ! 📢']); }
   // 😊 ด้านร้าย: ราคาร่วง → แวะคาเฟ่ใกล้ๆ ทำใจ (ร่วงหนักมากค่อยลาพักร้อนบินไปทะเล)
   if(d.chg!=null&&d.chg<=-3){ if(d.chg<=-8||!loc('cafe')) out.push(['icecream','โดนเทขายหนัก '+P(d.chg)+' ขอลาพักร้อนไปนั่งกินไอติมริมหาด 🏖️']); else out.push([loc('cafe'),'เมื่อวานโดนเทขาย '+P(d.chg)+' ขอแวะคาเฟ่ใกล้ๆ นั่งทำใจ ☕']); }
   else if(L.happy!=null&&L.happy<=12) out.push([loc('cafe')||'icecream','ราคาเดือนนี้ '+(t1==null?'ลงต่อเนื่อง':P(t1))+' ใจห่อเหี่ยว ไปนั่งคาเฟ่เงียบๆ ☕']);

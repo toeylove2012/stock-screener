@@ -2,12 +2,16 @@
    ไม่ล็อกอินก็ใช้เว็บได้ตามปกติ (เก็บในเบราว์เซอร์เหมือนเดิม) */
 (function(){
   const SB_URL='https://wccklznlpjrnrwlcmhoh.supabase.co', SB_KEY='sb_publishable_kD4CzODC9P6vCI1ehdIWWQ_AjBDHfar';
-  const SYNC=['wl','hqSeen2','lmSeen','trophy','quest','tour1','share','cityName','pred','friends','pfPct'];
+  const SYNC=['wl','hqSeen2','lmSeen','trophy','quest','tour1','share','cityName','pred','friends','pfPct','coins','streak','quiz','school','decor','cups','leagueSave','dramaDay'];
   const PRIV=['pf','pfHide','alerts'];   // พอร์ตจริง (จำนวนเงิน) เก็บแยกตาราง user_private ที่อ่านได้เฉพาะเจ้าของ เพื่อนอ่านไม่ได้            // คีย์ที่เก็บขึ้นบัญชี
   if(!window.supabase||!window.supabase.createClient) return;
   const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
   window.SB=sb;
-  window.SBAPI={ friend: async uid=>{ const { data, error }=await sb.from('user_state').select('data').eq('user_id',uid).maybeSingle(); if(error||!data||!data.data) return null; const o=data.data; let w=[]; try{ w=JSON.parse(o.wl||'[]'); }catch(e){} let pf=null; try{ pf=o.pfPct?JSON.parse(o.pfPct):null; }catch(e){} return {name:o.name,w:new Set(w),pf}; } };
+  window.SBAPI={
+    // สติกเกอร์ฝากไว้ที่บ้านเพื่อน (ตาราง house_msgs: เขียนได้เฉพาะในนามตัวเอง อ่านได้เฉพาะผู้รับ/ผู้ส่ง)
+    sticker: async (to,st)=>{ if(!user) return 'login'; const m=user.user_metadata||{}; const { error }=await sb.from('house_msgs').insert({from_id:user.id,to_id:to,sticker:st,from_name:(m.full_name||m.name||'เพื่อน').split(' ')[0]}); return error?(/relation|does not exist|schema/i.test(error.message)?'notable':'err'):'ok'; },
+    stickers: async ()=>{ if(!user) return []; const { data, error }=await sb.from('house_msgs').select('id,sticker,from_name,created_at').eq('to_id',user.id).order('created_at',{ascending:false}).limit(20); return error?[]:data||[]; },
+    friend: async uid=>{ const { data, error }=await sb.from('user_state').select('data').eq('user_id',uid).maybeSingle(); if(error||!data||!data.data) return null; const o=data.data; let w=[]; try{ w=JSON.parse(o.wl||'[]'); }catch(e){} let pf=null; try{ pf=o.pfPct?JSON.parse(o.pfPct):null; }catch(e){} return {name:o.name,w:new Set(w),pf}; } };
   let user=null, pushT=0, privT=0, applying=false, privOK=true;
   const LS=window.localStorage, protoSet=Storage.prototype.setItem, rawSet=(k,v)=>protoSet.call(LS,k,v);
   const readLocal=()=>{ const o={}; SYNC.forEach(k=>{ const v=LS.getItem(k); if(v!=null) o[k]=v; }); return o; };
@@ -29,8 +33,8 @@
     const remote=(data&&data.data)||{}, local=readLocal(), first=!LS.getItem('sbMerged:'+user.id);
     let merged=Object.assign({},local,remote);
     if(first){ // เครื่องนี้ล็อกอินครั้งแรก: รวมดาวในเครื่องกับในบัญชีเข้าด้วยกัน ไม่ทิ้งของใคร
-      SYNC.forEach(k=>{ if(k==='trophy'){ const m=Math.max(+remote[k]||0,+local[k]||0); if(m) merged[k]=String(m); return; }
-        if(['quest','tour1','share','cityName','pred','pfPct'].includes(k)) return; if(k==='friends'){ const m={}; [...arr(remote[k]),...arr(local[k])].forEach(f=>m[f.uid]=f); const u=Object.values(m); if(u.length) merged[k]=JSON.stringify(u); return; } const u=[...new Set([...arr(remote[k]),...arr(local[k])])]; if(u.length) merged[k]=JSON.stringify(u); });
+      SYNC.forEach(k=>{ if(k==='trophy'||k==='coins'||k==='cups'){ const m=Math.max(+remote[k]||0,+local[k]||0); if(m) merged[k]=String(m); return; }
+        if(['quest','tour1','share','cityName','pred','pfPct','streak','quiz','leagueSave','dramaDay'].includes(k)||(k==='school'&&remote[k])) return; if(k==='friends'){ const m={}; [...arr(remote[k]),...arr(local[k])].forEach(f=>m[f.uid]=f); const u=Object.values(m); if(u.length) merged[k]=JSON.stringify(u); return; } const u=[...new Set([...arr(remote[k]),...arr(local[k])])]; if(u.length) merged[k]=JSON.stringify(u); });
       rawSet('sbMerged:'+user.id,'1'); }
     let changed=await pullPriv(first); applying=true; SYNC.forEach(k=>{ if(merged[k]!=null&&merged[k]!==LS.getItem(k)){ rawSet(k,merged[k]); changed=true; } }); applying=false;
     if(first||JSON.stringify(remote)!==JSON.stringify(merged)) await push();

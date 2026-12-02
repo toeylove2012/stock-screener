@@ -77,6 +77,7 @@ function homeIsoScene(list,N){
   // กรอบบ้าน (พิกัดภาพ) สำหรับปุ่มเข้าบ้าน
   const c1=P(hx,hy+hd,0), c2=P(hx+hw,hy,0), c3=P(hx,hy,topZ+80), bot=P(hx+hw,hy+hd,0);
   const box={x:c1[0],y:c3[1],w:c2[0]-c1[0],h:bot[1]-c3[1]};
+  if(typeof window.homeDecorSVG==='function') s+=window.homeDecorSVG(K,N);   // ของแต่งบ้านที่ซื้อจากร้าน
   return {svg:'<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>',box,style:h,n:Object.keys(byK).length,label:(sz===3?'คฤหาสน์ · ':sz===2?'2 ชั้น · ':'')+lab+(h.sec?' (สายหลัก: '+h.sec+')':'')};
 }
 /* ---------------- ห้องในบ้าน ---------------- */
