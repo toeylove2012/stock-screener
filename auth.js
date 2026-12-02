@@ -2,7 +2,7 @@
    ไม่ล็อกอินก็ใช้เว็บได้ตามปกติ (เก็บในเบราว์เซอร์เหมือนเดิม) */
 (function(){
   const SB_URL='https://wccklznlpjrnrwlcmhoh.supabase.co', SB_KEY='sb_publishable_kD4CzODC9P6vCI1ehdIWWQ_AjBDHfar';
-  const SYNC=['wl','hqSeen2','lmSeen','trophy','quest','tour1','share','cityName','pred','friends','pfPct','coins','streak','quiz','school','decor','cups','leagueSave','dramaDay','onb'];
+  const SYNC=['wl','hqSeen2','lmSeen','trophy','quest','tour1','share','cityName','pred','friends','pfPct','coins','streak','quiz','school','decor','cups','leagueSave','dramaDay','onb','fcode'];
   const PRIV=['pf','pfHide','alerts'];   // พอร์ตจริง (จำนวนเงิน) เก็บแยกตาราง user_private ที่อ่านได้เฉพาะเจ้าของ เพื่อนอ่านไม่ได้            // คีย์ที่เก็บขึ้นบัญชี
   if(!window.supabase||!window.supabase.createClient) return;
   const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
@@ -11,6 +11,8 @@
     // สติกเกอร์ฝากไว้ที่บ้านเพื่อน (ตาราง house_msgs: เขียนได้เฉพาะในนามตัวเอง อ่านได้เฉพาะผู้รับ/ผู้ส่ง)
     sticker: async (to,st)=>{ if(!user) return 'login'; const m=user.user_metadata||{}; const { error }=await sb.from('house_msgs').insert({from_id:user.id,to_id:to,sticker:st,from_name:(m.full_name||m.name||'เพื่อน').split(' ')[0]}); return error?(/relation|does not exist|schema/i.test(error.message)?'notable':'err'):'ok'; },
     stickers: async ()=>{ if(!user) return []; const { data, error }=await sb.from('house_msgs').select('id,sticker,from_name,created_at').eq('to_id',user.id).order('created_at',{ascending:false}).limit(20); return error?[]:data||[]; },
+    // หาเพื่อนจากรหัส 6 ตัว (เห็นได้เฉพาะบ้านที่เปิดแชร์)
+    byCode: async code=>{ const { data, error }=await sb.from('user_state').select('user_id,data').eq('data->>fcode',String(code).toUpperCase().trim()).limit(1); if(error||!data||!data.length) return null; return {uid:data[0].user_id,name:(data[0].data||{}).name||'เพื่อน'}; },
     friend: async uid=>{ const { data, error }=await sb.from('user_state').select('data').eq('user_id',uid).maybeSingle(); if(error||!data||!data.data) return null; const o=data.data; let w=[]; try{ w=JSON.parse(o.wl||'[]'); }catch(e){} let pf=null; try{ pf=o.pfPct?JSON.parse(o.pfPct):null; }catch(e){} return {name:o.name,w:new Set(w),pf}; } };
   let user=null, pushT=0, privT=0, applying=false, privOK=true;
   const LS=window.localStorage, protoSet=Storage.prototype.setItem, rawSet=(k,v)=>protoSet.call(LS,k,v);
