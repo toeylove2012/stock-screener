@@ -256,7 +256,7 @@ function blockLot(id,x0,y0,N,r,ind){ const grass=N?'#3f7d4f':'#86d06f', sand=N?'
   const trees=n=>{ let s=''; const pts=[]; for(let i=0;i<n;i++){ const p=[g+.4+r()*(W-.8),h+.4+r()*(W-.8)]; pts.push(p); } pts.sort((a,b)=>a[0]+a[1]-b[0]-b[1]).forEach(p=>{ s+=tree(p[0],p[1],.55+r()*.35,N,palm&&r()<.6?'palm':'round'); }); return s; };
   if(id==='ks') return field(g+.1,h+.1,W-.2,W-.2,N,[N?'#8a8a3a':'#e6c74a',N?'#5f7a3a':'#9fd36a',N?'#7a6a3a':'#d9b56a'][Math.floor(r()*3)]);
   if(id==='az'){ let s=''; for(let i=0;i<3;i++) s+=cactus(g+.5+r()*(W-1),h+.5+r()*(W-1)); return s; }
-  if(ind){ const q=r(); if(q<.4) return quad(g+.3,h+.3,W-.6,W-.6,0,N?'#4f6a45':'#a9c98a',0)+trees(2); if(q<.7) return cyl(g+1.2,h+1.4,.45,30,'#e8ecf2')+cyl(g+2.4,h+2.4,.45,30,'#dde3ea'); return quad(g+.4,h+.4,W-.8,W-.8,0,N?'#6b6253':'#cbbf9f',0); }
+  if(ind){ const q=r(); if(q<.55) return quad(g+.3,h+.3,W-.6,W-.6,0,N?'#4f6a45':'#a9c98a',0)+trees(1+Math.floor(r()*3)); if(q<.68) return cyl(g+1.2,h+1.4,.45,30,'#e8ecf2')+cyl(g+2.4,h+2.4,.45,30,'#dde3ea'); return quad(g+.4,h+.4,W-.8,W-.8,0,N?'#6b6253':'#cbbf9f',0); }
   const dense=id==='nyc'||id==='chi'||id==='bos'||id==='sf', k=r();
   if(k<.08){ let s=quad(g+.1,h+.1,W-.2,W-.2,0,'#8f97a6',0); for(let i=1;i<8;i++){ const a=g+.1+i*(W-.2)/8; s+=line([a,h+.3],[a,h+1.4])+line([a,h+W-1.4],[a,h+W-.3]); } return s+tree(g+.2,h+W/2,.5,N)+tree(g+W-.2,h+W/2,.5,N); }   // ลานจอดรถใหญ่
   if(k<.22&&!dense){ let s=''; const m=.5; s+=pth([iso(cx,h+m),iso(g+W-m,cy),iso(cx,h+W-m),iso(g+m,cy)],sand,0)+pth([iso(cx,h+m+.7),iso(g+W-m-.7,cy),iso(cx,h+W-m-.7),iso(g+m+.7,cy)],N?'#356c43':'#74c25e',0); [[cx,h+m],[g+W-m,cy],[g+m,cy],[cx,h+W-m]].forEach(q=>{ s+=quad(q[0]-.08,q[1]-.08,.16,.16,0,'#fff',0); }); return s+tree(g+.3,h+.3,.6,N)+tree(g+W-.3,h+W-.3,.6,N); }   // สนามเบสบอล
@@ -446,7 +446,11 @@ function cityScene(hq,fav,all,M){ if(M) CITY_M=M;
   // แผ่นดินหลัก + หาด
   s+=mapPoly(USA,N?'#a8956a':'#f3d99b',12)+mapPoly(USA,N?'#2f6a42':'#79c25d',0);
   s+=mapPoly(DESERT,N?'#8a7a52':'#ecd49a',0)+mapPoly(PLAINS,N?'#5f7a3a':'#cfe08a',0);
-  LAKES.forEach(([x,y,a,b])=>{ s+=mapPoly(Array.from({length:24},(_,i)=>[x+Math.cos(i/24*6.283)*a,y+Math.sin(i/24*6.283)*b]),sea,2); });
+  // ทะเลสาบใหญ่ (Great Lakes): ขอบหยักแบบธรรมชาติ + หาด + น้ำตื้นขอบ + คลื่น
+  LAKES.forEach(([x,y,a,b],li)=>{ const lr=rng('lake'+li), ph=[lr()*6,lr()*6,lr()*6], n=48;
+    const shape=k=>Array.from({length:n},(_,i)=>{ const t=i/n*6.283, w=1+.13*Math.sin(3*t+ph[0])+.08*Math.sin(5*t+ph[1])+.05*Math.sin(9*t+ph[2]); return [x+Math.cos(t)*(a*w+k),y+Math.sin(t)*(b*w+k)]; });
+    s+=mapPoly(shape(.55),N?'#8f8a6c':'#e9d9a6',0)+mapPoly(shape(.2),N?'#2f6c8f':'#8fd8f2',0)+mapPoly(shape(-.25),N?'#255a82':'#5cc3ee',1.2);
+    for(let i=0;i<Math.round(a*b/3);i++){ const t=lr()*6.283, rr=Math.sqrt(lr())*.6, q=iso(x+Math.cos(t)*a*rr,y+Math.sin(t)*b*rr); s+='<path d="M'+f1(q[0])+' '+f1(q[1])+' q10 -6 20 0 q10 6 20 0" stroke="#fff" stroke-width="3" fill="none" opacity=".45" stroke-linecap="round"/>'; } });
   s+='<path d="M'+[[106,4],[108,24],[112,46],[110,64],[106,80],[109,90]].map(p=>iso(p[0],p[1]).map(f1).join(' ')).join(' L')+'" stroke="'+sea+'" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
   // ป้ายประเทศ
   [['แคนาดา',60,-12],['เม็กซิโก',56,104],['มหาสมุทรแปซิฟิก',-14,68],['มหาสมุทรแอตแลนติก',190,60],['อ่าวเม็กซิโก',112,104]].forEach(([t,x,y])=>{ const p=iso(x,y); s+='<text x="'+f1(p[0])+'" y="'+f1(p[1])+'" text-anchor="middle" font-size="180" font-weight="900" fill="#fff" opacity=".45" font-family="system-ui,sans-serif">'+t+'</text>'; });
