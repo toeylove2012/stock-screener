@@ -848,7 +848,7 @@ function show(m){
     houseLevel(); const W=window.VIEW?new Set(window.VIEW.w):new Set(PF_HELD()); list=DATA.filter(d=>W.has(d.t)).sort((a,b)=>(b.pw||0)-(a.pw||0)).slice(0,innerWidth<600?15:40);
     $('#scene').innerHTML=homeScene(list);
     $('#mtitle').textContent=window.VIEW?'🏡 บ้านของ '+window.VIEW.name:'🏡 บ้านของฉัน'; $('#msub').textContent=(list.length?'🔑 ลูกบ้าน '+list.length+' ตัว (หุ้นที่ถือจริง) · บ้านโตตามจำนวนหุ้นและมูลค่าพอร์ต · ':'')+(HOME_STYLE?HOME_STYLE.label+(HOME_STYLE.n?' · มีของแปลกๆ '+HOME_STYLE.n+' ชิ้นโผล่มาในบ้าน มาจากหุ้นตัวไหนนะ 🤔':''):'')+(NIGHT?' · กลางคืนแล้ว บางตัวหลับ 💤':'');
-    if(!list.length) $('#emptyBox').innerHTML=window.VIEW?'<div class="glass empty"><h2>บ้านของเพื่อนยังว่าง 🏚️</h2><p>เพื่อนยังไม่ได้จดหุ้นที่ซื้อในบัญชีบ้าน</p></div>':'<div class="glass empty"><h2>บ้านยังว่างอยู่ 🏚️</h2><p>ลูกบ้านคือหุ้นที่คุณ<b>ซื้อจริง</b> · จดไว้ใน 📒 บัญชีบ้าน แล้วหุ้นตัวนั้นจะได้กุญแจ 🔑 ย้ายเข้ามา<br>ยิ่งมีหุ้นหลายตัวหรือมูลค่าพอร์ตสูงขึ้น บ้านจะยิ่งใหญ่และสวยขึ้น</p><a class="btn" href="portfolio.html">📒 จดหุ้นที่ซื้อ</a> <a class="btn alt" href="portfolio.html?doll=1" id="tryDoll">🎮 ยังไม่ได้ซื้อ? ลองบ้านตุ๊กตาก่อน</a></div>';
+    if(!list.length) $('#emptyBox').innerHTML=window.VIEW?'<div class="glass empty"><h2>บ้านของเพื่อนยังว่าง 🏚️</h2><p>เพื่อนยังไม่ได้จดหุ้นที่ซื้อในบัญชีบ้าน</p></div>':'<div class="glass empty"><h2>บ้านยังว่างอยู่ 🏚️</h2><p>ลูกบ้านคือหุ้นที่คุณ<b>ซื้อจริง</b> · จดไว้ใน 📒 บัญชีบ้าน แล้วหุ้นตัวนั้นจะได้กุญแจ 🔑 ย้ายเข้ามา<br>ยิ่งมีหุ้นหลายตัวหรือมูลค่าพอร์ตสูงขึ้น บ้านจะยิ่งใหญ่และสวยขึ้น</p><a class="btn" href="portfolio.html">📒 จดหุ้นที่ซื้อ</a> <a class="btn alt" href="portfolio.html?doll=1" id="tryDoll">🎮 ยังไม่ได้ซื้อ? ลองพอร์ตซ้อม (เงินปลอม) ก่อน</a></div>';
   } else {
     list=DATA.filter(d=>d.tier==='S+').sort((a,b)=>b.pw-a.pw).slice(0,innerWidth<600?12:30);
     $('#scene').innerHTML=hallScene();
@@ -1107,7 +1107,7 @@ function openMenu(){ const t=menuTodo(), c=COIN.get(), s=LSget('streak',{n:0}), 
     })[id](); }); }
 function pwaSync(){ if(!window.PWA) return; PWA.saveState({alerts:PF.alerts(),held:PF_HELD(),wl:[...getW()]}); if(PWA.notifyOn()) PWA.checkNow(); }
 /* ----- 🧭 เริ่มต้น 5 ขั้น (วันแรก) ----- */
-const ONB=[['tap','👆','แตะตัวละครหรือตึกสักตัว','ดูว่าบริษัทนี้ทำอะไร วันนี้รู้สึกยังไง'],['quiz','❓','ตอบ "ทายใจเมือง" 1 ข้อ','เทียบ 2 บริษัทแบบง่ายๆ ได้เหรียญด้วย'],['star','⭐','ติดดาวหุ้นที่สนใจ 1 ตัว','ตึกบริษัทนั้นจะเปิดในเมือง'],['house','🎮','ลองบ้านตุ๊กตา หรือจดหุ้นที่ซื้อจริง','หุ้นที่ถือจะย้ายมาเป็นลูกบ้าน'],['school','🏫','เรียนบทแรกในโรงเรียนหุ้น','1 นาที เข้าใจว่าหุ้นคืออะไร']];
+const ONB=[['tap','👆','แตะตัวละครหรือตึกสักตัว','ดูว่าบริษัทนี้ทำอะไร วันนี้รู้สึกยังไง'],['quiz','❓','ตอบ "ทายใจเมือง" 1 ข้อ','เทียบ 2 บริษัทแบบง่ายๆ ได้เหรียญด้วย'],['star','⭐','ติดดาวหุ้นที่สนใจ 1 ตัว','ตึกบริษัทนั้นจะเปิดในเมือง'],['house','🎮','ลองพอร์ตซ้อม (เงินปลอม) หรือจดหุ้นที่ซื้อจริง','หุ้นที่ถือจะย้ายมาเป็นลูกบ้าน'],['school','🏫','เรียนบทแรกในโรงเรียนหุ้น','1 นาที เข้าใจว่าหุ้นคืออะไร']];
 function onbState(){ const o=LSget('onb',{s:{}}); o.s=o.s||{}; if(!o.s.house&&PF.load().ports.some(p=>p.lots.length)) o.s.house=1; return o; }
 function onbHit(k){ if(window.VIEW) return; const o=onbState(); if(o.done||o.s[k]) return; o.s[k]=1; LSset('onb',o); const n=ONB.filter(x=>o.s[x[0]]).length;
   if(n>=ONB.length){ o.done=1; LSset('onb',o); setTimeout(()=>{ xToast('🎉 ครบ 5 ขั้นแล้ว! เป็นชาวเมืองเต็มตัว'); COIN.add(50,'เริ่มต้นครบ'); if(typeof fx3dConfetti==='function') fx3dConfetti(innerWidth/2,innerHeight*.4,200); },700); }
@@ -1128,7 +1128,7 @@ function onbStart(n){ if(window.VIEW) return; const o=onbState(); LSset('onb',o)
 const TOUR=[['🏙️','ยินดีต้อนรับสู่เมืองหุ้น!','ตัวละครแต่ละตัวคือ <b>บริษัทจริงในอเมริกา</b> เช่น บริษัททำชิป บัตรเครดิต หรือน้ำมัน หน้าตาของแต่ละตัวมาจากสิ่งที่บริษัทนั้นทำ'],
  ['📍','ทุกอย่างเกิดจากเรื่องจริง','ตัวละครไปไหน รู้สึกยังไง มาจาก<b>ผลงานจริงของบริษัทเมื่อวาน</b> เช่น ราคาหุ้นพุ่งก็ไปปาร์ตี้ ราคาตกก็ไปกินไอติมทำใจ ข้อมูลอัปเดตทุกเช้า'],
  ['👆','แตะตัวละครเพื่อทำความรู้จัก','จะเห็นว่าบริษัททำธุรกิจอะไร วันนี้เป็นยังไง และ<b>สุขภาพบริษัท 4 ด้าน</b> 💰 เงิน ❤️ สุขภาพ 🎓 การเติบโต 😊 ความสุข'],
- ['🔑','บ้านของคุณ = หุ้นที่ซื้อจริง','บ้านเริ่มจาก<b>บ้านว่าง</b> · ซื้อหุ้นจริงแล้วจดใน <b>📒 บัญชีบ้าน</b> ตัวนั้นจะได้กุญแจย้ายเข้ามา บ้านโตตามจำนวนหุ้นและมูลค่าพอร์ต · ยังไม่ได้ซื้อ กด ☆ ติดดาวไว้ (ตึกบริษัทจะเปิดในเมือง) หรือลอง 🎮 บ้านตุ๊กตา · ล็อกอิน Google เพื่อเก็บไว้ทุกเครื่อง']];
+ ['🔑','บ้านของคุณ = หุ้นที่ซื้อจริง','บ้านเริ่มจาก<b>บ้านว่าง</b> · ซื้อหุ้นจริงแล้วจดใน <b>📒 บัญชีบ้าน</b> ตัวนั้นจะได้กุญแจย้ายเข้ามา บ้านโตตามจำนวนหุ้นและมูลค่าพอร์ต · ยังไม่ได้ซื้อ กด ☆ ติดดาวไว้ (ตึกบริษัทจะเปิดในเมือง) หรือลอง 🎮 พอร์ตซ้อม · ล็อกอิน Google เพื่อเก็บไว้ทุกเครื่อง']];
 function openTour(i){ i=i||0; const t=TOUR[i], last=i===TOUR.length-1;
   $('#modal').innerHTML='<div class="glass pop" style="text-align:center"><div style="font-size:56px;line-height:1.1;margin:6px 0">'+t[0]+'</div><h2 style="margin:4px 0 8px;font-size:20px">'+t[1]+'</h2><p style="font-size:14.5px;line-height:1.6;margin:0 0 12px">'+t[2]+'</p>'
    +'<div style="display:flex;justify-content:center;gap:6px;margin:0 0 12px">'+TOUR.map((_,j)=>'<i style="width:8px;height:8px;border-radius:50%;background:'+(j===i?'#5c4aa8':'#d6dbe6')+'"></i>').join('')+'</div>'

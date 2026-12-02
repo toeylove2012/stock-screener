@@ -279,7 +279,7 @@ function donut(S){
 }
 /* ---------- หน้าหลัก ---------- */
 function tabs(){
-  $('#tabs').innerHTML=st.ports.map(p=>'<button class="tab" data-p="'+p.id+'" aria-pressed="'+(view===p.id)+'">'+(p.sim?'🎮 บ้านตุ๊กตา':'💼 '+esc(p.name))+'</button>').join('')
+  $('#tabs').innerHTML=st.ports.map(p=>'<button class="tab" data-p="'+p.id+'" aria-pressed="'+(view===p.id)+'">'+(p.sim?'🎮 พอร์ตซ้อม':'💼 '+esc(p.name))+'</button>').join('')
     +'<button class="tab add" id="newP">＋ พอร์ตใหม่</button><button class="tab" data-p="wl" aria-pressed="'+(view==='wl')+'">⭐ ติดดาว</button>';
   document.querySelectorAll('.tab[data-p]').forEach(b=>b.onclick=()=>{ view=b.dataset.p; if(view!=='wl'){ st.cur=view; save(); } openT=null; render(); });
   $('#newP').onclick=newPort;
@@ -297,8 +297,8 @@ function render(keepChart){
   const div=open.reduce((s,p)=>s+(p.d&&p.d.div>0?p.val*p.d.div/100:0),0);
   const thbLine=v=>RATE?'<div class="thb">'+M(thb(v))+'</div>':'';
   let h='<div class="col" style="gap:14px">'
-   +'<div class="card hero"><div class="yard">'+(SIM?houseSVG(Object.assign({},S,{val:ST.tot,totPct:ST.ret}),lv)+'<div class="gohome">🎮 บ้านตุ๊กตา · เงินสมมติ ไม่ใช่บ้านจริง</div>':'<a class="gohome" href="home.html#home">🏡 ลูกบ้านทั้งหมดอยู่ที่บ้านของฉัน · ไปดูบ้าน ›</a><div class="ysign">'+(S.pos.length?'<b class="'+cls(S.dayPct)+'">วันนี้ '+pct(S.dayPct)+'</b>':'ยังไม่มีลูกบ้าน')+'</div>')+'<div class="res">'+(res||'')+'</div></div>'
-   +'<div class="sum"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:12.5px;color:var(--mut);font-weight:600">'+(SIM?'บ้านตุ๊กตา (พอร์ตซ้อม) ':'มูลค่าหุ้นของลูกบ้าน · ')+esc(P.name)+'</span><button class="eye" id="eye">'+(hide?'👁️ แสดงตัวเลข':'🙈 ซ่อนตัวเลข')+'</button></div>'
+   +'<div class="card hero"><div class="yard">'+(SIM?houseSVG(Object.assign({},S,{val:ST.tot,totPct:ST.ret}),lv)+'<div class="gohome">🎮 พอร์ตซ้อม · เงินปลอม ไม่นับรวมกับบ้านจริง</div>':'<a class="gohome" href="home.html#home">🏡 ลูกบ้านทั้งหมดอยู่ที่บ้านของฉัน · ไปดูบ้าน ›</a><div class="ysign">'+(S.pos.length?'<b class="'+cls(S.dayPct)+'">วันนี้ '+pct(S.dayPct)+'</b>':'ยังไม่มีลูกบ้าน')+'</div>')+'<div class="res">'+(res||'')+'</div></div>'
+   +'<div class="sum"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:12.5px;color:var(--mut);font-weight:600">'+(SIM?'พอร์ตซ้อม (เงินปลอม) ':'มูลค่าหุ้นของลูกบ้าน · ')+esc(P.name)+'</span><button class="eye" id="eye">'+(hide?'👁️ แสดงตัวเลข':'🙈 ซ่อนตัวเลข')+'</button></div>'
    +(SIM?'<div class="big">'+usd(ST.tot)+'</div><div class="thb">🎮 เงินสมมติ เริ่มที่ '+usd(P.cash0)+' · ผลงาน <b class="'+cls(ST.ret)+'">'+pct(ST.ret)+'</b></div>':'<div class="big">'+M(usd(S.val))+'</div>'+thbLine(S.val))
    +'<div class="kv">'+(SIM?'<span>เงินสดคงเหลือ</span><b>'+usd(ST.cash)+'</b><span>มูลค่าหุ้น</span><b>'+usd(S.val)+'</b>':'')+'<span>วันนี้</span><b class="'+cls(S.day)+'">'+M(usd(S.day,1))+' ('+pct(S.dayPct)+')</b>'
    +'<span>กำไร/ขาดทุนที่ยังไม่ขาย</span><b class="'+cls(S.gain)+'">'+M(usd(S.gain,1))+' ('+pct(S.gainPct)+')</b>'
@@ -314,7 +314,7 @@ function render(keepChart){
        +'<td class="hm">'+(p.px!=null?'$'+p.px.toFixed(2):'—')+'</td><td class="hm '+cls(d.chg)+'">'+(d.chg!=null?pct(d.chg):'')+'</td><td class="hm">'+M(qf(p.q))+'</td><td class="hm">$'+p.avg.toFixed(2)+'</td>'
        +'<td>'+M(usd(p.val))+'<span class="wbar" title="'+p.w.toFixed(1)+'% ของพอร์ต"><i style="width:'+p.w+'%"></i></span></td><td class="'+cls(p.gain)+'">'+M(usd(p.gain,1))+'<br><small>'+pct(g)+'</small></td></tr>'
        +(openT===p.t?'<tr class="lots"><td colspan="7">'+lotsHTML(P,p)+'</td></tr>':''); }).join('')
-     +'</tbody></table></div>':'<div class="empty">🔑 ยังไม่มีลูกบ้าน<br>กด <b>＋ เพิ่มหุ้นที่ซื้อ</b> แล้วจดหุ้นที่คุณซื้อจริง<br>หุ้นตัวนั้นจะได้กุญแจ ย้ายเข้าบ้านของฉันทันที (อยากลองก่อน ใช้ 🎮 บ้านตุ๊กตา ได้)'+quickPicks()+'</div>')+'</div>'
+     +'</tbody></table></div>':'<div class="empty">🔑 ยังไม่มีลูกบ้าน<br>กด <b>＋ เพิ่มหุ้นที่ซื้อ</b> แล้วจดหุ้นที่คุณซื้อจริง<br>หุ้นตัวนั้นจะได้กุญแจ ย้ายเข้าบ้านของฉันทันที (อยากลองก่อน ใช้ 🎮 พอร์ตซ้อม ได้)'+quickPicks()+'</div>')+'</div>'
    +'<div class="card"><h2>📰 ข่าวหุ้นในพอร์ต<span class="sub">ภาษาอังกฤษ</span></h2><div id="pnews" class="note">'+(open.length?'กำลังโหลด…':'เพิ่มหุ้นก่อน แล้วข่าวของหุ้นในพอร์ตจะมาโชว์ตรงนี้')+'</div></div>'
    +'</div><div class="col">'
    +'<div class="card"><h2>🧩 กระจายไปกลุ่มไหนบ้าง</h2>'+donut(S)+'</div>'
@@ -383,7 +383,7 @@ async function league(S){
   const mode=SIMV?'s':LMODE, val=o=>!o||!o.pf?null:mode==='m'?(o.pf.mk===MK&&o.pf.m!=null?o.pf.m:null):mode==='s'?(o.pf.s!=null?o.pf.s:null):(o.pf.t!=null?o.pf.t:null);
   const meV=SIMV?(sp&&sp.lots.length?PF.simTotals(sp,DATA,DDATE).ret:null):mode==='m'?mm:(RS.pos.some(p=>p.q>1e-9)||RS.realized?RS.totPct:null);
   const me={name:'คุณ',t:meV,me:1}; let fr=[]; try{ fr=JSON.parse(localStorage.getItem('friends')||'[]'); }catch(e){}
-  const hd=el.parentNode.querySelector('h2 .sub'); if(hd) hd.innerHTML=SIMV?'ลีกบ้านตุ๊กตา $10,000':'<span class="lm" data-m="m" style="cursor:pointer;'+(mode==='m'?'font-weight:800;color:var(--ink)':'')+'">เดือนนี้</span> · <span class="lm" data-m="t" style="cursor:pointer;'+(mode==='t'?'font-weight:800;color:var(--ink)':'')+'">ตั้งแต่เริ่ม</span>';
+  const hd=el.parentNode.querySelector('h2 .sub'); if(hd) hd.innerHTML=SIMV?'ลีกพอร์ตซ้อม $10,000':'<span class="lm" data-m="m" style="cursor:pointer;'+(mode==='m'?'font-weight:800;color:var(--ink)':'')+'">เดือนนี้</span> · <span class="lm" data-m="t" style="cursor:pointer;'+(mode==='t'?'font-weight:800;color:var(--ink)':'')+'">ตั้งแต่เริ่ม</span>';
   el.parentNode.querySelectorAll('.lm').forEach(x=>x.onclick=()=>{ LMODE=x.dataset.m; league(S); });
   const draw=list=>{ list.sort((a,b)=>(b.t==null?-1e9:b.t)-(a.t==null?-1e9:a.t)); el.innerHTML=list.map((x,i)=>'<div class="'+(x.me?'me':'')+'"><b>'+(x.t==null?'·':['🥇','🥈','🥉'][i]||i+1)+'</b><span>'+esc(x.name)+'</span><b class="'+cls(x.t)+'">'+(x.t==null?'ยังไม่มีข้อมูล':pct(x.t))+'</b></div>').join('')
     +(mode==='m'&&!SIMV?'<div style="background:none;padding:2px 0;font-size:12px;color:var(--mut)">🏆 จบเดือนใครอันดับ 1 ได้ถ้วยไปตั้งที่บ้าน</div>':'')
@@ -435,7 +435,7 @@ function openAdd(t,side){
     if(SIM&&side==='b'&&q*px>PF.simCash(P)+1e-6) return er.textContent='เงินสดในพอร์ตซ้อมไม่พอ (เหลือ '+usd(PF.simCash(P))+')';
     const isNew=side==='b'&&!PF.positions(P.lots.filter(l=>l.t===T)).some(p=>p.q>1e-9);
     P.lots.push({id:PF.uid(),t:T,s:side,q,px,dt,fx:RATE}); save(); closeM(); openT=null; render();
-    const d=BY[T]; toast(side==='s'?'🔻 บันทึกการขาย '+T+' แล้ว':isNew?(SIM?'🎮 '+role(d)+' ('+T+') ย้ายเข้าบ้านตุ๊กตาแล้ว!':'🔑 '+role(d)+' ('+T+') ได้กุญแจ ย้ายเข้าบ้านของฉันแล้ว!'):'🟢 ซื้อ '+T+' เพิ่มแล้ว'); };
+    const d=BY[T]; toast(side==='s'?'🔻 บันทึกการขาย '+T+' แล้ว':isNew?(SIM?'🎮 '+role(d)+' ('+T+') เข้าพอร์ตซ้อมแล้ว!':'🔑 '+role(d)+' ('+T+') ได้กุญแจ ย้ายเข้าบ้านของฉันแล้ว!'):'🟢 ซื้อ '+T+' เพิ่มแล้ว'); };
 }
 /* ---------- สร้างพอร์ตใหม่ (จริง / ซ้อม) ---------- */
 function newPort(){
@@ -443,7 +443,7 @@ function newPort(){
   $('#modal').innerHTML='<div class="pop"><h3>＋ พอร์ตใหม่</h3>'
    +'<div class="fld">ตั้งชื่อพอร์ตจริง<input id="np" maxlength="24" placeholder="เช่น พอร์ตเกษียณ, พอร์ตลูก"></div><button class="btn" id="npR" style="width:100%">💼 สร้างพอร์ตจริง</button>'
    +'<div style="text-align:center;color:var(--mut);font-size:12px;margin:12px 0">หรือ</div>'
-   +'<button class="btn alt" id="npS" style="width:100%">🎮 '+(sp?'ไปที่บ้านตุ๊กตาของคุณ':'บ้านตุ๊กตา · พอร์ตซ้อมเงินสมมติ $10,000')+'</button>'
+   +'<button class="btn alt" id="npS" style="width:100%">🎮 '+(sp?'ไปที่พอร์ตซ้อมของคุณ':'พอร์ตซ้อม · เงินปลอม $10,000 ไว้ลองลงทุน')+'</button>'
    +'<div class="note">พอร์ตซ้อม: ลองซื้อขายด้วยเงินปลอม ราคาจริงล่าสุด แข่งกับเพื่อนในลีกพอร์ตซ้อม ไม่นับรวมกับพอร์ตจริง</div>'
    +'<button class="btn ghost" id="npC" style="width:100%;margin-top:10px">ยกเลิก</button></div>';
   $('#modal').classList.add('on'); $('#np').focus();
