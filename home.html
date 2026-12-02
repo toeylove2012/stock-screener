@@ -216,6 +216,32 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 #splash b{font-size:16px;color:#1d2230}#splash i{display:flex;gap:6px}#splash i span{width:9px;height:9px;border-radius:50%;background:#5c4aa8;animation:spd 1s ease-in-out infinite}#splash i span:nth-child(2){animation-delay:.15s}#splash i span:nth-child(3){animation-delay:.3s}@keyframes spd{50%{transform:translateY(-8px);opacity:.4}}
 #splash.bye{opacity:0;transform:scale(1.04);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.modal.on,.modal.on>*,.modal.out,.modal.out>*,.pop .mt,.pop .shb,.pop .ls,.onbrow,.walker,.onbpill,#splash img{animation:none!important}}
+
+[hidden]{display:none!important}
+/* ===== มือถือ: แถบบนแถวเดียว + แท็บด้านล่าง (นิ้วโป้งกดง่าย) ===== */
+.hudbtn i,.links a i,.th-chip i{font-style:normal}.maps .ti{margin-right:4px}.tabonly{display:none}
+@media (max-width:600px){
+  .hud{left:8px;right:8px;gap:6px}
+  .title{display:none}
+  .hud .maps{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:18px 18px 0 0;padding:5px 6px calc(5px + env(safe-area-inset-bottom));gap:2px;justify-content:space-around;z-index:62;box-shadow:0 -6px 20px rgba(20,30,60,.15)}
+  .hud .maps button,.hud .maps .tabonly{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10.5px;font-weight:700;padding:5px 2px;border-radius:12px;text-decoration:none;color:#1d2230;background:transparent}
+  .hud .maps .ti{font-size:21px;line-height:1.1;margin:0}
+  .hud .maps button[aria-pressed="true"]{background:#1d2230;color:#fff}
+  .tabonly{display:flex}#pfLink{display:none!important}
+  .links{width:100%;justify-content:flex-start;overflow:visible;flex-wrap:nowrap;gap:6px}
+  .links>*{flex:0 0 auto}
+  .hudbtn,.links a,.th-chip{font-size:13px;padding:7px 9px;min-height:36px;display:inline-flex;align-items:center;gap:3px}
+  .lbl{display:none}
+  #authBtn{margin-left:auto;padding:5px 7px!important}#authBtn span{display:none}
+  .foot{display:none!important}
+  body.incity #mmap{width:108px!important;height:auto!important;bottom:calc(70px + env(safe-area-inset-bottom))!important;left:8px!important}
+  .dpad,body .dpad{bottom:calc(70px + env(safe-area-inset-bottom))!important;right:8px!important}
+  #citynav{bottom:calc(178px + env(safe-area-inset-bottom))!important;right:8px!important}
+  #wxb{top:72px!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;max-width:78vw;font-size:11px!important}
+  body.th-on #wxb{top:80px!important}
+  .portraits{top:110px!important}
+  #emptyBox .empty{margin-bottom:80px}
+}
 </style>
 </head>
 <body>
@@ -225,11 +251,11 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <div class="hud">
   <div class="glass title"><h1 id="mtitle">🏡 บ้านของฉัน</h1><small id="msub"></small></div>
   <div class="glass maps" role="toolbar" aria-label="เลือกแมพ">
-    <button type="button" data-m="city" aria-pressed="true">🏙️ เมือง</button>
-    <button type="button" data-m="home" aria-pressed="false">🏡 บ้านของฉัน</button>
-    <button type="button" data-m="hall" aria-pressed="false">👑 หอเกียรติยศ</button>
+    <button type="button" data-m="city" aria-pressed="true"><span class="ti">🏙️</span><span>เมือง</span></button>
+    <button type="button" data-m="home" aria-pressed="false"><span class="ti">🏡</span><span>บ้านของฉัน</span></button>
+    <a class="tabonly" href="portfolio.html"><span class="ti">📒</span><span>บัญชีบ้าน</span></a><button type="button" data-m="hall" aria-pressed="false"><span class="ti">👑</span><span>หอเกียรติยศ</span></button>
   </div>
-  <div class="links"><button class="hudbtn" id="roomBtn" type="button" hidden>🚪 เข้าบ้าน</button><button class="hudbtn" id="menuBtn" type="button">🎒 เมนู</button><button class="hudbtn inmenu" id="tourBtn" type="button">❓ วิธีเล่น</button><button class="hudbtn" id="questBtn" type="button">🎯 ภารกิจ</button><button class="hudbtn inmenu" id="paperBtn" type="button">🗞️ หนังสือพิมพ์</button><button class="hudbtn inmenu" id="friendBtn" type="button">👥 เพื่อน</button><button class="hudbtn inmenu" id="mornBtn" type="button" hidden>📰 ข่าวเช้า</button><button class="hudbtn inmenu" id="deckBtn" type="button">🃏 การ์ดวันนี้</button><button class="hudbtn" id="mailBtn" type="button">📮 จดหมาย</button><a href="portfolio.html" id="pfLink">📒 บัญชีบ้าน</a><a class="inmenu" href="cards.html">🎴 โหมดการ์ด</a><a class="inmenu" href="./">📊 ตาราง</a></div>
+  <div class="links"><button class="hudbtn" id="roomBtn" type="button" hidden><i>🚪</i><span class="lbl">เข้าบ้าน</span></button><button class="hudbtn" id="menuBtn" type="button"><i>🎒</i><span class="lbl">เมนู</span></button><button class="hudbtn inmenu" id="tourBtn" type="button">❓ วิธีเล่น</button><button class="hudbtn" id="questBtn" type="button"><i>🎯</i><span class="lbl">ภารกิจ</span></button><button class="hudbtn inmenu" id="paperBtn" type="button">🗞️ หนังสือพิมพ์</button><button class="hudbtn inmenu" id="friendBtn" type="button">👥 เพื่อน</button><button class="hudbtn inmenu" id="mornBtn" type="button" hidden>📰 ข่าวเช้า</button><button class="hudbtn inmenu" id="deckBtn" type="button">🃏 การ์ดวันนี้</button><button class="hudbtn" id="mailBtn" type="button"><i>📮</i><span class="lbl">จดหมาย</span></button><a href="portfolio.html" id="pfLink"><i>📒</i><span class="lbl">บัญชีบ้าน</span></a><a class="inmenu" href="cards.html">🎴 โหมดการ์ด</a><a class="inmenu" href="./">📊 ตาราง</a></div>
 </div>
 <div class="glass foot" id="foot"></div>
 <div id="portraits" class="portraits"></div>

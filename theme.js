@@ -95,6 +95,6 @@ function themeCityProp(gx,gy,N){
    +'body.th-on .btn:not(.alt):not(.ghost):not(.red){background:var(--th1)}body.th-on h1{color:var(--th2)}';
   const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st); document.documentElement.dataset.theme=T.k;
   const mount=()=>{ document.body.classList.add('th-on'); const g=document.createElement('div'); g.className='th-garland'; g.setAttribute('aria-hidden','true'); const e=[...T.g].filter(c=>c.trim()); let h=''; for(let i=0;i<60;i++) h+='<span style="animation-delay:-'+(i%7*.4).toFixed(1)+'s">'+e[i%e.length]+'</span>'; g.innerHTML=h; document.body.appendChild(g);
-    const slot=document.querySelector('.links')||document.querySelector('header .nav')||document.querySelector('header .links'); if(slot){ const c=document.createElement('span'); c.className='th-chip'; c.title=T.msg; c.textContent=T.e+' '+T.n; slot.prepend(c); } };
+    const slot=document.querySelector('.links')||document.querySelector('header .nav')||document.querySelector('header .links'); if(slot){ const c=document.createElement('span'); c.className='th-chip'; c.title=T.msg; c.innerHTML='<i>'+T.e+'</i><span class="lbl"> '+T.n+'</span>'; slot.prepend(c); } };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();
 })();
