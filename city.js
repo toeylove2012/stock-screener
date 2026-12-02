@@ -485,6 +485,7 @@ function flyCamTo(gx,gy,z){ if(!isFinite(gx)||!isFinite(gy)) return Promise.reso
   return new Promise(res=>{ const step=()=>{ n++; const t=Math.min(1,n/40), e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; CITY_PX=sx+(ex-sx)*e; CITY_PY=sy+(ey-sy)*e; positionCity(); if(typeof placeLabel==='function') placeLabel(); if(t<1) requestAnimationFrame(step); else res(); }; step(); }); }
 /* เลื่อนแผนที่ด้วย transform (การ์ดจอเลื่อนภาพเดิม ไม่ต้องวาดใหม่) · เปลี่ยนขนาดเฉพาะตอนซูม */
 function positionCity(){ const e=document.getElementById('citysvg'); if(!e) return; const f=cityFit();
+  if(typeof GL!=='undefined'&&GL.on) glDraw();
   if(e._s!==f.s){ e._s=f.s; e.style.left='0'; e.style.top='0'; e.style.willChange='transform'; e.style.width=(CW*f.s)+'px'; e.style.height=(CH*f.s)+'px'; }
   e.style.transform='translate3d('+f.ox.toFixed(1)+'px,'+f.oy.toFixed(1)+'px,0)';
   const fx=document.getElementById('fxl'); if(fx) fx.style.transform='translate3d('+f.ox.toFixed(1)+'px,'+f.oy.toFixed(1)+'px,0) scale('+f.s.toFixed(4)+')'; }
