@@ -295,7 +295,7 @@ function qSave(s){ try{ localStorage.setItem('quest',JSON.stringify(s)); }catch(
 function questHit(id,d){ const s=qState(), q=questDefs().find(x=>x.id===id); if(!q||s.done[id]) return; if(q.ok&&!q.ok(d)) return;
   s.cnt[id]=(s.cnt[id]||0)+1; questUnguide(); if(s.cnt[id]>=(q.need||1)){ s.done[id]=1; setTimeout(()=>COIN.add(20,'ภารกิจสำเร็จ'),800); if(typeof fx3dConfetti==='function') fx3dConfetti(innerWidth/2,innerHeight*.35); const all=questDefs().every(x=>s.done[x.id]); if(all&&!s.reward){ s.reward=1; try{ localStorage.setItem('trophy',(+localStorage.getItem('trophy')||0)+1); }catch(e){} cfxToast('🏆 ทำภารกิจวันนี้ครบแล้ว! ได้ถ้วยรางวัล 1 ใบ'); } else cfxToast('✅ ภารกิจสำเร็จ: '+q.t); }
   qSave(s); questBtn(); }
-function questBtn(){ const b=$('#questBtn'); if(!b) return; const s=qState(), Q=questDefs(), n=Q.filter(q=>s.done[q.id]).length; b.innerHTML='<i>🎯</i><span class="lbl">ภารกิจ</span> '+n+'/'+Q.length; }
+function questBtn(){ const b=$('#questBtn'); if(!b) return; const s=qState(), Q=questDefs(), n=Q.filter(q=>s.done[q.id]).length; b.innerHTML='<i>🎯</i><span class="lbl">ภารกิจ</span><b class="cnt">'+n+'/'+Q.length+'</b>'; }
 function openQuest(){ const s=qState(), Q=questDefs(), tr=+(localStorage.getItem('trophy')||0);
   $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 4px;font-size:20px">🎯 ภารกิจวันนี้</h2><p style="font-size:12.5px;color:#5b6477;margin:0 0 10px">เปลี่ยนทุกวันตามข้อมูลจริง · ทำครบได้ถ้วยรางวัล 🏆 (มีแล้ว '+tr+' ใบ)</p>'
    +Q.map(q=>'<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;margin:0 0 6px;background:'+(s.done[q.id]?'#e9f8ef':'#f4f6fb')+'"><span style="font-size:20px">'+(s.done[q.id]?'✅':'⬜')+'</span><div style="flex:1"><b style="font-size:14px">'+q.t+(q.need?' ('+Math.min(s.cnt[q.id]||0,q.need)+'/'+q.need+')':'')+'</b><div style="font-size:12px;color:#5b6477">💡 '+q.hint+'</div></div>'+(s.done[q.id]?'':'<button class="btn qgo" data-q="'+q.id+'" style="align-self:center;padding:8px 12px;white-space:nowrap">พาไป 👉</button>')+'</div>').join('')
@@ -944,7 +944,7 @@ async function setupMail(){ const b=$('#mailBtn'); if(!b) return; if(window.VIEW
   const keep=JSON.parse(localStorage.getItem('mailBox')||'[]').filter(x=>PF.days(x.d,PF.today())<=7);   // เก็บจดหมายไว้ 7 วัน
   items.forEach(x=>{ if(!keep.some(k=>k.id===x.id)) keep.unshift(Object.assign({d:PF.today()},x)); });
   localStorage.setItem('mailBox',JSON.stringify(keep.slice(0,40))); MAIL=keep;
-  const un=keep.filter(x=>!rd.includes(x.id)).length; if(un&&typeof sfx==='function') setTimeout(()=>sfx('mail'),1200); b.innerHTML='<i>📮</i><span class="lbl">จดหมาย</span>'+(un?' <b style="background:#e2455f;color:#fff;border-radius:999px;padding:0 6px">'+un+'</b>':'');
+  const un=keep.filter(x=>!rd.includes(x.id)).length; if(un&&typeof sfx==='function') setTimeout(()=>sfx('mail'),1200); b.innerHTML='<i>📮</i><span class="lbl">จดหมาย</span>'+(un?'<b class="cnt red">'+un+'</b>':'');
   items.filter(x=>x.fx&&!rd.includes(x.id)).forEach((x,i)=>setTimeout(()=>{ xToast(x.e+' '+x.t); if(x.fx==='in'&&typeof fx3dConfetti==='function') fx3dConfetti(innerWidth/2,170); },1500+i*3200)); }
 function openMail(){ let rd=[]; try{ rd=JSON.parse(localStorage.getItem('mailRead')||'[]'); }catch(e){}
   $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 10px">📮 ตู้จดหมายหน้าบ้าน</h2>'+(MAIL.length?MAIL.map(x=>'<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;margin-bottom:6px;background:'+(rd.includes(x.id)?'#f4f6fb':'#fff6dc')+'"><span style="font-size:20px">'+x.e+'</span><span style="font-size:13.5px;line-height:1.5">'+x.t+'<br><small style="color:#7a8396">'+x.d.split('-').reverse().join('/')+'</small></span></div>').join(''):'<p style="color:#5b6477">ยังไม่มีจดหมาย · เมื่อมีลูกบ้านย้ายเข้า/ออก ปันผลเข้า ราคาถึงที่ตั้งเตือนไว้ หรือบริษัทใกล้ประกาศงบ จะมีจดหมายมาที่นี่</p>')
@@ -1088,7 +1088,7 @@ function indexChanges(){ const L=(J.idx||[]).filter(x=>PF.days(x.d,TODAY)<=7); i
 /* ----- 🎒 เมนูรวม (ลดปุ่มบนจอ) ----- */
 function menuTodo(){ const s=LSget('streak',{}), q=LSget('quiz',{}), sc=schoolState(); const nextL=LESSONS.findIndex((_,i)=>!sc.read.includes(i));
   return {quiz:q.day!==TODAY, drama:LSget('dramaDay','')!==TODAY, school:nextL>=0&&lessonOpen(nextL)}; }
-function menuDot(){ const b=$('#menuBtn'); if(!b) return; const t=menuTodo(), n=Object.values(t).filter(Boolean).length; b.innerHTML='<i>🎒</i><span class="lbl">เมนู</span>'+(n?' <b style="background:#e2455f;color:#fff;border-radius:999px;padding:0 6px">'+n+'</b>':''); }
+function menuDot(){ const b=$('#menuBtn'); if(!b) return; const t=menuTodo(), n=Object.values(t).filter(Boolean).length; b.innerHTML='<i>🎒</i><span class="lbl">เมนู</span>'+(n?'<b class="cnt red">'+n+'</b>':''); }
 function openMenu(){ const t=menuTodo(), c=COIN.get(), s=LSget('streak',{n:0}), snd=typeof SND!=='undefined'?SND.mode:'off';
   const tile=(id,e,n,sub,dot)=>'<button class="btn alt mt" data-id="'+id+'" style="display:flex;align-items:center;gap:2px;flex-direction:column;height:auto;padding:10px 4px;position:relative"><span style="font-size:24px">'+e+'</span><b style="font-size:12.5px">'+n+'</b>'+(sub?'<small style="font-size:10.5px;opacity:.75">'+sub+'</small>':'')+(dot?'<i style="position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:#e2455f"></i>':'')+'</button>';
   const sec=(h,items)=>'<div style="font-size:12px;font-weight:800;color:#7a8396;margin:10px 0 4px">'+h+'</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+items.join('')+'</div>';
@@ -1114,7 +1114,7 @@ function onbHit(k){ if(window.VIEW) return; const o=onbState(); if(o.done||o.s[k
   else setTimeout(()=>xToast('🧭 เริ่มต้น '+n+'/5 · '+ONB.find(x=>x[0]===k)[1]+' เสร็จแล้ว'),400); onbPill(); }
 function onbPill(){ let b=$('#onbBtn'); const o=onbState(); if(o.done||window.VIEW){ if(b) b.remove(); return; }
   if(!b){ b=document.createElement('button'); b.className='hudbtn onbpill'; b.id='onbBtn'; b.type='button'; b.onclick=()=>openOnb(); const L=$('.links'); L.insertBefore(b,$('#menuBtn')); }
-  b.innerHTML='<i>🧭</i><span class="lbl">เริ่มต้น</span> '+ONB.filter(x=>o.s[x[0]]).length+'/5'; }
+  b.innerHTML='<i>🧭</i><span class="lbl">เริ่มต้น</span><b class="cnt">'+ONB.filter(x=>o.s[x[0]]).length+'/5</b>'; }
 function openOnb(){ const o=onbState(); LSset('onb',Object.assign(o,{seen:1}));
   pop('<h2 style="margin:0 0 4px">🧭 เริ่มต้นใช้งาน 5 ขั้น</h2><p style="font-size:13px;color:#5b6477;margin:0 0 10px">ทำครบได้ 🪙 50 · ทำตอนไหนก็ได้ ไม่ต้องรีบ</p>'
     +ONB.map(([k,e,t,sub],i)=>'<div class="onbrow" style="display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;margin-bottom:6px;background:'+(o.s[k]?'#e9f8ef':'#f4f6fb')+';animation-delay:'+(i*60)+'ms"><span style="font-size:22px">'+(o.s[k]?'✅':e)+'</span><span style="flex:1;font-size:13.5px;line-height:1.4"><b>'+t+'</b><br><small style="color:#7a8396">'+sub+'</small></span>'+(o.s[k]?'':'<button class="btn" data-go="'+k+'" style="padding:7px 10px;font-size:12px">ไปทำ</button>')+'</div>').join('')

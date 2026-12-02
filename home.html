@@ -5,6 +5,16 @@
 <meta name="color-scheme" content="light only">
 <meta name="darkreader-lock">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="หุ้นอเมริกา 518 ตัวกลายเป็นเมืองที่มีชีวิต ตัวละครไปไหนรู้สึกยังไงมาจากข้อมูลจริง มาเล่นด้วยกัน!">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="หมู่บ้านหุ้น">
+<meta property="og:title" content="หมู่บ้านหุ้น · Stock Village">
+<meta property="og:description" content="หุ้นอเมริกา 518 ตัวกลายเป็นเมืองที่มีชีวิต ตัวละครไปไหนรู้สึกยังไงมาจากข้อมูลจริง มาเล่นด้วยกัน!">
+<meta property="og:image" content="https://toeylove2012.github.io/stock-screener/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://toeylove2012.github.io/stock-screener/home.html">
+<meta name="twitter:card" content="summary_large_image">
 <title>หมู่บ้านหุ้น · Stock Village</title>
 <style>:root{color-scheme:light only}
 *{box-sizing:border-box}
@@ -219,7 +229,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 
 [hidden]{display:none!important}
 /* ===== มือถือ: แถบบนแถวเดียว + แท็บด้านล่าง (นิ้วโป้งกดง่าย) ===== */
-.hudbtn i,.links a i,.th-chip i{font-style:normal}.maps .ti{margin-right:4px}.tabonly{display:none}
+.hudbtn i,.links a i,.th-chip i{font-style:normal}.cnt{margin-left:4px;font-weight:800}.cnt.red{background:#e2455f;color:#fff;border-radius:999px;padding:0 6px}.maps .ti{margin-right:4px}.tabonly{display:none}
 @media (max-width:600px){
   .hud{left:8px;right:8px;gap:6px}
   .title{display:none}
@@ -231,8 +241,12 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
   .links{width:100%;justify-content:flex-start;overflow:visible;flex-wrap:nowrap;gap:6px}
   .links>*{flex:0 0 auto}
   .hudbtn,.links a,.th-chip{font-size:13px;padding:7px 9px;min-height:36px;display:inline-flex;align-items:center;gap:3px}
-  .lbl{display:none}
-  #authBtn{margin-left:auto;padding:5px 7px!important}#authBtn span{display:none}
+  .hud .links .hudbtn,.hud .links>a{flex-direction:column;justify-content:center;gap:0;padding:4px 6px 3px;min-width:50px;min-height:44px;position:relative;line-height:1.1}
+  .hud .links .hudbtn i,.hud .links>a i{font-size:18px}
+  .lbl{display:block;font-size:9.5px;font-weight:700;white-space:nowrap}
+  .th-chip{min-height:44px;padding:4px 9px}.th-chip .lbl{display:none}
+  .cnt{position:absolute;top:-5px;right:-5px;font-size:10px;line-height:1;background:#5c4aa8;color:#fff;border-radius:999px;padding:3px 5px;margin:0!important}
+  #authBtn{margin-left:auto;flex-direction:column!important;gap:1px!important;padding:4px 6px!important;min-height:44px;min-width:50px;justify-content:center}#authBtn span{display:block;font-size:9.5px;max-width:56px;overflow:hidden;text-overflow:ellipsis}
   .foot{display:none!important}
   body.incity #mmap{width:108px!important;height:auto!important;bottom:calc(70px + env(safe-area-inset-bottom))!important;left:8px!important}
   .dpad,body .dpad{bottom:calc(70px + env(safe-area-inset-bottom))!important;right:8px!important}
@@ -253,7 +267,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
   <div class="glass maps" role="toolbar" aria-label="เลือกแมพ">
     <button type="button" data-m="city" aria-pressed="true"><span class="ti">🏙️</span><span>เมือง</span></button>
     <button type="button" data-m="home" aria-pressed="false"><span class="ti">🏡</span><span>บ้านของฉัน</span></button>
-    <a class="tabonly" href="portfolio.html"><span class="ti">📒</span><span>บัญชีบ้าน</span></a><button type="button" data-m="hall" aria-pressed="false"><span class="ti">👑</span><span>หอเกียรติยศ</span></button>
+    <a class="tabonly" href="portfolio.html"><span class="ti">📒</span><span>บัญชีบ้าน</span></a><a class="tabonly" href="./"><span class="ti">📊</span><span>ตาราง</span></a><button type="button" data-m="hall" aria-pressed="false"><span class="ti">👑</span><span>หอเกียรติยศ</span></button>
   </div>
   <div class="links"><button class="hudbtn" id="roomBtn" type="button" hidden><i>🚪</i><span class="lbl">เข้าบ้าน</span></button><button class="hudbtn" id="menuBtn" type="button"><i>🎒</i><span class="lbl">เมนู</span></button><button class="hudbtn inmenu" id="tourBtn" type="button">❓ วิธีเล่น</button><button class="hudbtn" id="questBtn" type="button"><i>🎯</i><span class="lbl">ภารกิจ</span></button><button class="hudbtn inmenu" id="paperBtn" type="button">🗞️ หนังสือพิมพ์</button><button class="hudbtn inmenu" id="friendBtn" type="button">👥 เพื่อน</button><button class="hudbtn inmenu" id="mornBtn" type="button" hidden>📰 ข่าวเช้า</button><button class="hudbtn inmenu" id="deckBtn" type="button">🃏 การ์ดวันนี้</button><button class="hudbtn" id="mailBtn" type="button"><i>📮</i><span class="lbl">จดหมาย</span></button><a href="portfolio.html" id="pfLink"><i>📒</i><span class="lbl">บัญชีบ้าน</span></a><a class="inmenu" href="cards.html">🎴 โหมดการ์ด</a><a class="inmenu" href="./">📊 ตาราง</a></div>
 </div>

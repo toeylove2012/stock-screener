@@ -5,6 +5,16 @@
 <meta name="color-scheme" content="light only">
 <meta name="darkreader-lock">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="จดหุ้นที่ถือ ดูกำไรเป็นดอลลาร์และบาท เทียบกับตลาด ปันผล และลีกเพื่อน (เห็นแค่ %)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="หมู่บ้านหุ้น">
+<meta property="og:title" content="บัญชีบ้าน · หมู่บ้านหุ้น">
+<meta property="og:description" content="จดหุ้นที่ถือ ดูกำไรเป็นดอลลาร์และบาท เทียบกับตลาด ปันผล และลีกเพื่อน (เห็นแค่ %)">
+<meta property="og:image" content="https://toeylove2012.github.io/stock-screener/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://toeylove2012.github.io/stock-screener/portfolio.html">
+<meta name="twitter:card" content="summary_large_image">
 <title>บัญชีบ้าน · หมู่บ้านหุ้น</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -128,6 +138,12 @@ header small{display:block;font-size:12px;color:var(--mut);font-weight:500}
 .card{animation:cin .45s cubic-bezier(.2,1.1,.4,1) both}.col>.card:nth-child(2){animation-delay:.05s}.col>.card:nth-child(3){animation-delay:.1s}.col>.card:nth-child(4){animation-delay:.15s}.col>.card:nth-child(5){animation-delay:.2s}@keyframes cin{from{opacity:0;transform:translateY(14px)}}
 .btn,.tab,.eye{transition:transform .12s ease}.btn:active,.tab:active,.eye:active{transform:scale(.95)}
 @media (prefers-reduced-motion:reduce){.card,#modal.on,#modal.on .pop{animation:none!important}}
+.msec{display:none}
+@media (max-width:700px){.msec{display:flex;position:sticky;top:6px;z-index:20;gap:4px;background:rgba(255,255,255,.95);border-radius:16px;padding:4px;box-shadow:0 4px 16px rgba(20,30,60,.12);margin-bottom:12px}
+.msec button{flex:1;border:0;background:none;font:inherit;font-size:10.5px;font-weight:700;padding:5px 2px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--ink);cursor:pointer}.msec button b{font-size:18px;font-weight:400}
+.msec button[aria-pressed="true"]{background:var(--ink);color:#fff}body.th-on .msec button[aria-pressed="true"]{background:var(--th1)}
+body[data-msec=sum] #main .card[data-s]:not([data-s=sum]),body[data-msec=hold] #main .card[data-s]:not([data-s=hold]),body[data-msec=div] #main .card[data-s]:not([data-s=div]),body[data-msec=tool] #main .card[data-s]:not([data-s=tool]),body[data-msec=lg] #main .card[data-s]:not([data-s=lg]){display:none}
+header small{display:none}}
 </style>
 </head>
 <body>
@@ -150,6 +166,7 @@ header small{display:block;font-size:12px;color:var(--mut);font-weight:500}
 <script src="newsui.js"></script>
 <script src="pf.js"></script>
 <script src="pwa.js"></script>
+<script src="nav.js"></script>
 <script>
 (async function(){
 const $=s=>document.querySelector(s);
@@ -161,7 +178,7 @@ const FX=((J.macro||{}).num||{}).thb, RATE=FX&&FX.v>0?FX.v:null;
 let DDATE=(J.updated_at||'').slice(0,10);
 window.PF_DATA=DATA; window.PF_DATE=DDATE;
 const role=d=>{ const p=typeof personaOf==='function'&&personaOf(d); return p?p.role:d.n; };
-let st=PF.load(), view=st.cur, range='3M', cmp=false, hide=localStorage.getItem('pfHide')==='1', openT=null;
+let MSEC='sum', st=PF.load(), view=st.cur, range='3M', cmp=false, hide=localStorage.getItem('pfHide')==='1', openT=null;
 const port=()=>st.ports.find(p=>p.id===st.cur);
 const save=()=>{ PF.save(st); };
 /* ---------- format ---------- */
@@ -326,6 +343,13 @@ function render(keepChart){
    +'<div class="card"><h2>🏁 ลีกเพื่อน<span class="sub">เทียบเป็น % เท่านั้น</span></h2><div id="league" class="lg"></div><div class="note">เพื่อนเห็นแค่ % กำไร/ขาดทุนของคุณ ไม่เห็นจำนวนเงินหรือจำนวนหุ้น</div></div>'
    +'</div>';
   $('#main').className='grid'; $('#main').innerHTML=h;
+  // มือถือ: แบ่งหน้าเป็นแท็บย่อย ไม่ต้องเลื่อนยาว
+  const SEC={'📈':'sum','🧩':'sum','🔑':'hold','📰':'hold','📅':'div','💌':'div','🔔':'tool','🔮':'tool','🏅':'lg','🏁':'lg'};
+  document.querySelectorAll('#main .card').forEach(c=>{ if(c.classList.contains('hero')){ c.dataset.s='sum'; return; } const h=c.querySelector('h2'); const k=h&&[...h.textContent.trim()][0]; if(k&&SEC[k]) c.dataset.s=SEC[k]; });
+  let mt=$('#msec'); if(!mt){ mt=document.createElement('div'); mt.id='msec'; mt.className='msec'; $('#main').before(mt); }
+  mt.innerHTML=[['sum','📊','ภาพรวม'],['hold','🔑','ลูกบ้าน'],['div','💌','ปันผล'],['tool','🔔','เครื่องมือ'],['lg','🏁','ลีก']].map(([k,e,t])=>'<button data-k="'+k+'" aria-pressed="'+(MSEC===k)+'"><b>'+e+'</b>'+t+'</button>').join('');
+  mt.querySelectorAll('button').forEach(b=>b.onclick=()=>{ MSEC=b.dataset.k; document.body.dataset.msec=MSEC; mt.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); scrollTo({top:0,behavior:'smooth'}); if(MSEC==='sum') drawChart(P.lots); });
+  document.body.dataset.msec=MSEC; mt.style.display='';
   bind(P,S,open);
   if(!window._cnt){ window._cnt=1; const bg=document.querySelector('.big .mny')||document.querySelector('.big'); if(bg&&!hide&&!matchMedia('(prefers-reduced-motion: reduce)').matches){ const fin=bg.textContent, m=fin.match(/[\d,.]+/); const v=m?parseFloat(m[0].replace(/,/g,'')):0, pre=fin.slice(0,m?m.index:0), t0=performance.now(); if(v>0){ const f=now=>{ const p=Math.min(1,(now-t0)/700), e=1-Math.pow(1-p,3); bg.textContent=pre+(v*e).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); if(p<1) requestAnimationFrame(f); else bg.textContent=fin; }; requestAnimationFrame(f); } } }
   extras(P,S,open,part);
@@ -548,7 +572,7 @@ async function monthCard(P){
     $('#shB').onclick=async()=>{ try{ if(navigator.canShare&&navigator.canShare({files:[f]})) await navigator.share({files:[f],title:'พอร์ตของฉัน '+mon}); else { $('#modal a[download]').click(); } }catch(e){} };
   },'image/png');
 }
-function renderWL(){
+function renderWL(){ const mt=document.getElementById('msec'); if(mt) mt.style.display='none'; document.body.dataset.msec='';
   let w=[]; try{ w=JSON.parse(localStorage.getItem('wl')||'[]'); }catch(e){}
   const L=w.map(t=>BY[t]).filter(Boolean).sort((a,b)=>(b.chg||0)-(a.chg||0));
   $('#party').innerHTML='';
