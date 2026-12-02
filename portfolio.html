@@ -63,6 +63,7 @@ header small{display:block;font-size:12px;color:var(--mut);font-weight:500}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .sum{padding:16px 18px;display:flex;flex-direction:column;gap:6px;justify-content:center}
 .big{font-size:32px;font-weight:800;letter-spacing:-.5px;line-height:1.1}
+.useg{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}.useg button{flex:1;font:inherit;font-size:13px;font-weight:700;padding:7px 6px;border-radius:10px;border:1.5px solid var(--line);background:none;color:var(--mut);cursor:pointer}.useg button[aria-pressed=true]{border-color:var(--ink);color:var(--ink);background:rgba(127,127,127,.08)}
 .thb{font-size:14px;color:var(--mut);font-weight:600}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px;margin-top:6px}
 .kv b{font-weight:700;text-align:right}
@@ -431,7 +432,8 @@ function openAdd(t,side){
   $('#modal').innerHTML='<div class="pop"><h3>'+(side==='s'?'🔻 บันทึกการขาย':'＋ บันทึกการซื้อหุ้น')+'</h3>'
    +'<div class="seg"><button data-s="b" aria-pressed="'+(side==='b')+'">🟢 ซื้อ</button><button data-s="s" aria-pressed="'+(side==='s')+'">🔻 ขาย</button></div>'
    +'<div class="fld">หุ้นตัวไหน<input id="ft" list="tk" placeholder="พิมพ์ชื่อย่อ เช่น NVDA, AAPL" autocomplete="off" value="'+esc(t||'')+'"><small id="fnm">&nbsp;</small></div>'
-   +'<div class="row2"><div class="fld">จำนวนหุ้น<input id="fq" type="number" inputmode="decimal" min="0" step="any" placeholder="เช่น 2 หรือ 0.5"><small id="fhold">ซื้อเป็นเศษหุ้นได้</small></div>'
+   +'<div class="fld" style="margin-bottom:6px">กรอกเป็น<div class="useg" id="fu">'+[['q','จำนวนหุ้น'],...(RATE?[['thb','฿ บาท']]:[]),['usd','$ ดอลลาร์']].map(u=>'<button type="button" data-u="'+u[0]+'">'+u[1]+'</button>').join('')+'</div></div>'
+   +'<div class="row2"><div class="fld"><span id="fql">จำนวนหุ้น</span><input id="fq" type="number" inputmode="decimal" min="0" step="any" placeholder="เช่น 2 หรือ 0.5"><small id="fhold">ซื้อเป็นเศษหุ้นได้</small><small id="fconv" style="display:block;color:var(--ink);font-weight:700"></small></div>'
    +'<div class="fld">วันที่<input id="fd" type="date" max="'+PF.today()+'" value="'+PF.today()+'"'+(SIM?' disabled':'')+'></div></div>'
    +'<div class="fld">ราคาต่อหุ้น (ดอลลาร์)<input id="fp" type="number" inputmode="decimal" min="0" step="any"'+(SIM?' readonly':'')+'><small id="fph">&nbsp;</small></div>'+(SIM?'<div class="note" id="fcash" style="margin:-4px 0 8px"></div>':'')
    +'<div class="err" id="ferr"></div><div style="display:flex;gap:6px"><button class="btn" id="fok" style="flex:1">บันทึก</button><button class="btn ghost" id="fcl">ยกเลิก</button></div>'
@@ -439,20 +441,26 @@ function openAdd(t,side){
   $('#modal').classList.add('on');
   const ft=$('#ft'), fq=$('#fq'), fd=$('#fd'), fp=$('#fp');
   document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ side=b.dataset.s; document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b)); $('.pop h3').textContent=side==='s'?'🔻 บันทึกการขาย':'＋ บันทึกการซื้อหุ้น'; upd(); });
-  let auto=true; fp.oninput=()=>auto=false;
+  let auto=true; fp.oninput=()=>{ auto=false; conv(); };
+  let unit=localStorage.getItem('pfUnit')||'q'; if(unit==='thb'&&!RATE) unit='q';
+  const shares=()=>{ const a=+fq.value, px=+fp.value; if(!(a>0)) return 0; if(unit==='q') return a; if(!(px>0)) return 0; return Math.round((unit==='thb'?a/RATE:a)/px*1e6)/1e6; };
+  function conv(){ const el=$('#fconv'); if(unit==='q'){ el.textContent=''; return; } const q=shares(); el.textContent=q>0?'≈ '+qf(q)+' หุ้น'+(unit==='thb'?' (≈ $'+(+fq.value/RATE).toFixed(2)+' เรท ฿'+RATE.toFixed(2)+')':''):''; }
+  function setUnit(u){ unit=u; try{ localStorage.setItem('pfUnit',u); }catch(e){} document.querySelectorAll('#fu button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===u));
+    $('#fql').textContent=u==='q'?'จำนวนหุ้น':u==='thb'?'จำนวนเงิน (บาท)':'จำนวนเงิน (ดอลลาร์)'; fq.placeholder=u==='q'?'เช่น 2 หรือ 0.5':u==='thb'?'เช่น 50 หรือ 100':'เช่น 10'; fq.value=''; conv(); }
+  document.querySelectorAll('#fu button').forEach(b=>b.onclick=()=>{ setUnit(b.dataset.u); fq.focus(); }); setUnit(unit); fq.addEventListener('input',conv);
   async function upd(){ const T=ft.value.trim().toUpperCase(), d=BY[T]; $('#fnm').textContent=d?d.n+' · '+role(d):(T?'ไม่พบหุ้นตัวนี้ในรายชื่อ S&P 500 / Nasdaq-100':' ');
     const h=d?PF.positions(P.lots.filter(l=>l.t===T))[0]:null; $('#fhold').textContent=side==='s'?(h&&h.q?'ถืออยู่ '+qf(h.q)+' หุ้น':'ยังไม่ได้ถือหุ้นตัวนี้'):'ซื้อเป็นเศษหุ้นได้';
     if(!d){ $('#fph').innerHTML='&nbsp;'; return; }
     const dt=fd.value; let c=null; if(dt&&dt<DDATE) c=await closeOn(T,dt);
     if(ft.value.trim().toUpperCase()!==T||fd.value!==dt) return;
     const px=c?c.px:d.px; $('#fph').textContent=c?'ราคาปิดวันที่ '+c.d.split('-').reverse().join('/')+' คือ $'+c.px.toFixed(2)+' (แก้ให้ตรงราคาที่ได้จริง)':'ราคาล่าสุด $'+d.px.toFixed(2)+' (แก้ให้ตรงราคาที่ได้จริง)';
-    if(auto||SIM) fp.value=SIM?d.px:px; if(SIM){ const c=PF.simCash(P); $('#fph').textContent='ราคาล่าสุด $'+d.px.toFixed(2); $('#fcash').textContent='เงินสดคงเหลือ '+usd(c)+' · ซื้อได้สูงสุดประมาณ '+qf(Math.floor(c/d.px*100)/100)+' หุ้น'; } }
+    if(auto||SIM) fp.value=SIM?d.px:px; conv(); if(SIM){ const c=PF.simCash(P); $('#fph').textContent='ราคาล่าสุด $'+d.px.toFixed(2); $('#fcash').textContent='เงินสดคงเหลือ '+usd(c)+' · ซื้อได้สูงสุดประมาณ '+qf(Math.floor(c/d.px*100)/100)+' หุ้น'; } }
   ft.oninput=()=>{ ft.value=ft.value.toUpperCase(); upd(); }; fd.onchange=upd; upd();
   (t?fq:ft).focus();
   $('#fcl').onclick=closeM;
-  $('#fok').onclick=()=>{ const T=ft.value.trim().toUpperCase(), q=+fq.value, px=+fp.value, dt=fd.value, er=$('#ferr');
+  $('#fok').onclick=()=>{ const T=ft.value.trim().toUpperCase(), q=shares(), px=+fp.value, dt=fd.value, er=$('#ferr');
     if(!BY[T]) return er.textContent='เลือกหุ้นจากรายชื่อก่อน';
-    if(!(q>0)) return er.textContent='ใส่จำนวนหุ้นมากกว่า 0';
+    if(!(q>0)) return er.textContent=unit==='q'?'ใส่จำนวนหุ้นมากกว่า 0':'ใส่จำนวนเงินและราคาต่อหุ้นมากกว่า 0';
     if(!(px>0)) return er.textContent='ใส่ราคาต่อหุ้นมากกว่า 0';
     if(!dt||dt>PF.today()) return er.textContent='เลือกวันที่ที่ผ่านมาแล้ว';
     if(side==='s'){ const h=PF.positions(P.lots.filter(l=>l.t===T&&l.dt<=dt))[0]; if(!h||h.q+1e-9<q) return er.textContent='ขายได้ไม่เกินจำนวนที่ถืออยู่ ณ วันนั้น ('+qf(h?h.q:0)+' หุ้น)'; }
