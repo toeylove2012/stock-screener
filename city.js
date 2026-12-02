@@ -409,9 +409,11 @@ function cityScene(hq,fav,all,M){ if(M) CITY_M=M;
   let s='<defs><linearGradient id="seag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sea+'"/><stop offset="1" stop-color="'+(N?'#16385c':'#3aa6e0')+'"/></linearGradient></defs><rect width="'+CW+'" height="'+CH+'" fill="url(#seag)"/>';
   // แคนาดา + เม็กซิโก (สีจาง)
   const north=USA.slice(0,11);
-  s+=mapPoly([[-24,-30],[204,-30],[204,6],...north.slice().reverse(),[-24,3]],N?'#4f6b55':'#a9cf98',0);
+  // แคนาดาเต็มขอบบนของแผนที่ ชายฝั่งหยักๆ (ไม่ใช่แถบตรงๆ) + ป่าสน/ภูเขา
+  s+=mapPoly([[-70,-120],[270,-120],[270,-8],[256,-2],[246,4],[236,0],[226,8],[214,5],[204,11],[194,8],[184,4],...north.slice().reverse(),[-6,6],[-18,1],[-30,8],[-44,3],[-58,9],[-70,5]],N?'#4f6b55':'#a9cf98',0);
+  { const rc=rng('canada'); for(let i=0;i<70;i++){ const gx=-10+rc()*210, gy=-28+rc()*26; if(gx+gy<-26) continue; s+=rc()<.18?mountain(gx,gy,.55+rc()*.3,N):tree(gx,gy,.75,N,'round'); } }
   const sIdx=USA.findIndex(p=>p[0]===85.6), wIdx=USA.findIndex(p=>p[0]===24.4);
-  s+=mapPoly([...USA.slice(sIdx,wIdx+1),[18,92],[28,120],[96,128],[100,112]],N?'#6b5f48':'#e8d29c',0);
+  s+=mapPoly([...USA.slice(sIdx,wIdx+1),[18,92],[12,112],[22,140],[36,176],[60,200],[96,206],[112,184],[106,150],[100,112]],N?'#6b5f48':'#e8d29c',0);
   // แผ่นดินหลัก + หาด
   s+=mapPoly(USA,N?'#a8956a':'#f3d99b',12)+mapPoly(USA,N?'#2f6a42':'#79c25d',0);
   s+=mapPoly(DESERT,N?'#8a7a52':'#ecd49a',0)+mapPoly(PLAINS,N?'#5f7a3a':'#cfe08a',0);
@@ -473,9 +475,10 @@ let CITY_PX=0, CITY_PY=0, CITY_Z=.8;
 const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 const CITY_C=iso(88,48);
 function cityFit(){ if(!isFinite(CITY_PX)) CITY_PX=0; if(!isFinite(CITY_PY)) CITY_PY=0; if(!isFinite(CITY_Z)) CITY_Z=.8; const W=innerWidth,H=innerHeight, wide=W/H>=1.25, top=wide?70:150, avH=H-top;
-  const s=(wide?clampN(W/2300,.5,.85):.42)*CITY_Z, mw=CW*s, mh=CH*s; let ox,oy;
+  const base=wide?clampN(W/2300,.5,.85):.42, zmin=Math.max(W/(CW*base),H/(CH*base)); if(CITY_Z<zmin) CITY_Z=zmin;   // ซูมออกได้สุดแค่แผนที่เต็มจอ (ไม่เห็นขอบแผนที่)
+  const s=base*CITY_Z, mw=CW*s, mh=CH*s; let ox,oy;
   const c=W/2-CITY_C[0]*s; if(mw>W+1){ CITY_PX=clampN(CITY_PX,W-mw-c,-c); ox=c+CITY_PX; } else { CITY_PX=0; ox=(W-mw)/2; }
-  const cy=top+avH/2-CITY_C[1]*s; if(mh>avH+1){ CITY_PY=clampN(CITY_PY,H-mh-cy,top-cy); oy=cy+CITY_PY; } else { CITY_PY=0; oy=top+(avH-mh)/2; }
+  const cy=top+avH/2-CITY_C[1]*s; if(mh>avH+1){ CITY_PY=clampN(CITY_PY,H-mh-cy,(mh>=H?0:top)-cy); oy=cy+CITY_PY; } else { CITY_PY=0; oy=top+(avH-mh)/2; }
   return {s,slice:wide,ox,oy}; }
 function zoomCity(f,mx,my){ const a=cityFit(), wx=(mx-a.ox)/a.s, wy=(my-a.oy)/a.s; CITY_Z=clampN(CITY_Z*f,.09,2.4); const b=cityFit();
   CITY_PX+=(mx-wx*b.s)-b.ox; CITY_PY+=(my-wy*b.s)-b.oy; positionCity(); }
