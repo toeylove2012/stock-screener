@@ -419,15 +419,21 @@ async function openFriends(){ const share=String(LSget('share','0'))==='1', fr=L
   let rows='<div style="font-size:12px;opacity:.7">กำลังโหลดลีก…</div>';
   $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 6px;font-size:20px">👥 เพื่อน</h2>'
    +(uid?'<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 8px"><input type="checkbox" id="shr" '+(share?'checked':'')+'> เปิดให้เพื่อนเข้ามาดูบ้านฉันได้</label><button class="btn" id="cpl" style="width:100%;margin:0 0 10px">🔗 คัดลอกลิงก์บ้านฉัน</button>':'<p style="font-size:13.5px;background:#fff6dc;border-radius:10px;padding:8px 10px">เข้าสู่ระบบด้วย Google ก่อน ถึงจะแชร์บ้านและร่วมลีกได้</p>')
-   +'<b style="font-size:14px">🏆 ลีกเพื่อน (ผลงานจริงของหุ้นในบ้าน)</b><div id="lg">'+rows+'</div><p style="font-size:11.5px;color:#5b6477">เปิดลิงก์บ้านของเพื่อนครั้งเดียว เพื่อนจะเข้ามาอยู่ในลีกอัตโนมัติ · เทียบจากราคาจริง ไม่มีเงินจริงเกี่ยวข้อง</p><div class="acts"><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
+   +'<b style="font-size:14px">🏆 ลีกเพื่อน (ผลงานพอร์ตจริง · เทียบเป็น %)</b><div id="lg">'+rows+'</div><p style="font-size:11.5px;color:#5b6477">เปิดลิงก์บ้านของเพื่อนครั้งเดียว เพื่อนจะเข้ามาอยู่ในลีกอัตโนมัติ</p><div class="acts"><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#px').onclick=closeP;
   const s=$('#shr'); if(s) s.onchange=()=>{ LSset('share',s.checked?'1':'0'); xToast(s.checked?'🔓 เพื่อนดูบ้านคุณได้แล้ว':'🔒 ปิดการแชร์บ้านแล้ว'); };
   const c=$('#cpl'); if(c) c.onclick=()=>{ if(String(LSget('share','0'))!=='1'){ LSset('share','1'); if(s) s.checked=true; } copyText(shareLink('friend='+uid)); };
-  const score=w=>{ const ds=DATA.filter(d=>w.has(d.t)); const a=x=>{ const v=ds.map(x).filter(v=>v!=null); return v.length?v.reduce((p,q)=>p+q,0)/v.length:null; }; return {n:ds.length,d1:a(d=>d.chg),m1:a(d=>d.tech&&d.tech.r1m)}; };
-  const me={name:'คุณ',...score(getW()),me:1}, list=[me];
-  if(window.SBAPI) for(const f of fr){ const o=await window.SBAPI.friend(f.uid); if(o) list.push({name:o.name||f.name||'เพื่อน',...score(o.w)}); }
-  list.sort((a,b)=>(b.m1??-99)-(a.m1??-99)); const L=$('#lg'); if(!L) return;
-  L.innerHTML='<table style="width:100%;font-size:13px;border-collapse:collapse"><tr style="color:#5b6477;font-size:11.5px"><th align="left">#</th><th align="left">บ้าน</th><th>หุ้น</th><th>เมื่อวาน</th><th>1 เดือน</th></tr>'+list.map((r,i)=>'<tr style="'+(r.me?'background:#fff6dc;font-weight:800':'')+'"><td>'+(i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1)+'</td><td>'+String(r.name).replace(/[<>&]/g,'')+'</td><td align="center">'+r.n+'</td><td align="center" class="'+((r.d1||0)>=0?'up':'dn')+'">'+(r.d1==null?'-':sgn(r.d1))+'</td><td align="center" class="'+((r.m1||0)>=0?'up':'dn')+'">'+(r.m1==null?'-':sgn(r.m1))+'</td></tr>').join('')+'</table>'+(list.length<2?'<p style="font-size:12.5px">ยังไม่มีเพื่อนในลีก ส่งลิงก์บ้านให้เพื่อนเปิดดูสิ</p>':''); }
+  // ลีก: ใช้ผลงานพอร์ตจริงของหุ้นที่อยู่ในบ้าน (เป็น % เท่านั้น ไม่มีจำนวนเงิน)
+  const MK=TODAY.slice(0,7), mine=(()=>{ PF.publish(); try{ return JSON.parse(localStorage.getItem('pfPct')||'null'); }catch(e){ return null; } })();
+  const row=(name,pf,me)=>({name,me,n:pf?(Array.isArray(pf.h)?pf.h.length:pf.n||0):0,d:pf&&pf.d!=null?pf.d:null,m:pf&&pf.mk===MK&&pf.m!=null?pf.m:null,t:pf&&pf.t!=null?pf.t:null,has:!!(pf&&(pf.n||pf.t!=null))});
+  const list=[row('คุณ',mine,1)];
+  if(window.SBAPI) for(const f of fr){ const o=await window.SBAPI.friend(f.uid); if(o) list.push(row(o.name||f.name||'เพื่อน',o.pf,0)); }
+  const key=r=>r.has?(r.m!=null?r.m:r.t!=null?r.t:-1e9):-2e9; list.sort((a,b)=>key(b)-key(a)); const L=$('#lg'); if(!L) return;
+  const cl=v=>v==null?'<td align="center">-</td>':'<td align="center" class="'+(v>=0?'up':'dn')+'">'+sgn(v)+'</td>';
+  L.innerHTML='<table style="width:100%;font-size:13px;border-collapse:collapse"><tr style="color:#5b6477;font-size:11.5px"><th align="left">#</th><th align="left">บ้าน</th><th>ลูกบ้าน</th><th>วันนี้</th><th>เดือนนี้</th><th>ทั้งหมด</th></tr>'
+    +list.map((r,i)=>'<tr style="'+(r.me?'background:#fff6dc;font-weight:800':'')+'"><td>'+(r.has?(i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1):'·')+'</td><td>'+String(r.name).replace(/[<>&]/g,'')+'</td>'+(r.has?'<td align="center">'+r.n+'</td>'+cl(r.d)+cl(r.m)+cl(r.t):'<td colspan="4" align="center" style="font-size:11.5px;color:#7a8396">ยังไม่ได้จดหุ้นในบัญชีบ้าน</td>')+'</tr>').join('')+'</table>'
+    +'<p style="font-size:11.5px;color:#5b6477;margin:6px 0 0">% จากหุ้นที่ซื้อจริงในบัญชีบ้าน · "เดือนนี้" อัปเดตเมื่อเจ้าของบ้านเปิดบัญชีบ้าน · ไม่เห็นจำนวนเงินของใคร</p>'
+    +(list.length<2?'<p style="font-size:12.5px">ยังไม่มีเพื่อนในลีก ส่งลิงก์บ้านให้เพื่อนเปิดดูสิ</p>':''); }
 async function visitFriend(uid){ if(!window.SBAPI){ setTimeout(()=>visitFriend(uid),600); return; } const o=await window.SBAPI.friend(uid);
   if(!o){ xToast('🔒 เพื่อนยังไม่ได้เปิดแชร์บ้าน หรือลิงก์ไม่ถูกต้อง'); return; }
   if(uid!==myUid()){ const fr=LSget('friends',[]); if(!fr.some(f=>f.uid===uid)){ fr.push({uid,name:o.name}); LSset('friends',fr); } }
