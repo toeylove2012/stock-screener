@@ -479,6 +479,7 @@ function zoomCity(f,mx,my){ const a=cityFit(), wx=(mx-a.ox)/a.s, wy=(my-a.oy)/a.
 function flyCam(id,z){ const C=CITIES[id]; if(!C) return; return flyCamTo(C.mid[0],C.mid[1],z); }
 function flyCamTo(gx,gy,z){ if(!isFinite(gx)||!isFinite(gy)) return Promise.resolve(); if(z) CITY_Z=z; const f0=cityFit(), tgt=iso(gx,gy), sx=CITY_PX, sy=CITY_PY, ex=(CITY_C[0]-tgt[0])*f0.s, ey=(CITY_C[1]-tgt[1])*f0.s; let n=0;
   const far=Math.hypot(ex-sx,ey-sy)>Math.max(innerWidth,innerHeight)*1.5;
+  if(far&&typeof fx3dClouds==='function'){ const pr=fx3dClouds(()=>{ CITY_PX=ex; CITY_PY=ey; positionCity(); if(typeof placeLabel==='function') placeLabel(); },{dur:1100,night:NIGHT_C}); if(pr) return pr; }   // บินผ่านเมฆ (three.js)
   if(far){ // ระยะไกล: กระโดดทีเดียวพร้อมจางภาพ (ไม่ให้เครื่องต้องวาดแผนที่ระหว่างทางทั้งหมด ซึ่งทำให้มือถือค้าง)
     let fd=document.getElementById('camfade'); if(!fd){ fd=document.createElement('div'); fd.id='camfade'; fd.style.cssText='position:fixed;inset:0;background:#cfe8ff;z-index:40;pointer-events:none;opacity:0;transition:opacity .18s'; document.body.appendChild(fd); }
     return new Promise(res=>{ fd.style.opacity='1'; setTimeout(()=>{ CITY_PX=ex; CITY_PY=ey; positionCity(); if(typeof placeLabel==='function') placeLabel(); requestAnimationFrame(()=>requestAnimationFrame(()=>{ fd.style.opacity='0'; res(); })); },190); }); }

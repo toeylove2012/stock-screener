@@ -226,6 +226,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <script src="talk.js"></script>
 <script src="life.js"></script>
 <script src="city.js"></script>
+<script src="fx3d.js"></script>
 <script src="decor.js"></script>
 <script src="interior.js"></script>
 <script src="home_iso.js"></script>
@@ -488,7 +489,9 @@ function weatherOf(M){ const n=(M&&M.num)||{}, s=n.spx&&n.spx.d1, v=n.vix&&n.vix
 function setupWeather(){ let w=$('#wx'); if(!w){ w=document.createElement('div'); w.id='wx'; document.body.appendChild(w); }
   const W=weatherOf(J.macro); CFX.wx=W; w.className='wx-'+W.k;
   if(WINTER&&W.k==='rain'){ W.k='snow'; W.t=W.t.replace('🌧️ ฝนตก','❄️ หิมะตก'); w.className='wx-snow'; }
-  w.innerHTML=(WINTER?'<div class="snow"></div><div class="snow s2"></div>':'')+(W.k==='snow'?'<div class="ovc"></div>':'')+(W.k==='rain'||W.k==='storm'?'<div class="rain"></div><div class="rain r2"></div>':'')+(W.k==='storm'?'<div class="flash"></div>':'')+(W.k==='rainbow'?'<div class="rbow"></div>':'')+(W.k==='cloud'||W.k==='rain'||W.k==='storm'?'<div class="ovc"></div>':'');
+  const g3=typeof fx3dReady==='function'&&fx3dReady(), k3=W.k==='snow'||WINTER?'snow':(W.k==='rain'||W.k==='storm'?(W.k==='storm'?'storm':'rain'):null);
+  if(g3) fx3dWeather(k3); else if(typeof fx3dLoad==='function') fx3dLoad().then(r=>{ if(r&&map==='city'&&CFX.on) setupWeather(); });
+  w.innerHTML=(WINTER&&!g3?'<div class="snow"></div><div class="snow s2"></div>':'')+(W.k==='snow'?'<div class="ovc"></div>':'')+((W.k==='rain'||W.k==='storm')&&!g3?'<div class="rain"></div><div class="rain r2"></div>':'')+(W.k==='storm'?'<div class="flash"></div>':'')+(W.k==='rainbow'?'<div class="rbow"></div>':'')+(W.k==='cloud'||W.k==='rain'||W.k==='storm'?'<div class="ovc"></div>':'');
   let b=$('#wxb'); if(!b){ b=document.createElement('div'); b.id='wxb'; document.body.appendChild(b); } b.textContent=W.t; }
 /* ----- อารมณ์แต่ละเมือง (ค่าเฉลี่ยราคาเมื่อวานของบริษัทในเมืองนั้น) ----- */
 function cityMood(){ const acc={}; Object.entries(HQ_AT).forEach(([t,H])=>{ const d=DATA.find(x=>x.t===t); if(!d||d.chg==null) return; const a=acc[H.city]=acc[H.city]||{s:0,n:0,news:0}; a.s+=d.chg; a.n++; if(d.nwx) a.news++; });
@@ -521,7 +524,7 @@ function questDefs(){ const act=walkers.map(w=>w.d), top=act.filter(d=>d.chg!=nu
 function qState(){ try{ const g=JSON.parse(localStorage.getItem('quest')||'null'); if(g&&g.day===TODAY) return g; }catch(e){} return {day:TODAY,done:{},cnt:{}}; }
 function qSave(s){ try{ localStorage.setItem('quest',JSON.stringify(s)); }catch(e){} }
 function questHit(id,d){ const s=qState(), q=questDefs().find(x=>x.id===id); if(!q||s.done[id]) return; if(q.ok&&!q.ok(d)) return;
-  s.cnt[id]=(s.cnt[id]||0)+1; questUnguide(); if(s.cnt[id]>=(q.need||1)){ s.done[id]=1; const all=questDefs().every(x=>s.done[x.id]); if(all&&!s.reward){ s.reward=1; try{ localStorage.setItem('trophy',(+localStorage.getItem('trophy')||0)+1); }catch(e){} cfxToast('🏆 ทำภารกิจวันนี้ครบแล้ว! ได้ถ้วยรางวัล 1 ใบ'); } else cfxToast('✅ ภารกิจสำเร็จ: '+q.t); }
+  s.cnt[id]=(s.cnt[id]||0)+1; questUnguide(); if(s.cnt[id]>=(q.need||1)){ s.done[id]=1; if(typeof fx3dConfetti==='function') fx3dConfetti(innerWidth/2,innerHeight*.35); const all=questDefs().every(x=>s.done[x.id]); if(all&&!s.reward){ s.reward=1; try{ localStorage.setItem('trophy',(+localStorage.getItem('trophy')||0)+1); }catch(e){} cfxToast('🏆 ทำภารกิจวันนี้ครบแล้ว! ได้ถ้วยรางวัล 1 ใบ'); } else cfxToast('✅ ภารกิจสำเร็จ: '+q.t); }
   qSave(s); questBtn(); }
 function questBtn(){ const b=$('#questBtn'); if(!b) return; const s=qState(), Q=questDefs(), n=Q.filter(q=>s.done[q.id]).length; b.innerHTML='🎯 ภารกิจ '+n+'/'+Q.length; }
 function openQuest(){ const s=qState(), Q=questDefs(), tr=+(localStorage.getItem('trophy')||0);
@@ -579,7 +582,7 @@ function pedStep(p){ if(!p.path.length){ const pts=[]; p.C.RX.forEach(x=>p.C.RY.
 function birds(){ if(map!=='city'||Math.random()<.5) return; const e=document.createElement('div'); e.className='birds'; e.textContent='🕊️ 🕊️  🕊️'; e.style.top=(110+Math.random()*200)+'px'; document.body.appendChild(e); setTimeout(()=>e.remove(),14000); }
 /* ----- ตั้งค่า/อัปเดต/ซ่อน ----- */
 function cityFxSetup(){ CFX.on=true; setupWeather(); setupBadges(); setupEvents(); setupMinimap(); setupScenery(); questBtn(); clearInterval(CFX.bt); CFX.bt=setInterval(birds,25000); document.body.classList.add('incity'); }
-function cityFxHide(){ questUnguide(); CFX.on=false; document.body.classList.remove('incity'); clearInterval(CFX.bt); document.querySelectorAll('.cbadge,.cevt,.ped,.boat,.balloon,.birds').forEach(e=>e.remove()); }
+function cityFxHide(){ questUnguide(); CFX.on=false; if(typeof fx3dWeather==='function') fx3dWeather(null); document.body.classList.remove('incity'); clearInterval(CFX.bt); document.querySelectorAll('.cbadge,.cevt,.ped,.boat,.balloon,.birds').forEach(e=>e.remove()); }
 function cityFxStep(){ if(!CFX.on||map!=='city') return; const f=cityFit(), W=innerWidth, H=innerHeight, vis=(x,y)=>x>-80&&x<W+80&&y>-80&&y<H+120, far=f.s<.33;
   (CFX.badges||[]).forEach(b=>{ const p=gridToScreen(b.C.mid[0],b.C.oy-1.5); const v=far&&vis(p.x,p.y); b.e.style.display=v?'':'none'; if(v) b.e.style.transform='translate('+(p.x|0)+'px,'+((p.y-40)|0)+'px) translate(-50%,-100%)'; });
   (CFX.evts||[]).forEach(o=>{ const H2=HQ_AT[o.d.t]; if(!H2){ o.e.style.display='none'; return; } const p=gridToScreen(H2.c.gx+H2.c.W/2,H2.c.gy+H2.c.D/2), k=Math.max(.5,Math.min(1.2,f.s*1.6)); const v=!far&&vis(p.x,p.y); o.e.style.display=v?'':'none'; if(v) o.e.style.transform='translate('+(p.x|0)+'px,'+((p.y-170*f.s)|0)+'px) translate(-50%,-100%) scale('+k.toFixed(2)+')'; });
@@ -985,7 +988,7 @@ async function newHQ(){ if(map!=='city') return; let seen=null; try{ seen=JSON.p
   const rise=t=>{ const g=document.querySelector('#citysvg .pl[data-pl="hq:'+t+'"]'); if(g){ g.classList.remove('hqpop'); void g.getBBox(); g.classList.add('hqpop'); } };
   fresh.filter(t=>!W.has(t)).forEach(rise);   // ตัวท็อปใหม่: งอกขึ้นเงียบๆ
   for(const t of fresh.filter(t=>W.has(t))){ if(map!=='city') return; const H=HQ_AT[t]; await flyCamTo(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2,Math.max(CITY_Z,1.1)); rise(t);
-    const p=gridToScreen(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2), fx=document.createElement('div'); fx.className='hqfx'; fx.style.left=p.x+'px'; fx.style.top=(p.y-60)+'px'; fx.innerHTML='<b>🎉 เปิดบริษัท '+t+' แล้ว!</b>'+['✨','🎉','⭐','✨'].map((e,i)=>'<i style="--a:'+(i*90+20)+'deg">'+e+'</i>').join(''); document.body.appendChild(fx); setTimeout(()=>fx.remove(),2600);
+    const p=gridToScreen(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2), fx=document.createElement('div'); fx.className='hqfx'; fx.style.left=p.x+'px'; fx.style.top=(p.y-60)+'px'; if(typeof fx3dConfetti==='function') fx3dConfetti(p.x,p.y-60); fx.innerHTML='<b>🎉 เปิดบริษัท '+t+' แล้ว!</b>'+['✨','🎉','⭐','✨'].map((e,i)=>'<i style="--a:'+(i*90+20)+'deg">'+e+'</i>').join(''); document.body.appendChild(fx); setTimeout(()=>fx.remove(),2600);
     await new Promise(r=>setTimeout(r,2400)); } }
 /* ปุ่มลัดไปแต่ละเมือง */
 function cityNav(){ let nav=$('#citynav'); if(!nav){ nav=document.createElement('div'); nav.id='citynav'; document.body.appendChild(nav); }
@@ -1084,7 +1087,7 @@ function show(m){
   setTimeout(morningRound,800);
   try{ history.replaceState(null,'','#'+m); }catch(e){}
 }
-document.querySelectorAll('.maps button').forEach(b=>b.onclick=()=>show(b.dataset.m));
+document.querySelectorAll('.maps button').forEach(b=>b.onclick=()=>{ const m=b.dataset.m; if(m===map) return; if(!(typeof fx3dClouds==='function'&&fx3dClouds(()=>show(m),{night:NIGHT}))) show(m); });
 
 /* ---------- popup ---------- */
 const STATS=[['mom','⚔️','ATK โมเมนตัม','#ff6b6b'],['gro','⚡','SPD การเติบโต','#ffb020'],['qua','🛡️','DEF คุณภาพ','#5fa2f5'],['val','💎','VAL ความคุ้มค่า','#1aa39a']];
@@ -1162,7 +1165,7 @@ async function setupMail(){ const b=$('#mailBtn'); if(!b) return; if(window.VIEW
   items.forEach(x=>{ if(!keep.some(k=>k.id===x.id)) keep.unshift(Object.assign({d:PF.today()},x)); });
   localStorage.setItem('mailBox',JSON.stringify(keep.slice(0,40))); MAIL=keep;
   const un=keep.filter(x=>!rd.includes(x.id)).length; b.innerHTML='📮 จดหมาย'+(un?' <b style="background:#e2455f;color:#fff;border-radius:999px;padding:0 6px">'+un+'</b>':'');
-  items.filter(x=>x.fx&&!rd.includes(x.id)).forEach((x,i)=>setTimeout(()=>xToast(x.e+' '+x.t),1500+i*3200)); }
+  items.filter(x=>x.fx&&!rd.includes(x.id)).forEach((x,i)=>setTimeout(()=>{ xToast(x.e+' '+x.t); if(x.fx==='in'&&typeof fx3dConfetti==='function') fx3dConfetti(innerWidth/2,170); },1500+i*3200)); }
 function openMail(){ let rd=[]; try{ rd=JSON.parse(localStorage.getItem('mailRead')||'[]'); }catch(e){}
   $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 10px">📮 ตู้จดหมายหน้าบ้าน</h2>'+(MAIL.length?MAIL.map(x=>'<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;margin-bottom:6px;background:'+(rd.includes(x.id)?'#f4f6fb':'#fff6dc')+'"><span style="font-size:20px">'+x.e+'</span><span style="font-size:13.5px;line-height:1.5">'+x.t+'<br><small style="color:#7a8396">'+x.d.split('-').reverse().join('/')+'</small></span></div>').join(''):'<p style="color:#5b6477">ยังไม่มีจดหมาย · เมื่อมีลูกบ้านย้ายเข้า/ออก ปันผลเข้า ราคาถึงที่ตั้งเตือนไว้ หรือบริษัทใกล้ประกาศงบ จะมีจดหมายมาที่นี่</p>')
    +'<div class="acts"><a class="btn" href="portfolio.html"><i>📒</i>บัญชีบ้าน</a><button class="btn alt" id="mx"><i>✕</i>ปิด</button></div></div>';
