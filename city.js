@@ -250,6 +250,19 @@ function hqLot(d,c,N){ const sd=hqSeed(d.t), R=(k,n)=>((sd>>>k)%n), city=c.city,
   if(k===6){ let s=quad(gx,gy,w,dd,0,N?'#6b5a44':'#b9926a',0); for(let i=0;i<3;i++) for(let j=0;j<2;j++) s+=quad(gx+.2+i*(w-.4)/3,gy+.2+j*(dd-.4)/2,(w-.4)/3-.12,(dd-.4)/2-.12,0,[N?'#3c6a3c':'#6fbf5a',N?'#5a6a2f':'#a8c95a',N?'#4a7a4a':'#8fd16a'][(i+j)%3],0); return s; }   // สวนผักชุมชน
   return quad(gx,gy,w,dd,0,(sd&1)?grass:grassD,0)+(R(12,2)?tree(gx+.6+R(14,3)*.3,gy+.7,.55,N,palm):'');   // ที่ว่างหญ้าโล่ง
 }
+/* บล็อกว่างทั้งบล็อก (4x4) */
+function blockLot(id,x0,y0,N,r,ind){ const grass=N?'#3f7d4f':'#86d06f', sand=N?'#8f7f5c':'#e8cf96', g=x0+.18, h=y0+.18, W=3.64, cx=x0+2, cy=y0+2, ln='#ffffff', palm=id==='la'||id==='lv'||id==='sf';
+  const line=(a,b,st,col)=>'<path d="M'+iso(...a).map(f1).join(' ')+' L'+iso(...b).map(f1).join(' ')+'" stroke="'+(col||ln)+'" stroke-width="'+(st||2)+'" fill="none" opacity=".9"/>';
+  const trees=n=>{ let s=''; const pts=[]; for(let i=0;i<n;i++){ const p=[g+.4+r()*(W-.8),h+.4+r()*(W-.8)]; pts.push(p); } pts.sort((a,b)=>a[0]+a[1]-b[0]-b[1]).forEach(p=>{ s+=tree(p[0],p[1],.55+r()*.35,N,palm&&r()<.6?'palm':'round'); }); return s; };
+  if(id==='ks') return field(g+.1,h+.1,W-.2,W-.2,N,[N?'#8a8a3a':'#e6c74a',N?'#5f7a3a':'#9fd36a',N?'#7a6a3a':'#d9b56a'][Math.floor(r()*3)]);
+  if(id==='az'){ let s=''; for(let i=0;i<3;i++) s+=cactus(g+.5+r()*(W-1),h+.5+r()*(W-1)); return s; }
+  if(ind){ const q=r(); if(q<.4) return quad(g+.3,h+.3,W-.6,W-.6,0,N?'#4f6a45':'#a9c98a',0)+trees(2); if(q<.7) return cyl(g+1.2,h+1.4,.45,30,'#e8ecf2')+cyl(g+2.4,h+2.4,.45,30,'#dde3ea'); return quad(g+.4,h+.4,W-.8,W-.8,0,N?'#6b6253':'#cbbf9f',0); }
+  const dense=id==='nyc'||id==='chi'||id==='bos'||id==='sf', k=r();
+  if(k<.08){ let s=quad(g+.1,h+.1,W-.2,W-.2,0,'#8f97a6',0); for(let i=1;i<8;i++){ const a=g+.1+i*(W-.2)/8; s+=line([a,h+.3],[a,h+1.4])+line([a,h+W-1.4],[a,h+W-.3]); } return s+tree(g+.2,h+W/2,.5,N)+tree(g+W-.2,h+W/2,.5,N); }   // ลานจอดรถใหญ่
+  if(k<.22&&!dense){ let s=''; const m=.5; s+=pth([iso(cx,h+m),iso(g+W-m,cy),iso(cx,h+W-m),iso(g+m,cy)],sand,0)+pth([iso(cx,h+m+.7),iso(g+W-m-.7,cy),iso(cx,h+W-m-.7),iso(g+m+.7,cy)],N?'#356c43':'#74c25e',0); [[cx,h+m],[g+W-m,cy],[g+m,cy],[cx,h+W-m]].forEach(q=>{ s+=quad(q[0]-.08,q[1]-.08,.16,.16,0,'#fff',0); }); return s+tree(g+.3,h+.3,.6,N)+tree(g+W-.3,h+W-.3,.6,N); }   // สนามเบสบอล
+  if(k<.38){ const p=iso(cx+.3,cy+.2); let s=line([g+.2,h+.2],[g+W-.2,h+W-.2],7,sand)+line([g+W-.2,h+.2],[g+.2,h+W-.2],7,sand)+'<ellipse cx="'+f1(p[0])+'" cy="'+f1(p[1])+'" rx="70" ry="34" fill="'+(N?'#2a5c86':'#7fd3ff')+'" stroke="#5b9fc4" stroke-width="2"/>'; return s+trees(7); }   // สวนสาธารณะใหญ่
+  return trees(2+Math.floor(r()*4));   // ที่ดินหญ้าโล่ง มีต้นไม้กระจาย
+}
 function hqClosed(d,c,N){ const sd=hqSeed(d.t), R=(k,n)=>((sd>>>k)%n), city=c.city, win=N?'#ffe08a':'#bfe6ff', pick=(a,k)=>a[R(k||3,a.length)];
   const cx=c.gx+c.W/2, cy=c.gy+c.D/2;
   // ~1 ใน 7: ที่โล่ง (ลาน/ลานจอดรถ/สวน)
@@ -471,8 +484,14 @@ function cityScene(hq,fav,all,M){ if(M) CITY_M=M;
   (()=>{ const p=iso(178.5,64), x=f1(p[0]), y=f1(p[1]); add(242,'<ellipse cx="'+x+'" cy="'+y+'" rx="60" ry="26" fill="#79c25d" stroke="'+K+'" stroke-width="2"/><rect x="'+(x-18)+'" y="'+(y-40)+'" width="36" height="40" fill="#c8b89a" stroke="'+K+'" stroke-width="2"/><path d="M'+(x-12)+' '+(y-40)+' q-4 -50 8 -80 q14 20 10 80Z" fill="#6fbfa3" stroke="'+K+'" stroke-width="2"/><circle cx="'+(x+2)+'" cy="'+(y-128)+'" r="10" fill="#6fbfa3" stroke="'+K+'" stroke-width="2"/><path d="M'+(x+10)+' '+(y-110)+' l14 -40" stroke="#6fbfa3" stroke-width="7" stroke-linecap="round"/><path class="flame" d="M'+(x+24)+' '+(y-152)+' c-8 -6 -4 -16 2 -24 c6 8 8 18 -2 24Z" fill="#ffb03a" stroke="#e2553f" stroke-width="2"/>'); })();
   // สถานที่ + สำนักงาน + ช่องว่าง
   Object.keys(PLACES).forEach(k=>{ const c=PLACES[k].c; add(c.gx+c.W+c.gy+c.D-(k==='park'?6:0),'<g class="pl" data-pl="'+k+'">'+placeSVG(k,N,win,r)+'</g>'); });
-  HA.out.forEach(([d,cl])=>{ const c=HQ_AT[d.t].c, op=ACT.has(d.t); add(op?c.gx+c.gy+c.W+c.D:c.gx+c.gy+.5,op?'<g class="pl'+(FAV.has(d.t)?' fav':'')+'" data-pl="hq:'+d.t+'">'+hqSVG(d,c,win,FAV.has(d.t))+'</g>':hqLot(d,c,N)); });
-  HA.free.forEach(cl=>{ const c=cellRect(...cl), th=typeof THEME!=='undefined'&&THEME&&typeof themeCityProp==='function'; if(th&&r()<.45) add(c.gx+c.gy+3,themeCityProp(c.gx+1,c.gy+1,N)); else if(r()<.5) add(c.gx+c.gy+3,tree(c.gx+1,c.gy+1,.8,N,r()<.3?'palm':'round')); });   // ช่วงเทศกาล: ช่องว่างบางช่องเป็นของประดับตามธีม
+  HA.out.forEach(([d,cl])=>{ if(!ACT.has(d.t)) return; const c=HQ_AT[d.t].c; add(c.gx+c.gy+c.W+c.D,'<g class="pl'+(FAV.has(d.t)?' fav':'')+'" data-pl="hq:'+d.t+'">'+hqSVG(d,c,win,FAV.has(d.t))+'</g>'); });
+  // ที่ดินว่าง: คิดเป็นทั้งบล็อก (ไม่ใช่สวนจิ๋วทุกแปลง) — บล็อกที่มีตึกอยู่ = สนามหญ้าเรียบๆ, บล็อกว่างทั้งบล็อก = ของชิ้นใหญ่ชิ้นเดียว
+  const hidK=new Set(); HA.out.forEach(([d,cl])=>{ if(!ACT.has(d.t)) hidK.add(cl.slice(0,5).join(',')); }); HA.free.forEach(cl=>hidK.add(cl.slice(0,5).join(',')));
+  const emptyBlk=new Set(), indC={hou:1,az:1,chi:1};
+  Object.values(CITIES).forEach(C=>{ for(let bi=0;bi<C.bw;bi++) for(let bj=0;bj<C.bh;bj++){ const ks=[0,1].flatMap(a=>[0,1].map(b=>[C.id,bi,bj,a,b].join(','))), hid=ks.filter(k=>hidK.has(k)), x0=C.RX[bi]+.5, y0=C.RY[bj]+.5, R2=rng(C.id+bi+'_'+bj), ind=indC[C.id]&&!(C.id==='chi'&&bi===0);
+      if(hid.length===4){ emptyBlk.add(C.id+','+bi+','+bj); add(x0+y0+4,blockLot(C.id,x0,y0,N,R2,ind)); }
+      else hid.forEach(k=>{ const [,,,a,b]=k.split(','); if(!ind&&R2()<.45) add(x0+(+a)*2+y0+(+b)*2+2,C.id==='az'?cactus(x0+(+a)*2+.6+R2()*.8,y0+(+b)*2+.7+R2()*.6):tree(x0+(+a)*2+.5+R2(),y0+(+b)*2+.5+R2(),.55+R2()*.2,N,(C.id==='la'||C.id==='lv')&&R2()<.6?'palm':'round')); }); } });
+  HA.free.forEach(cl=>{ const bk=cl.slice(0,3).join(','); if(emptyBlk.has(bk)) return; const c=cellRect(...cl), th=typeof THEME!=='undefined'&&THEME&&typeof themeCityProp==='function'; if(th&&r()<.45) add(c.gx+c.gy+3,themeCityProp(c.gx+1,c.gy+1,N)); else if(r()<.5) add(c.gx+c.gy+3,tree(c.gx+1,c.gy+1,.8,N,r()<.3?'palm':'round')); });   // ช่วงเทศกาล: ช่องว่างบางช่องเป็นของประดับตามธีม
   // ของเฉพาะเมือง
   (()=>{ const c=cellRect('dc',0,0,0,0,2,1), p=iso(c.gx+2,c.gy+1); add(c.gx+c.gy+3,quad(c.gx+.5,c.gy+.6,3,.8,0,sea,2)+'<path d="M'+f1(p[0]-12)+' '+f1(p[1])+' L'+f1(p[0]-5)+' '+f1(p[1]-180)+' L'+p[0].toFixed(1)+' '+f1(p[1]-196)+' L'+f1(p[0]+5)+' '+f1(p[1]-180)+' L'+f1(p[0]+12)+' '+f1(p[1])+'Z" fill="#f4f6fb" stroke="'+K+'" stroke-width="2"/>'); })();
   (()=>{ const rk=cellRect('hou',3,1,0,1,2,1); add(rk.gx+rk.gy+4.5,box3(rk.gx+.5,rk.gy+.5,3,1,10,'#9aa6b8')+roofProp(rk.gx+2,rk.gy+1,10,170,ICON.rocket)); })();
