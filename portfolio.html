@@ -124,6 +124,10 @@ header small{display:block;font-size:12px;color:var(--mut);font-weight:500}
 .nwlist small,.nwlist .src{color:var(--mut);font-size:11px}
 .wl td{cursor:pointer}
 .hidden-money .mny{filter:blur(7px);user-select:none}
+#modal.on{animation:mbg .22s ease-out}#modal.on .pop{animation:mpop .32s cubic-bezier(.2,1.35,.4,1) both}@keyframes mbg{from{background:rgba(20,25,40,0)}}@keyframes mpop{from{opacity:0;transform:translateY(18px) scale(.94)}}
+.card{animation:cin .45s cubic-bezier(.2,1.1,.4,1) both}.col>.card:nth-child(2){animation-delay:.05s}.col>.card:nth-child(3){animation-delay:.1s}.col>.card:nth-child(4){animation-delay:.15s}.col>.card:nth-child(5){animation-delay:.2s}@keyframes cin{from{opacity:0;transform:translateY(14px)}}
+.btn,.tab,.eye{transition:transform .12s ease}.btn:active,.tab:active,.eye:active{transform:scale(.95)}
+@media (prefers-reduced-motion:reduce){.card,#modal.on,#modal.on .pop{animation:none!important}}
 </style>
 </head>
 <body>
@@ -323,6 +327,7 @@ function render(keepChart){
    +'</div>';
   $('#main').className='grid'; $('#main').innerHTML=h;
   bind(P,S,open);
+  if(!window._cnt){ window._cnt=1; const bg=document.querySelector('.big .mny')||document.querySelector('.big'); if(bg&&!hide&&!matchMedia('(prefers-reduced-motion: reduce)').matches){ const fin=bg.textContent, m=fin.match(/[\d,.]+/); const v=m?parseFloat(m[0].replace(/,/g,'')):0, pre=fin.slice(0,m?m.index:0), t0=performance.now(); if(v>0){ const f=now=>{ const p=Math.min(1,(now-t0)/700), e=1-Math.pow(1-p,3); bg.textContent=pre+(v*e).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); if(p<1) requestAnimationFrame(f); else bg.textContent=fin; }; requestAnimationFrame(f); } } }
   extras(P,S,open,part);
   drawChart(P.lots);
   if(open.length) loadPNews(open);
