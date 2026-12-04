@@ -409,6 +409,19 @@ body.haspeek .dpad{right:130px!important}body.haspeek #citynav{right:130px!impor
 .mailhot .doorsign{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);white-space:nowrap}
 .mailhot.ping{animation:mping .6s ease}@keyframes mping{30%{scale:1.25}60%{scale:.95}}
 
+/* ===== 💬 แชทเมือง ===== */
+.chlist{display:flex;flex-direction:column}.chrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;background:none;text-align:left;border-bottom:1px solid #eef0f5;cursor:pointer;font:inherit;color:inherit}.chrow:hover{background:#f6f7fb}
+.chgav{flex:0 0 44px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,#ffe9a8,#ffc2d6)}.chgav.sm{flex-basis:36px;width:36px;height:36px;font-size:18px}
+.chduo{position:relative;flex:0 0 44px;height:40px}.chduo .sav+.sav{position:absolute;right:-2px;bottom:-4px;border:2px solid #fff}
+.chmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.chmid b{font-size:14px}.chmid b small{color:#8a93a6;font-weight:600}.chmid>span{font-size:12.5px;color:#6b7488;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chrow.un .chmid>span{color:#1d2230;font-weight:700}.chend{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.chend small{font-size:11px;color:#8a93a6}.chend i{font-style:normal;background:#2fbf6a;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px}
+.chhead{display:flex;gap:10px;align-items:center;padding:10px 12px;background:#fff;border-bottom:1px solid #eef0f5}.chhead b{display:block;font-size:14px}.chhead small{font-size:11.5px;color:#6b7488}
+.chmem{display:flex;gap:4px;padding:6px 12px;overflow-x:auto;background:#fff;border-bottom:1px solid #eef0f5;scrollbar-width:none}
+.chbody{padding:10px 10px 4px;background:#e8eef7;display:flex;flex-direction:column;gap:6px;min-height:60%}
+.chm{display:flex;gap:6px;align-items:flex-end}.chm.same{margin-top:-3px}.chm.r{flex-direction:row-reverse}.chsp{flex:0 0 30px}
+.chb{max-width:76%;display:flex;flex-direction:column;gap:3px}.chm.r .chb{align-items:flex-end}.chb small{font-size:10.5px;color:#6b7488;font-weight:700}
+.chtx{background:#fff;border-radius:16px 16px 16px 4px;padding:7px 11px;font-size:13.5px;line-height:1.45;box-shadow:0 1px 1px rgba(0,0,0,.06);word-break:break-word}.chm.r .chtx{background:#9be38c;border-radius:16px 16px 4px 16px}
+.chb em{font-style:normal;font-size:10px;color:#8a93a6}.chfoot{text-align:center;font-size:12px;color:#6b7488;padding:10px;background:#e8eef7}
 /* ===== ✏️ จัดบ้าน (Hay Day) ===== */
 #yardBtn{position:fixed;left:14px;bottom:86px;z-index:40;border:0;border-radius:14px;padding:10px 14px;font:800 14px/1 inherit;cursor:pointer;background:#fff;color:#1d2230;box-shadow:0 6px 18px rgba(20,30,60,.25)}#yardBtn[hidden]{display:none}
 body.yedit{user-select:none;-webkit-user-select:none}body.yedit #emptyBox,body.yedit #foot{display:none}body.yedit #scene{z-index:3;touch-action:none}body.yedit #world{pointer-events:none;opacity:.35}body.yedit .househot,body.yedit #mornBtn{display:none!important}
@@ -670,6 +683,7 @@ body.yedit .yo{cursor:grab}body.yedit .yo:hover{filter:brightness(1.08)}.yo.drag
 <script src="relations.js"></script>
 <script src="memes.js"></script>
 <script src="replies.js"></script>
+<script src="chat.js"></script>
 <script src="talk.js"></script>
 <script src="life.js"></script>
 <script src="city.js"></script>

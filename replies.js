@@ -49,6 +49,7 @@ const style=(t,who,seed,mood)=>{ const v=V[H(who)%V.length], r=H(seed);
   if(r%7===2) t=t.replace(/(มาก|จัง|เลย|ดี)(?![฀-๿])/,(m)=>m+m.slice(-1).repeat(2+r%3));
   if(r%4===3){ const e=pick(v.m,seed+'m'); if(e) t+=' '+e; }
   return t.trim(); };
+window.replyStyle=(t,who,seed,mood)=>style(t,who,seed,mood);
 /* สร้างคำตอบ 1 อัน · คืน {t, s(สติกเกอร์/GIF), back} */
 window.replyGen=function(c){ const seed=c.post+'|'+c.me+'|'+(c.day||''), r=H(seed);
   const role=c.role, up=c.up, mood=role==='r'?(up?'salty':'smug'):up?'up':'dn';
