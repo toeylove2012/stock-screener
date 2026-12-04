@@ -95,7 +95,7 @@ const POSE={ pullR:{L:8,R:8,lL:-22,lR:-22}, pullL:{L:172,R:172,lL:22,lR:22}, che
   selfie:{L:110,R:-62}, armR:{L:110,R:-20}, armL:{L:200,R:70}, mic:{L:112,R:-62}, carry:{L:72,R:108}, letter:{L:-70,R:-110},
   water:{L:112,R:18}, hugC:{L:35,R:145}, type:{L:62,R:118}, droop:{L:100,R:80}, zen:{L:150,R:30}, fist:{L:118,R:-92},
   flag:{L:-130,R:-78}, pointR:{L:112,R:-2}, pointL:{L:182,R:68}, bags:{L:100,R:80}, thumb:{L:112,R:-58}, coin:{L:-112,R:-68},
-  wave:{L:112,R:-128}, drift:{L:200,R:-20}, ice:{L:112,R:-38}, remote:{L:72,R:40}, rod:{L:-8,R:-12}, rocket:{L:100,R:-130}, limp:{L:160,R:20} };
+  wave:{L:112,R:-128}, pointBoth:{L:182,R:-2}, block:{L:112,R:-100}, peek:{L:-4,R:4}, run:{L:40,R:140,lL:-25,lR:25}, smug:{L:112,R:68}, drift:{L:200,R:-20}, ice:{L:112,R:-38}, remote:{L:72,R:40}, rod:{L:-8,R:-12}, rocket:{L:100,R:-130}, limp:{L:160,R:20} };
 (function(){ let css=''; Object.entries(POSE).forEach(([k,p])=>{ const q='.mch.p-'+k+' .mas ';
   if(p.hide){ css+=q+'.armL,'+q+'.armR{display:none}'; return; }
   css+=q+'.armL{transform:rotate('+(p.L-BL).toFixed(1)+'deg)!important;animation:none!important}'+q+'.armR{transform:rotate('+(p.R-BR).toFixed(1)+'deg)!important;animation:none!important}';
@@ -121,6 +121,7 @@ const HOLD={
   ropeR:o=>['<svg viewBox="0 0 220 20" style="overflow:visible"><path d="M0 10 Q110 18 220 12" stroke="#a8824a" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M0 10 Q110 18 220 12" stroke="#d9b77a" stroke-width="3" fill="none" stroke-dasharray="7 7"/></svg>',190,0,.5],
   ropeL:o=>['<svg viewBox="0 0 220 20" style="overflow:visible"><path d="M220 10 Q110 18 0 12" stroke="#a8824a" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M220 10 Q110 18 0 12" stroke="#d9b77a" stroke-width="3" fill="none" stroke-dasharray="7 7"/></svg>',190,1,.5],
   coinbig:o=>['<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="#ffd23f" stroke="'+K+'" stroke-width="4"/><circle cx="30" cy="30" r="19" fill="none" stroke="#c98f00" stroke-width="3"/><text x="30" y="40" text-anchor="middle" font-size="28" font-weight="900" fill="#a06d00" font-family="system-ui">₿</text></svg>',44,.5,.75],
+  mug:o=>['<svg viewBox="0 0 44 44"><rect x="4" y="8" width="28" height="32" rx="5" fill="#fff" stroke="'+K+'" stroke-width="3"/><path d="M32 16 q10 0 8 10 q-2 8 -8 6" fill="none" stroke="'+K+'" stroke-width="3"/><path d="M12 4 q3 -4 0 -6 M20 4 q3 -4 0 -6" stroke="#aab" stroke-width="2" fill="none"/><text x="18" y="30" text-anchor="middle" font-size="12">🙂</text></svg>',22,.4,.6],
   popcorn:o=>['<svg viewBox="0 0 44 52"><path d="M6 18 L12 50 H32 L38 18Z" fill="#fff" stroke="'+K+'" stroke-width="3"/><path d="M14 18 L18 50 M26 50 L30 18" stroke="#ef4b5f" stroke-width="5"/><circle cx="12" cy="14" r="7" fill="#fff6d8" stroke="'+K+'" stroke-width="2"/><circle cx="22" cy="10" r="8" fill="#fff6d8" stroke="'+K+'" stroke-width="2"/><circle cx="32" cy="14" r="7" fill="#fff6d8" stroke="'+K+'" stroke-width="2"/></svg>',26,.5,.4]
 };
 const holdHTML=(o,c,h)=>{ const f=HOLD[h.it]; if(!f) return ''; const [svg,w,ax,ay]=f(o); let x,y;
@@ -195,10 +196,72 @@ T.couch={ bg:o=>wallRoom('#f3dcc0','#b5835a',380)+P.sofa(450)+P.tv(30,70,170,120
 T.fish={ bg:o=>sky(['#5d6b80','#8d9bb0'])+cloud(100,70,1.3,'#7a8598')+cloud(270,50,1.1,'#6b7486')+'<rect y="230" width="360" height="250" fill="#4a6584"/>'+'<text x="10" y="250" font-size="44">🌾🌾</text><rect x="0" y="340" width="220" height="20" fill="#7a5534" stroke="'+K+'" stroke-width="3"/><path d="M30 360 v80 M190 360 v80" stroke="#5e4026" stroke-width="10"/>',
   cast:o=>[{d:o.a,x:26,y:28,w:36,ex:'sad',pose:'rod',hold:[{it:'rod',at:'R'}]}], fx:o=>'<text class="a-boot" x="276" y="330" font-size="40">👢</text><ellipse cx="296" cy="350" rx="40" ry="8" fill="none" stroke="#fff" stroke-width="2.5" opacity=".6"/>'+rain(o.a.t,50) };
 
+/* ===== 🖼️ รูปแบบมีมยอดนิยม (ทำใหม่ด้วยตัวละครของเรา ไม่ใช้ตัวละคร/ภาพลิขสิทธิ์) ===== */
+const lbl=(x,y,t,sz,c,anc)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+(anc||'middle')+'" font-size="'+(sz||20)+'" font-weight="900" fill="'+(c||'#fff')+'" stroke="'+K+'" stroke-width="'+((sz||20)/5).toFixed(1)+'" paint-order="stroke" stroke-linejoin="round" font-family="system-ui,sans-serif">'+esc(t)+'</text>';
+const panel=(x,y,w,h,fill,cls)=>'<rect class="'+(cls||'')+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" stroke="'+K+'" stroke-width="4"/>';
+const pc=(v)=>(v>=0?'+':'')+(+v).toFixed(1)+'%';
+// 👉 ชี้หน้ากันสามตัว: ขยับเท่ากันเป๊ะ ใครเลียนแบบใคร
+T.point3={ bg:o=>sky(['#5b4a6e','#7d6a8f'])+'<rect x="0" y="0" width="140" height="330" fill="#3b3350"/><rect x="40" y="60" width="90" height="170" fill="#e8eef6" stroke="'+K+'" stroke-width="4"/><rect x="58" y="80" width="54" height="70" fill="#22202e"/><rect x="230" y="40" width="130" height="300" fill="#9a5a5e"/><rect y="330" width="360" height="150" fill="#6f7a99"/><rect y="330" width="360" height="4" fill="'+K+'" opacity=".5"/><path d="M300 330 l40 -60 h40 v80Z" fill="#d6a15e" stroke="'+K+'" stroke-width="3"/>',
+  cast:o=>[{d:o.a,x:22,y:14,w:40,ex:'shock',pose:'pointR'},{d:o.b,x:52,y:30,w:34,ex:'angry',pose:'pointBoth'},{d:o.c,x:80,y:12,w:40,ex:'shock',pose:'pointL'}],
+  fx:o=>'<g class="a-q">'+lbl(180,120,'?',64)+'</g>' };
+// 🙅 ไม่เอา / 🙆 เอา (2 แถว)
+T.nope={ bg:o=>panel(0,0,180,240,'#ffd75e','a-p1')+panel(180,0,180,240,'#fff','a-p1')+panel(0,240,180,240,'#ffd75e','a-p2')+panel(180,240,180,240,'#fff','a-p2'),
+  cast:o=>[{d:o.a,x:25,y:56,w:34,ex:'angry',pose:'block',cls:'r1'},{d:o.a,x:25,y:6,w:34,ex:'love',pose:'pointR',cls:'r2'},{d:o.b,x:75,y:52,w:22,ex:'cry',cls:'r1'}],
+  fx:o=>'<g class="a-p1">'+lbl(270,74,o.b.t,26,'#ef4b5f')+lbl(270,106,pc(o.b.chg),30,'#ef4b5f')+'</g><g class="a-p2">'+lbl(270,330,o.a.t,30,'#2fbf6a')+lbl(270,370,pc(o.a.chg),36,'#2fbf6a')+lbl(270,410,'(ตัวผมเอง 😎)',16,'#1d2230')+'</g>' };
+// 🧠 สมองขยาย 4 ขั้น: ขึ้นทุกช่วงเวลา
+T.brain={ bg:o=>[['#e9edf5',0],['#d6dcff',1],['#b7a6ff',2],['#ffe98a',3]].map(([c,i])=>panel(0,i*120,150,120,c,'a-r'+i)+panel(150,i*120,210,120,'#fff','a-r'+i)).join('')+'<g class="a-r3">'+rays(75,420,16,'#fff',.6,90)+'</g>',
+  cast:o=>[{d:o.a,x:21,y:77,w:22,ex:'sleep',cls:'r0'},{d:o.a,x:21,y:52,w:24,ex:'happy',cls:'r1'},{d:o.a,x:21,y:27,w:26,ex:'love',cls:'r2',rig:'aura'},{d:o.a,x:21,y:2,w:28,ex:'happy',cls:'r3',rig:'halo',pose:'cheer'}],
+  fx:o=>o.rows.map((t,i)=>'<g class="a-r'+i+'">'+lbl(255,i*120+56,t[0],18,'#1d2230')+lbl(255,i*120+90,t[1],30,'#2fbf6a')+'</g>').join('') };
+// ⏪ ทั้งสัปดาห์ vs วันนี้ (ซ้าย-ขวา)
+T.ba={ bg:o=>panel(0,0,180,480,'#7d8798','a-p1')+'<g class="a-p1">'+rain(o.a.t+'b',40)+'</g>'+panel(180,0,180,480,'#ffcf6b','a-p2')+'<g class="a-p2">'+rays(270,240,14,'#fff',.4,260)+'</g>',
+  cast:o=>[{d:o.a,x:25,y:18,w:40,ex:'cry',pose:'droop',cls:'r1'},{d:o.a,x:75,y:22,w:34,ex:'strain',rig:'muscle',pose:'hide',cls:'r2'}],
+  fx:o=>'<g class="a-p1">'+lbl(90,60,o.l1[0],20)+lbl(90,96,o.l1[1],30,'#ff8a95')+'</g><g class="a-p2">'+lbl(270,60,o.l2[0],20)+lbl(270,96,o.l2[1],30,'#7dffb0')+'</g>' };
+// 🎈 คาดหวัง vs 🌧️ ความจริง (บน-ล่าง)
+T.expect={ bg:o=>panel(0,0,360,240,o.up?'#9fb0c8':'#c23d9c','a-p1')+'<g class="a-p1">'+(o.up?rain(o.a.t,20):confetti(o.a.t,40,240))+'</g>'+panel(0,240,360,240,o.up?'#ffcf6b':'#55627a','a-p2')+'<g class="a-p2">'+(o.up?rays(180,360,16,'#fff',.4,200):rain(o.a.t+'x',50))+'</g>',
+  cast:o=>[{d:o.a,x:30,y:54,w:30,ex:o.up?'sad':'happy',pose:o.up?'droop':'cheer',cls:'r1'},{d:o.a,x:30,y:4,w:30,ex:o.up?'happy':'cry',pose:o.up?'cheer':'droop',cls:'r2'}],
+  fx:o=>'<g class="a-p1">'+lbl(240,90,'คาดหวัง',26)+lbl(240,130,o.l1,18)+'</g><g class="a-p2">'+lbl(240,330,'ความจริง',26)+lbl(240,372,o.l2,30,o.up?'#2fbf6a':'#ff8a95')+'</g>' };
+// ✨ เปลี่ยนไปแล้ว: 3 เดือนก่อน vs ตอนนี้
+T.glowup={ bg:o=>panel(0,0,180,480,'#c9ced8','a-p1')+panel(180,0,180,480,'#ffe98a','a-p2')+'<g class="a-p2">'+rays(270,280,18,'#fff',.55,260)+embers(o.a.t,20,60,440,'#fff')+'</g>',
+  cast:o=>[{d:o.a,x:25,y:22,w:24,ex:'sad',pose:'droop',cls:'r1'},{d:o.a,x:75,y:18,w:44,ex:'love',pose:'cheer',rig:'halo',cls:'r2'}],
+  fx:o=>'<g class="a-p1">'+lbl(90,70,'3 เดือนก่อน',20)+lbl(90,108,'$'+o.old.toFixed(0),30,'#dfe3ea')+'</g><g class="a-p2">'+lbl(270,70,'ตอนนี้',22)+lbl(270,108,'$'+o.a.px.toFixed(0),34,'#2fbf6a')+'</g>' };
+// 👀 แอบดูคู่แข่งร่วง (โผล่จากหลังกำแพง)
+T.peek={ bg:o=>sky(['#9fd3ff','#dff2ff'])+cloud(130,150,1,'#8b95a8')+'<g class="a-rain">'+rain(o.a.t,25)+'</g>'+'<rect y="360" width="360" height="120" fill="#8fd16a"/>',
+  cast:o=>[{d:o.b,x:36,y:24,w:30,ex:'cry',pose:'droop'},{d:o.a,x:76,y:30,w:40,ex:'smug',r:-8,pose:'peek'}],
+  fx:o=>'<rect x="300" y="0" width="70" height="480" fill="#c0643f" stroke="'+K+'" stroke-width="4"/>'+[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>'<path d="M300 '+(i*40+20)+' h70 M'+(i%2?320:340)+' '+(i*40+20)+' v40" stroke="#8a4126" stroke-width="3"/>').join('')+lbl(110,300,o.b.t+' '+pc(o.b.chg),20,'#ff8a95') };
+// 💔 เพื่อนกันแต่วันนี้คนละทาง (ซ้ายปาร์ตี้ ขวาฝนตก)
+T.split={ bg:o=>panel(0,0,180,480,'#c23d9c','a-p1')+'<g class="a-p1">'+confetti(o.a.t,40)+'</g>'+panel(180,0,180,480,'#55627a','a-p2')+'<g class="a-p2">'+rain(o.b.t,40)+'</g>'+'<path d="M180 0 L170 80 L190 160 L168 240 L192 320 L172 400 L180 480" stroke="#fff" stroke-width="6" fill="none"/>',
+  cast:o=>[{d:o.a,x:25,y:18,w:40,ex:'happy',pose:'cheer',cls:'r1'},{d:o.b,x:75,y:16,w:40,ex:'cry',pose:'umb',hold:[{it:'umbrella',at:'R',w:120}],cls:'r2'}],
+  fx:o=>'<g class="a-p1">'+lbl(90,410,o.a.t+' '+pc(o.a.chg),22,'#7dffb0')+'</g><g class="a-p2">'+lbl(270,410,o.b.t+' '+pc(o.b.chg),22,'#ff8a95')+'</g>' };
+// 🐘 ตัวใหญ่ vs ตัวเล็กใจใหญ่
+T.giant={ bg:o=>sky(['#7fc8ff','#d6f0ff'])+skyline(360,'#5b7fa8','#fff2b0',o.a.t,.3)+'<rect y="360" width="360" height="120" fill="#a3d38a"/>',
+  cast:o=>[{d:o.b,x:30,y:20,w:66,ex:'shock'},{d:o.a,x:76,y:14,w:28,ex:'strain',rig:'muscle',pose:'hide'}],
+  fx:o=>lbl(110,70,o.b.t+' '+pc(o.b.chg),22)+lbl(270,250,o.a.t+' '+pc(o.a.chg),22,'#7dffb0') };
+// 🏃 ไล่ตามติดๆ (มูลค่าบริษัทใกล้แซง)
+T.chase={ bg:o=>sky(['#6fbfff','#cdeeff'])+crowd(250,14,o.a.t,['#ff5f6d','#ffd23f','#5fd3ff','#fff'],.8)+'<rect y="260" width="360" height="220" fill="#d9774a"/>'+[300,350,400,450].map(y=>'<path d="M0 '+y+' H360" stroke="#fff" stroke-width="4"/>').join('')+'<g class="a-flag2"><path d="M330 400 V230" stroke="'+K+'" stroke-width="5"/><rect x="330" y="230" width="30" height="24" fill="#fff" stroke="'+K+'" stroke-width="3"/><rect x="330" y="230" width="10" height="8" fill="'+K+'"/><rect x="350" y="230" width="10" height="8" fill="'+K+'"/><rect x="340" y="238" width="10" height="8" fill="'+K+'"/><rect x="330" y="246" width="10" height="8" fill="'+K+'"/><rect x="350" y="246" width="10" height="8" fill="'+K+'"/></g>',
+  cast:o=>[{d:o.b,x:66,y:24,w:32,ex:'shock',pose:'run',r:8},{d:o.a,x:30,y:10,w:34,ex:'strain',pose:'run',r:12}],
+  fx:o=>'<g class="a-speed2">'+[0,1,2,3].map(i=>'<path d="M'+(10+i*6)+' '+(330+i*22)+' h50" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>').join('')+'</g>'+lbl(180,60,'ห่างกันแค่ '+o.gap.toFixed(1)+'%',22) };
+// 😍 วอกแวก: เดินกับเพื่อน แต่หันไปมองตัวที่พุ่ง
+T.distract={ bg:o=>sky(['#8fd0ff','#e2f4ff'])+tree(40,330,1.2)+tree(330,320,1.1)+'<rect y="330" width="360" height="150" fill="#c9c2b6"/><rect y="330" width="360" height="4" fill="'+K+'" opacity=".4"/>',
+  cast:o=>[{d:o.c,x:80,y:18,w:32,ex:'love',pose:'wave'},{d:o.a,x:44,y:16,w:34,ex:'love',r:10,pose:'pointR'},{d:o.b,x:16,y:16,w:30,ex:'angry',pose:'block'}],
+  fx:o=>lbl(80,440,o.b.t,18)+lbl(170,440,o.a.t,18)+lbl(290,440,o.c.t+' '+pc(o.c.chg),18,'#7dffb0')+'<g class="a-heart">'+P.heart(230,170,1)+'</g>' };
+// 😡 ตะโกนใส่ vs 😼 นั่งชิล (คู่แข่งสวนทางกัน)
+T.yell={ bg:o=>panel(0,0,180,480,'#f6d3dc','a-p1')+panel(180,0,180,480,'#efe6d8','a-p2')+'<g class="a-p2"><rect x="190" y="330" width="170" height="20" fill="#fff" stroke="'+K+'" stroke-width="3"/><ellipse cx="250" cy="326" rx="34" ry="8" fill="#fff" stroke="'+K+'" stroke-width="3"/><circle cx="240" cy="320" r="7" fill="#4fbf62"/><circle cx="256" cy="318" r="6" fill="#ef4b5f"/></g>',
+  cast:o=>[{d:o.b,x:30,y:18,w:42,ex:'angry',pose:'pointR',cls:'r1'},{d:o.a,x:74,y:28,w:36,ex:'smug',cls:'r2'}],
+  fx:o=>'<g class="a-p1">'+lbl(90,60,o.b.t+' '+pc(o.b.chg),22,'#ff8a95')+'</g><g class="a-p2">'+lbl(270,60,o.a.t+' '+pc(o.a.chg),22,'#7dffb0')+'</g>' };
+// 📈 ขึ้นแบบไม่มีข่าว
+T.stonks={ bg:o=>sky(['#0e1a3a','#1b2f66'])+'<g stroke="#2d4a8a" stroke-width="2">'+[1,2,3,4,5,6,7,8].map(i=>'<path d="M0 '+(i*55)+' H360 M'+(i*45)+' 0 V480"/>').join('')+'</g><g class="a-arw"><path d="M20 400 L110 300 L160 340 L330 110" stroke="#2fbf6a" stroke-width="22" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M300 100 L345 92 L338 140Z" fill="#2fbf6a"/></g>',
+  cast:o=>[{d:o.a,x:38,y:12,w:44,ex:'happy',pose:'thumb'}], fx:o=>lbl(250,430,'ไม่มีข่าว ก็ขึ้นได้',18,'#bfe8ff') };
+// 🙂 ยิ้มสู้ (หุ้นของเราลง)
+T.smile={ bg:o=>wallRoom('#f2e3c8','#a8764a',360)+P.frame(200,70,130,100,P.chartDn(214,90,100,56,'#ef4b5f'))+'<rect x="20" y="330" width="320" height="24" rx="6" fill="#8a5a3a" stroke="'+K+'" stroke-width="3"/>',
+  cast:o=>[{d:o.a,x:40,y:22,w:42,ex:'happy',pose:'ice',hold:[{it:'mug',at:'R'}]}], fx:o=>P.sweat(120,190,1.2)+P.sweat(200,180)+lbl(265,200,pc(o.a.chg),26,'#ff8a95') };
+// 😱 PANIK / 😌 KALM / 😱 PANIK
+T.panik={ bg:o=>panel(0,0,360,160,'#ffb3b3','a-r0')+panel(0,160,360,160,'#bfe3ff','a-r1')+panel(0,320,360,160,'#ff9a9a','a-r2'),
+  cast:o=>[{d:o.a,x:24,y:68,w:24,ex:'shock',cls:'r0'},{d:o.a,x:24,y:35,w:24,ex:'zen',cls:'r1'},{d:o.a,x:24,y:2,w:24,ex:'shock',cls:'r2'}],
+  fx:o=>o.rows.map((t,i)=>'<g class="a-r'+i+'">'+lbl(220,i*160+64,t[0],18,'#1d2230')+lbl(220,i*160+110,t[1],34,i===1?'#fff':'#fff')+'</g>').join('') };
 /* รูปแม่แบบที่ผู้ใช้วาดเอง (tpl/index.json) */
 let IMG={}; fetch('tpl/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{ IMG=j||{}; }).catch(()=>{});
 window.chEx=function(d,e,pose){ window.CH_EX=e||null; window.CH_POSE=pose?1:0; let s; try{ s=charSVG(d); } finally{ window.CH_EX=null; window.CH_POSE=0; }
-  if(e&&typeof s==='string'&&s.indexOf('ch mas')>=0){ const m={strain:'a',angry:'a',shock:'o',cry:'s',sad:'s',sleep:'z',zen:'z',love:'l',happy:'h'}[e]; if(m) s=s.replace(/class="ch mas x-[a-z]"/,'class="ch mas x-'+m+'"'); } return s; };
+  if(e&&typeof s==='string'&&s.indexOf('ch mas')>=0){ const m={strain:'a',angry:'a',shock:'o',cry:'s',sad:'s',sleep:'z',zen:'z',love:'l',happy:'h',smug:'n'}[e]; if(m) s=s.replace(/class="ch mas x-[a-z]"/,'class="ch mas x-'+m+'"'); } return s; };
 window.MEME_HAS=k=>!!T[k];
 window.memeHTML=function(o){ const t=T[o.k]; if(!t) return ''; const im=IMG[o.k];
   let cast=t.cast(o); if(im&&Array.isArray(im.cast)) cast=cast.map((c,i)=>Object.assign({},c,im.cast[i]||{}));

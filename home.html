@@ -528,6 +528,19 @@ body.haspeek .dpad{right:130px!important}body.haspeek #citynav{right:130px!impor
 .stwrap .m-couch .a-tv{animation:mtv .18s steps(2) infinite}@keyframes mtv{50%{opacity:.85}}.stwrap .m-couch .c0 .mi{animation:min .5s both,mbreath 1.8s ease-in-out infinite alternate}@keyframes mbreath{to{scale:1.03 .97}}
 .stwrap .m-fish .h-rod{animation:mrod .6s ease-in-out 4 alternate,mjerk .35s 2.4s forwards}@keyframes mrod{to{rotate:-4deg}}@keyframes mjerk{to{rotate:-18deg}}
 .stwrap .m-fish .a-boot{animation:mboot .7s 2.6s cubic-bezier(.3,1.6,.5,1) both}@keyframes mboot{from{translate:0 70px;opacity:0}to{translate:-24px -50px;rotate:-20deg}}
+/* 🖼️ มีมหลายช่อง: ช่องถัดไปโผล่ตามจังหวะ */
+.stwrap .meme .a-p2,.stwrap .meme .mch.r2 .mi{animation:mappear .45s 1.6s cubic-bezier(.3,1.6,.5,1) both}
+.stwrap .m-brain .a-r0,.stwrap .m-brain .mch.r0 .mi{animation:mappear .4s .1s both}.stwrap .m-brain .a-r1,.stwrap .m-brain .mch.r1 .mi{animation:mappear .4s .9s both}
+.stwrap .m-brain .a-r2,.stwrap .m-brain .mch.r2 .mi{animation:mappear .4s 1.7s both}.stwrap .m-brain .a-r3,.stwrap .m-brain .mch.r3 .mi{animation:mappear .5s 2.5s cubic-bezier(.3,1.6,.5,1) both}
+.stwrap .m-panik .a-r0,.stwrap .m-panik .mch.r0 .mi{animation:mappear .4s .1s both}.stwrap .m-panik .a-r1,.stwrap .m-panik .mch.r1 .mi{animation:mappear .4s 1.3s both}.stwrap .m-panik .a-r2,.stwrap .m-panik .mch.r2 .mi{animation:mappear .4s 2.5s both}
+.stwrap .m-point3 .c0 .mi{animation:min .5s both,mjab .3s .8s ease-in-out infinite alternate}.stwrap .m-point3 .c2 .mi{animation:min .5s .3s both,mjab2 .3s .8s ease-in-out infinite alternate}.stwrap .m-point3 .a-q{animation:mappear .4s 1.6s both}
+.stwrap .m-chase .mi{animation:min .4s both,mrun .2s .4s ease-in-out infinite alternate}@keyframes mrun{to{translate:0 -8px}}.stwrap .m-chase .c1 .mi{animation:mslL 1.2s both,mrun .16s ease-in-out infinite alternate}.stwrap .m-chase .a-speed2{animation:mblink .3s steps(1) infinite}
+.stwrap .m-distract .c1 .mi{animation:min .5s .15s both,mlook 1.2s .8s ease-in-out infinite alternate}@keyframes mlook{to{rotate:12deg;translate:6px 0}}.stwrap .m-distract .c2 .mi{animation:min .5s .3s both,mshiver .08s 1.4s infinite alternate}.stwrap .m-distract .c0 .mi{animation:mslR 1.2s both}
+.stwrap .m-peek .c1 .mi{animation:mpeek .8s .7s cubic-bezier(.3,1.4,.5,1) both}@keyframes mpeek{from{translate:90px 0}}
+.stwrap .m-yell .c0 .mi{animation:min .5s both,mshiver .06s .6s infinite alternate}.stwrap .m-split .c0 .mi{animation:min .5s both,mhop .3s 1s 6 alternate}
+.stwrap .m-stonks .a-arw path{stroke-dasharray:700;animation:mcrk 1.2s .3s ease-out both}.stwrap .m-stonks .a-arw path:last-child{animation:mappear .3s 1.4s both}.stwrap .m-stonks .c0 .mi{animation:min .5s both,mhop .3s 1.5s 4 alternate}
+.stwrap .m-giant .rig{transform-origin:50% 70%;animation:mflex 1s 1s cubic-bezier(.3,1.6,.5,1) both,mpump .4s 2s ease-in-out infinite alternate}.stwrap .m-ba .mch.r2 .rig{transform-origin:50% 70%;animation:mflex 1s 1.8s both}
+.stwrap .m-smile .c0 .mi{animation:min .5s both,mshiver .1s 1.2s infinite alternate}.stwrap .m-glowup .mch.r2 .mi{animation:mappear .6s 1.6s cubic-bezier(.3,1.6,.5,1) both,mpump .6s 2.2s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){.stwrap .meme *,.stwrap.ismeme>*{animation:none!important}}
 /* ===== ฟีดรวม: รูปฉากในโพสต์ · แท็ก · ปักหมุด · อ้างโพสต์เดิม ===== */
 .spimg{display:block;position:relative;width:100%;aspect-ratio:3/4;overflow:hidden;border-radius:14px;border:0;padding:0;margin:8px 0 4px;cursor:zoom-in;background:#ddd;content-visibility:auto;contain-intrinsic-size:auto 340px}

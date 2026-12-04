@@ -1318,11 +1318,11 @@ function weekendPosts(my){ const P=v=>(v>=0?'+':'')+v.toFixed(1)+'%', now=Date.n
       sc:{k,a:d,top:f(MM[k][0]),bot:f(MM[k][1]),cap:d.t+' ทั้งสัปดาห์ '+P(r)+' · ราคาปิดล่าสุด $'+d.px.toFixed(2),st:''}}); });
   return res; }
 /* รวมฉาก (เดิมคือสตอรี่) เข้าไปในโพสต์: ฉากของหุ้นตัวเดียวติดเป็นรูปในโพสต์ของตัวนั้น · ฉากคู่/กลุ่มเป็นโพสต์ร่วม */
-function feedScenes(out,my){ const L=storyList(), P=v=>(v>=0?'+':'')+v.toFixed(1)+'%', now=Date.now()/1000, DUO=['deal','bench','tug','selfie'];
+function feedScenes(out,my){ const L=storyList(), P=v=>(v>=0?'+':'')+v.toFixed(1)+'%', now=Date.now()/1000, DUO=['deal','bench','tug','selfie','point3','nope','peek','split','yell','giant','chase','distract','twins'];
   L.forEach((o,i)=>{ const mine=my.has(o.a.t)||(o.b&&my.has(o.b.t)), cap=String(o.cap||''), isNews=cap.indexOf('📰')===0, x=newsOf(o.a);
     if(!DUO.includes(o.k)){ const p=out.find(q=>q.d.t===o.a.t&&!q.sc&&!q.co); if(p){ p.sc=o; p.w+=6; return; } }
     out.push({k:'sc:'+o.k+':'+o.a.t+(o.b?':'+o.b.t:''),d:o.a,co:[o.b,o.c].filter(Boolean),ts:now-3600*(2+i%7),mine,v:o.a.chg,w:(mine?24:9)+Math.abs(o.a.chg||0)+(DUO.includes(o.k)?3:0),
-      txt:'<b>'+o.top+' '+o.bot+'</b>'+(isNews?'':'<br>'+cap)+(o.st&&DUO.includes(o.k)?'<br><small>'+o.st+'</small>':''),link:isNews&&x?x:null,sc:o,tags:[],likes:Math.round(Math.log10(Math.max(1,(o.a.mc||1)*10))*140+Math.abs(o.a.chg||0)*90)}); }); }
+      txt:((o.top||o.bot)?'<b>'+o.top+' '+o.bot+'</b>'+(isNews?'':'<br>'):'')+(isNews?'':cap)+(o.st&&DUO.includes(o.k)?'<br><small>'+o.st+'</small>':''),link:isNews&&x?x:null,sc:o,tags:[],likes:Math.round(Math.log10(Math.max(1,(o.a.mc||1)*10))*140+Math.abs(o.a.chg||0)*90)}); }); }
 /* 🔁 ภาคต่อ: อ้างถึงโพสต์เดิม (จากบันทึกของบอท feedlog.json เก็บ 45 วัน) */
 function feedFollowups(out,my){ const LOG=(window.FEEDLOG&&FEEDLOG.log)||[], S=feedSession(), P=v=>(v>=0?'+':'')+v.toFixed(1)+'%', now=Date.now()/1000, BY=socNet().BY, seen=new Set();
   const ago=d=>{ const n=fdd(d,S); return n<=0?'วันนี้':n===1?'เมื่อวาน':n+' วันก่อน'; };
@@ -1435,6 +1435,37 @@ function storyList(){ if(STORY_CACHE) return STORY_CACHE; const my=MY_T(), N=soc
   { const M=(J.macro&&J.macro.num)||{};
     if(M.oil&&M.oil.d1>=2) movers.filter(d=>d.sec==='พลังงาน'&&d.chg>=1.5).sort((a,b)=>rank(b)-rank(a)).slice(0,1).forEach(d=>add({k:'oil',a:d,top:'น้ำมัน '+P(M.oil.d1),bot:d.t+' ก็ '+P(d.chg)+' ⛽',cap:'ราคาน้ำมันดิบ WTI '+P(M.oil.d1)+' ไปอยู่ $'+M.oil.v.toFixed(2),st:''}));
     if(M.btc&&Math.abs(M.btc.d1)>=3) movers.filter(d=>['MSTR','COIN','HOOD'].includes(d.t)&&d.chg*M.btc.d1>0&&Math.abs(d.chg)>=2).sort((a,b)=>Math.abs(b.chg)-Math.abs(a.chg)).slice(0,1).forEach(d=>add({k:'btc',a:d,m:M.btc.d1,top:'บิตคอยน์ '+P(M.btc.d1),bot:d.t+' '+P(d.chg)+(d.chg>=0?' 🚀':' 😵'),cap:'บิตคอยน์ '+P(M.btc.d1)+' ไปอยู่ $'+Math.round(M.btc.v).toLocaleString('en-US'),st:''})); }
+  // ===== รูปแบบมีมยอดนิยม: เงื่อนไขจากข้อมูลจริงทั้งหมด =====
+  const free=d=>d&&!used.has(d.t);
+  // 👉 สามตัวกลุ่มเดียวกันขยับเท่ากัน
+  { let tr=null; Object.values(sec).forEach(a=>{ if(tr) return; const L=a.filter(d=>Math.abs(d.chg)>=1.5&&free(d)).sort((p,q)=>p.chg-q.chg); for(let i=0;i+2<L.length;i++) if(L[i+2].chg-L[i].chg<=.15&&Math.sign(L[i].chg)===Math.sign(L[i+2].chg)){ tr=L.slice(i,i+3); break; } });
+    if(tr) add({k:'point3',a:tr[0],b:tr[1],c:tr[2],top:tr.map(d=>d.t).join(' · ')+' '+P(tr[1].chg),bot:'ใครเลียนแบบใคร? 👉',cap:'กลุ่ม'+tr[0].sec+' สามตัวขยับเกือบเท่ากัน: '+tr.map(d=>d.t+' '+P(d.chg)).join(', '),st:''}); }
+  // 🙅 ไม่เอา/เอา: ในกลุ่มเดียวกัน ตัวขึ้นสุด vs ลงสุด
+  SA.slice().sort((x,y)=>{ const r=a=>Math.max(...a.a.map(d=>d.chg))-Math.min(...a.a.map(d=>d.chg)); return r(y)-r(x); }).slice(0,1).forEach(x=>{ const b=x.a.slice().sort((p,q)=>q.chg-p.chg), w=b[0], l=b[b.length-1]; if(free(w)&&free(l)&&w.chg-l.chg>=6&&w.chg>0&&l.chg<0) add({k:'nope',a:w,b:l,top:'กลุ่ม'+x.k+'วันนี้',bot:'',cap:'กลุ่มเดียวกันแต่คนละทาง: '+w.t+' '+P(w.chg)+' · '+l.t+' '+P(l.chg),st:''}); });
+  // 🧠 ขึ้นทุกช่วงเวลา
+  movers.filter(d=>free(d)&&d.tech&&d.chg>0&&d.tech.r5>d.chg&&d.tech.r1m>d.tech.r5&&d.tech.r3m>d.tech.r1m&&d.tech.r3m>=25).sort((a,b)=>rank(b)-rank(a)).slice(0,1).forEach(d=>add({k:'brain',a:d,rows:[['วันนี้',P(d.chg)],['ทั้งสัปดาห์',P(d.tech.r5)],['1 เดือน',P(d.tech.r1m)],['3 เดือน',P(d.tech.r3m)]],top:'',bot:'',cap:d.t+' ขึ้นทุกช่วงเวลา: วันนี้ '+P(d.chg)+' · สัปดาห์ '+P(d.tech.r5)+' · เดือน '+P(d.tech.r1m)+' · 3 เดือน '+P(d.tech.r3m),st:''}));
+  // ⏪ ทั้งสัปดาห์ลง แต่วันนี้เด้ง
+  movers.filter(d=>free(d)&&d.tech&&d.tech.r5!=null&&d.tech.r5-d.chg<=-6&&d.chg>=3).sort((a,b)=>rank(b)-rank(a)).slice(0,1).forEach(d=>{ const before=((1+d.tech.r5/100)/(1+d.chg/100)-1)*100; add({k:'ba',a:d,l1:['4 วันก่อนหน้า',P(before)],l2:['วันนี้',P(d.chg)],top:'',bot:'',cap:d.t+' ช่วงก่อนหน้าในสัปดาห์ '+P(before)+' แต่วันนี้ '+P(d.chg),st:''}); });
+  // 🎈 คาดหวัง vs ความจริง (หลังประกาศงบ จากบันทึก feedlog)
+  { const LOG=(window.FEEDLOG&&FEEDLOG.log)||[], S=feedSession(); LOG.filter(x=>x.k==='e'&&x.e<S&&fdd(x.e,S)<=3).forEach(x=>{ const d=N.BY[x.t]; if(!free(d)||!d.px) return; const ch=(d.px/x.px-1)*100; if(Math.abs(ch)<5) return; const up=ch>0;
+    add({k:'expect',a:d,up,l1:up?'คิดว่างบคงธรรมดา…':'งบต้องปังแน่ 🎉',l2:P(ch),top:d.t+' หลังประกาศงบ',bot:'',cap:d.t+' ประกาศงบวันที่ '+x.e+' ราคาเปลี่ยน '+P(ch)+' นับจากก่อนประกาศ',st:''}); }); }
+  // ✨ 3 เดือนก่อน vs ตอนนี้
+  movers.filter(d=>free(d)&&d.tech&&d.tech.r3m>=50&&d.px).sort((a,b)=>(my.has(b.t)?1e3:0)+b.tech.r3m-((my.has(a.t)?1e3:0)+a.tech.r3m)).slice(0,1).forEach(d=>add({k:'glowup',a:d,old:d.px/(1+d.tech.r3m/100),top:'',bot:'เปลี่ยนไปเยอะเลยนะ ✨',cap:d.t+' 3 เดือน '+P(d.tech.r3m),st:''}));
+  // 👀 แอบดูคู่แข่งร่วง · 💔 เพื่อนแต่วันนี้คนละทาง · 😡 คู่แข่งสวนทางเล็กน้อย
+  pairs.filter(p=>p.r.type==='r'&&free(p.a)&&free(p.b)).forEach(p=>{ const [dn,me]=p.a.chg<=-3?[p.a,p.b]:p.b.chg<=-3?[p.b,p.a]:[null,null]; if(dn&&me.chg>-.5&&me.chg<1.5&&free(dn)&&free(me)) add({k:'peek',a:me,b:dn,top:'ตอนคู่แข่ง '+dn.t+' '+P(dn.chg),bot:'แอบดูเงียบๆ 👀',cap:'คู่แข่ง: '+p.r.note,st:''}); });
+  pairs.filter(p=>p.r.type==='f'&&free(p.a)&&free(p.b)&&p.a.chg*p.b.chg<0&&Math.abs(p.a.chg)>=2&&Math.abs(p.b.chg)>=2).slice(0,1).forEach(p=>{ const u=p.a.chg>0?p.a:p.b, d=u===p.a?p.b:p.a; add({k:'split',a:u,b:d,top:'เพื่อนกันแท้ๆ…',bot:'วันนี้คนละอารมณ์',cap:'คู่หู: '+p.r.note,st:''}); });
+  pairs.filter(p=>p.r.type==='r'&&free(p.a)&&free(p.b)&&p.a.chg*p.b.chg<0&&Math.abs(p.a.chg-p.b.chg)>=1.5&&Math.abs(p.a.chg-p.b.chg)<3).slice(0,1).forEach(p=>{ const u=p.a.chg>0?p.a:p.b, d=u===p.a?p.b:p.a; add({k:'yell',a:u,b:d,top:'',bot:'',cap:'คู่แข่ง: '+p.r.note,st:''}); });
+  // 🐘 ยักษ์ vs ตัวเล็กใจใหญ่ · 🏃 ไล่ตามมูลค่า
+  SA.forEach(x=>{ if(out.some(o=>o.k==='giant')) return; const big=x.a.slice().sort((p,q)=>(q.mc||0)-(p.mc||0))[0]; if(!free(big)||big.chg<.5) return; const sm=x.a.filter(d=>free(d)&&(d.mc||0)<(big.mc||0)/20&&d.chg>=Math.max(3,big.chg*2)).sort((p,q)=>q.chg-p.chg)[0]; if(sm) add({k:'giant',a:sm,b:big,top:'ยักษ์ใหญ่ '+big.t+' '+P(big.chg),bot:'ตัวเล็ก '+sm.t+' '+P(sm.chg)+' 💪',cap:'มูลค่า '+big.t+' ใหญ่กว่า '+sm.t+' ราว '+Math.round(big.mc/sm.mc)+' เท่า',st:''}); });
+  Object.values(sec).forEach(a=>{ if(out.some(o=>o.k==='chase')) return; const L=a.filter(d=>d.mc).sort((p,q)=>q.mc-p.mc); for(let i=0;i+1<L.length;i++){ const b=L[i], s2=L[i+1]; if(free(b)&&free(s2)&&s2.mc>=b.mc*.95&&s2.chg-b.chg>=1&&b.mc>=20){ add({k:'chase',a:s2,b,gap:(b.mc/s2.mc-1)*100,top:s2.t+' กำลังไล่ '+b.t,bot:'อีกนิดเดียว! 🏃',cap:'มูลค่าบริษัท '+b.t+' $'+Math.round(b.mc)+' พันล้าน · '+s2.t+' $'+Math.round(s2.mc)+' พันล้าน',st:''}); break; } } });
+  // 😍 วอกแวก: คู่หูเดินกันอยู่ แต่หันไปมองตัวที่พุ่งในกลุ่มเดียวกัน
+  pairs.filter(p=>p.r.type==='f'&&free(p.a)&&free(p.b)).some(p=>{ const hot=(sec[p.a.sec]||[]).filter(d=>free(d)&&d.t!==p.b.t&&d.chg>=5).sort((x,y)=>y.chg-x.chg)[0]; if(!hot) return false; add({k:'distract',a:p.a,b:p.b,c:hot,top:'เดินกับ '+p.b.t+' อยู่ดีๆ',bot:'แต่ '+hot.t+' '+P(hot.chg)+' 😍',cap:hot.t+' กลุ่มเดียวกันพุ่ง '+P(hot.chg)+' วันนี้',st:''}); return true; });
+  // 📈 ขึ้นแรงแบบไม่มีข่าว
+  movers.filter(d=>free(d)&&d.chg>=5&&!(newsOf(d)&&newsOf(d).ts&&Date.now()/1000-newsOf(d).ts<=3*86400)).sort((a,b)=>rank(b)-rank(a)).slice(0,1).forEach(d=>add({k:'stonks',a:d,top:'วันนี้ '+P(d.chg),bot:'หุ้นขึ้น 📈',cap:d.t+' ขึ้น '+P(d.chg)+' โดยไม่มีข่าวใหม่ใน 3 วัน',st:''}));
+  // 🙂 ยิ้มสู้: หุ้นของเราลง
+  movers.filter(d=>free(d)&&my.has(d.t)&&d.chg<=-2).sort((a,b)=>a.chg-b.chg).slice(0,1).forEach(d=>add({k:'smile',a:d,top:'หุ้นของฉันวันนี้ '+P(d.chg),bot:'ยิ้มไว้ก่อน 🙂',cap:d.t+' '+P(d.chg)+' · ราคา $'+d.px.toFixed(2),st:''}));
+  // 😱 PANIK / 😌 KALM / 😱 PANIK
+  movers.filter(d=>free(d)&&d.tech&&d.tech.r5!=null&&d.chg>=2&&d.tech.r5<=-3).sort((a,b)=>a.tech.r5-b.tech.r5).slice(0,1).forEach(d=>{ const before=((1+d.tech.r5/100)/(1+d.chg/100)-1)*100; add({k:'panik',a:d,rows:[['ต้นสัปดาห์',P(before)+' 😱'],['วันนี้เด้ง',P(d.chg)+' 😌'],['รวมทั้งสัปดาห์',P(d.tech.r5)+' 😱']],top:'',bot:'',cap:d.t+' สัปดาห์นี้รวม '+P(d.tech.r5)+' แม้วันนี้ '+P(d.chg),st:''}); });
   // พุ่ง/ร่วงแรง (หุ้นที่ติดตามก่อน) · แรงมากเป็นจรวด/วิญญาณออกจากร่าง
   movers.slice().sort((a,b)=>rank(b)-rank(a)).forEach(d=>{ if(out.length>=34) return; if(d.chg>=10) add({k:'rocket',a:d,top:'วันนี้ '+P(d.chg),bot:'ไปดวงจันทร์แล้วจ้า 🚀',cap:(newsOf(d)&&newsOf(d).t?'📰 '+newsEsc(newsOf(d).t):d.t+' พุ่ง '+P(d.chg)+' ในวันเดียว'),st:''});
     else if(d.chg<=-10) add({k:'faint',a:d,top:P(d.chg)+' ในวันเดียว',bot:'วิญญาณออกจากร่างแป๊บ 👻',cap:(newsOf(d)&&newsOf(d).t?'📰 '+newsEsc(newsOf(d).t):d.t+' ร่วง '+P(d.chg)+' ในวันเดียว'),st:''});
@@ -1442,8 +1473,8 @@ function storyList(){ if(STORY_CACHE) return STORY_CACHE; const my=MY_T(), N=soc
     else if(d.chg<=-3||(my.has(d.t)&&d.chg<=-1)) add({k:'rain',a:d,top:'ตอนเปิดพอร์ตเช้านี้',bot:P(d.chg)+' … ไม่เป็นไร 🍦',cap:(newsOf(d)&&newsOf(d).t?'📰 '+newsEsc(newsOf(d).t):pk(SOC_DN,d.t).replace('{p}',P(d.chg))),st:''}); });
   const mine=o=>my.has(o.a.t)||(o.b&&my.has(o.b.t)); let pool=out.slice().sort((x,y)=>(mine(y)?1:0)-(mine(x)?1:0)), res=[];
   const kUse={};   // วนครบทุกแบบก่อนค่อยซ้ำ · ห้ามซ้ำ 2 ฉากล่าสุด · แต่ละแบบไม่เกิน 3
-  while(pool.length&&res.length<24){ const rec=res.slice(-2).map(o=>o.k); let best=-1,bs=1e9;
-    pool.forEach((o,i)=>{ const u=kUse[o.k]||0; if(u>=3) return; const sc=u*10+(rec.includes(o.k)?100:0)+(mine(o)?0:1)+i*.001; if(sc<bs){bs=sc;best=i;} });
+  while(pool.length&&res.length<30){ const rec=res.slice(-2).map(o=>o.k); let best=-1,bs=1e9;
+    pool.forEach((o,i)=>{ const u=kUse[o.k]||0; if(u>=2) return; const sc=u*10+(rec.includes(o.k)?100:0)+(mine(o)?0:1)+i*.001; if(sc<bs){bs=sc;best=i;} });
     if(best<0) break; const o=pool.splice(best,1)[0]; kUse[o.k]=(kUse[o.k]||0)+1; res.push(o); }
   return STORY_CACHE=res; }
 let STORY_CACHE=null, FEED_ST=[];
