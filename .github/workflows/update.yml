@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment:
-      name: github-pages
+      name: ${{ github.ref == 'refs/heads/main' && 'github-pages' || 'preview' }}
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
@@ -68,6 +68,7 @@ jobs:
         continue-on-error: true
         run: python scripts/feedlog.py
       - name: บันทึก data.json (ราคาย้อนหลังไม่เก็บใน git จะส่งขึ้นเว็บโดยตรง)
+        if: github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -100,11 +101,16 @@ jobs:
           echo '{"cleanUrls":true}' > _site/vercel.json
           rm -rf /tmp/stock-screener && cp -r _site /tmp/stock-screener && cd /tmp/stock-screener
           TOK="$(printf '%s' "$VERCEL_TOKEN" | tr -d '[:space:]')"
-          npx --yes vercel@latest deploy --prod --yes --token "$TOK" | tee /tmp/vercel.out
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then PROD="--prod"; else PROD=""; echo "branch preview (ไม่ทับเว็บจริง)"; fi
+          npx --yes vercel@latest deploy $PROD --yes --token "$TOK" | tee /tmp/vercel.out
+          echo "PREVIEW_URL: $(tail -1 /tmp/vercel.out)"
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@v5
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
         with: { path: _site }
       - id: deployment
+        if: github.ref == 'refs/heads/main'
         uses: actions/deploy-pages@v4
         continue-on-error: true
       - name: ลองส่งเว็บอีกครั้ง (ถ้าครั้งแรก GitHub สะดุด)

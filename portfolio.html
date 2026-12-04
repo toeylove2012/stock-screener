@@ -166,6 +166,16 @@ header small{display:none}}
 .snav a:focus-visible{outline:3px solid #7aa7ff;outline-offset:1px}
 .navgrp{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;max-width:100%}.tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}.tools .th-chip{padding:7px 9px}.tools .th-chip .lbl{display:none}
 @media(max-width:700px){.navgrp{flex-basis:100%;flex-wrap:wrap}.snav{order:3;flex-basis:100%;display:flex}.tools{position:absolute;top:10px;right:12px}header,header.top,.top{position:relative}.brand,header>div:first-child,.top>h1{padding-right:150px}.snav a{flex:1;justify-content:center;padding:9px 6px;font-size:12.5px;gap:4px}}
+/* ===== 🩺 หมอพอร์ต ===== */
+.dochead{display:flex;align-items:center;gap:10px;padding:12px;background:#fff}.docdoc{font-size:34px;width:52px;height:52px;border-radius:50%;background:#e6f7ff;display:grid;place-items:center}.dochead b{display:block;font-size:15px}.dochead small{font-size:12px;color:#6b7488}
+.docsc{margin-left:auto;text-align:center;border:4px solid var(--c);border-radius:50%;width:58px;height:58px;display:flex;flex-direction:column;justify-content:center}.docsc b{font-size:20px;color:var(--c);line-height:1}.docsc small{font-size:10px;color:#8a93a6}
+.docv{margin:0 12px 8px;padding:9px 12px;border-left:5px solid;border-radius:10px;background:#fff;font-size:14px}
+.docbar{display:flex;height:14px;margin:6px 12px 4px;border-radius:7px;overflow:hidden;background:#eef0f5}.docbar i{display:block;height:100%}
+.doclg{display:flex;flex-wrap:wrap;gap:4px 10px;padding:0 12px 8px;font-size:11.5px;color:#4a5368}.doclg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px}
+.docr{margin:6px 12px;background:#fff;border-radius:12px;padding:2px 12px;border-left:5px solid #3fd07a}.docr.l1{border-color:#ffb02e}.docr.l2{border-color:#ef4b5f}
+.docr summary{display:flex;gap:8px;align-items:center;padding:9px 0;cursor:pointer;list-style:none}.docr summary::-webkit-details-marker{display:none}.docr summary b{flex:1;font-size:13.5px}.docr summary em{font-style:normal;font-size:11px;font-weight:800;color:#6b7488}
+.docr p{margin:0 0 8px;font-size:13px;line-height:1.55;color:#3a4256}.docr .docex{color:#5c4aa8}
+.docc .dochead,.docc .docv,.docc .docr{background:#f7f8fc}.docc .dochead{border-radius:12px}.docc .phempty{padding:14px;text-align:center;color:#6b7488}.docc .snote{font-size:11.5px;color:#7a8396;margin-top:8px}
 </style>
 </head>
 <body>
@@ -187,6 +197,7 @@ header small{display:none}}
 <script src="theme.js"></script>
 <script src="newsui.js"></script>
 <script src="pf.js"></script>
+<script src="doctor.js"></script>
 <script src="pwa.js"></script>
 <script src="nav.js"></script>
 <script>
@@ -418,6 +429,7 @@ function render(keepChart){
    +'<div class="card"><h2>📰 ข่าวหุ้นในพอร์ต<button type="button" class="sub" id="nlang" style="border:0;background:#f1edff;color:var(--pri);border-radius:999px;padding:3px 10px;font:inherit;font-weight:800;cursor:pointer">🌐 '+(NEWS_LANG==='en'?'English':'ไทย')+' · สลับ</button></h2><div id="pnews" class="note">'+(open.length?'กำลังโหลด…':'เพิ่มหุ้นก่อน แล้วข่าวของหุ้นในพอร์ตจะมาโชว์ตรงนี้')+'</div></div>'
    +'</div><div class="col">'
    +'<div class="card"><h2>🧩 กระจายไปกลุ่มไหนบ้าง</h2>'+donut(S)+'</div>'
+   +(SIM?'':'<div class="card docc"><h2>🩺 หมอตรวจพอร์ต<span class="sub">ดูโครงสร้างพอร์ต ไม่ใช่คำแนะนำ</span></h2>'+(typeof doctorHTML==='function'?doctorHTML(DATA,(J.macro&&J.macro.num)||{},1):'')+'</div>')
    +'<div class="card"><h2>📅 ปฏิทินพอร์ต<span class="sub">60 วันข้างหน้า</span></h2><div id="cal" class="note">กำลังโหลด…</div></div>'
    +'<div class="card"><h2>💌 ซองปันผล</h2><div class="env"><div class="e" id="envE">'+(div>0?'💌':'✉️')+'</div><div><div style="font-size:13px">ปันผลโดยประมาณต่อปี</div><div style="font-size:20px;font-weight:800">'+M(usd(div))+'</div>'+(RATE?'<div class="thb">'+M(thb(div))+'</div>':'')+'<div style="font-size:12px;color:var(--mut)">≈ '+M(usd(div/12))+' ต่อเดือน</div></div></div><div class="note">คำนวณจากอัตราปันผลล่าสุดของแต่ละบริษัท × มูลค่าที่คุณถือ (ก่อนหักภาษี) ตัวเลขจริงขึ้นกับว่าบริษัทประกาศจ่ายเท่าไร</div><div id="divGot"></div></div>'
    +'<div class="card"><h2>🔔 แจ้งเตือนราคา</h2><div id="alts"></div><button class="btn alt" id="altB" style="width:100%;margin-top:8px">＋ ตั้งเตือนราคา</button><div class="note">ราคาอัปเดตทุกเช้า ถ้าถึงราคาที่ตั้งไว้ ตัวละครจะมาบอกที่นี่และในหมู่บ้าน</div></div>'
