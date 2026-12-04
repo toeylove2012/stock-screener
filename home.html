@@ -301,6 +301,43 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .nplist{margin:4px 0 6px;padding-left:18px;font-size:15px;line-height:1.5}.npad{border:2.5px dashed #1d2230;border-radius:8px;padding:6px 9px;margin:4px 0 8px;font-size:14.5px;line-height:1.35;background:#fbf8f1}.npad small{color:#5b6477}
 .npstack{margin-top:12px;border-top:2.5px solid #1d2230;padding-top:8px}.npstack small{font-size:14px}.npstack>div{display:flex;gap:6px;overflow-x:auto;padding:6px 2px}.npold{flex:0 0 auto;border:2.5px solid #1d2230;background:#fff;border-radius:6px 9px 5px 8px;padding:5px 8px;font-family:inherit;font-size:20px;display:flex;flex-direction:column;align-items:center;cursor:pointer;transform:rotate(-2deg)}.npold:nth-child(2n){transform:rotate(2deg)}.npold span{font-size:12px}.npold.on{background:#f7c948}
 .nwen{display:block;opacity:.75;font-size:10.5px;margin-top:2px}.nwtr{color:#5c4aa8!important;font-weight:700}
+
+/* ===== 📱 มือถือในเกม ===== */
+.links>*:not(#roomBtn):not(#phoneBtn){display:none!important}
+#phoneBtn{position:relative}#phoneBtn .cnt[hidden]{display:none}
+#phone{position:fixed;inset:0;z-index:85;display:flex;align-items:flex-end;justify-content:flex-end;padding:14px}
+#phone .phbg{position:absolute;inset:0;background:rgba(10,15,30,.35);opacity:0;transition:opacity .2s}
+#phone.on .phbg{opacity:1}
+.phdev{position:relative;width:min(380px,100%);height:min(760px,calc(100vh - 28px));background:#0f1320;border-radius:44px;padding:10px;box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 0 0 2px #2b3145;display:flex;flex-direction:column;overflow:hidden;transform:translateY(40px) scale(.96);opacity:0;transition:transform .28s cubic-bezier(.2,1.3,.4,1),opacity .2s}
+#phone.on .phdev{transform:none;opacity:1}#phone.out .phdev{transform:translateY(60px);opacity:0;transition-duration:.18s}
+.phnotch{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:96px;height:26px;border-radius:20px;background:#000;z-index:3}
+.phx{position:absolute;right:20px;top:52px;z-index:4;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.25);color:#fff;font-size:15px;cursor:pointer;backdrop-filter:blur(4px)}
+.phstat{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:11.5px;padding:6px 22px 0;height:32px;position:relative;z-index:2}.phstat span:nth-child(2){opacity:0}
+.phwall{border-radius:34px 34px 22px 22px;margin-top:-32px;padding:56px 18px 16px;color:#fff;text-align:center;position:relative}
+.phclock{font-size:58px;font-weight:300;line-height:1;letter-spacing:-1px;text-shadow:0 2px 12px rgba(0,0,0,.2)}.phdate{font-size:14px;font-weight:600;opacity:.95;margin-top:4px}
+.phmk{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;background:rgba(0,0,0,.22);padding:5px 10px;border-radius:999px}.phmk small{font-weight:500;opacity:.8}
+.phth{position:absolute;left:14px;top:46px;border:0;background:rgba(255,255,255,.22);color:#fff;font:inherit;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;cursor:pointer}
+.phtabs{display:flex;gap:4px;background:#1b2133;border-radius:14px;padding:3px;margin:10px 4px 6px}.phtabs button{flex:1;border:0;background:none;color:#aab3c8;font:inherit;font-size:13px;font-weight:700;padding:7px;border-radius:11px;cursor:pointer}
+.phtabs button[aria-pressed=true]{background:#fff;color:#1d2230}.phtabs i{font-style:normal;background:#e2455f;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;margin-left:2px}
+.phbody{flex:1;overflow-y:auto;padding:4px 4px 10px;scrollbar-width:none}
+.phnotes{display:flex;flex-direction:column;gap:7px}.phn{display:flex;align-items:center;gap:10px;width:100%;border:0;text-align:left;font:inherit;background:rgba(255,255,255,.94);border-radius:18px;padding:11px 12px;cursor:pointer;color:#1d2230;animation:phin .3s cubic-bezier(.2,1.2,.4,1) both}
+.phn:nth-child(2){animation-delay:.04s}.phn:nth-child(3){animation-delay:.08s}.phn:nth-child(4){animation-delay:.12s}.phn:nth-child(5){animation-delay:.16s}.phn.urg{box-shadow:inset 4px 0 0 #e2455f}
+.phn .e{font-size:24px;width:38px;height:38px;border-radius:11px;background:#f1edff;display:grid;place-items:center;flex:0 0 38px}.phn .tx{flex:1;display:flex;flex-direction:column;min-width:0}.phn b{font-size:14px}.phn small{font-size:12px;color:#6b7488;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.phn .go{font-size:20px;color:#b3bacb}
+@keyframes phin{from{opacity:0;transform:translateY(10px)}}
+.phempty{color:#cfd5e3;text-align:center;padding:40px 10px;font-size:15px}.phempty small{color:#8a93a6}
+.phapps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px;padding:10px 4px}.pha{border:0;background:none;font:inherit;color:#fff;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer}
+.pha span{width:56px;height:56px;border-radius:16px;background:linear-gradient(160deg,#ffffff,#e6e9f5);display:grid;place-items:center;font-size:28px;box-shadow:0 4px 10px rgba(0,0,0,.25)}.pha:active span{transform:scale(.92)}.pha small{font-size:11px;text-align:center;line-height:1.2}
+.phset{color:#fff;padding:4px}.phset h3{margin:4px 0 10px;font-size:18px}.phback{border:0;background:none;color:#9fc1ff;font:inherit;font-size:14px;cursor:pointer;padding:0}
+.phrow{display:flex;align-items:center;gap:10px;width:100%;border:0;background:#1b2133;color:#fff;font:inherit;text-align:left;padding:12px;border-radius:14px;margin-bottom:6px;cursor:pointer}.phrow span{font-size:20px}.phrow b{flex:1;font-size:14px}.phrow small{font-size:12px;color:#aab3c8;max-width:45%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.phrow i{font-style:normal;color:#6b7488}
+.phhome{width:120px;height:5px;border-radius:9px;background:#fff;opacity:.7;margin:6px auto 2px;cursor:pointer}
+@media (max-width:600px){#phone{padding:0;align-items:flex-end;justify-content:center}.phdev{width:100%;height:calc(100% - 40px);border-radius:28px 28px 0 0}.phnotch{display:none}.phwall{border-radius:22px;margin-top:-32px}.phclock{font-size:46px}}
+/* 📮 ตู้จดหมายหน้าบ้าน */
+.mailhot{position:absolute;border:0;background:none;padding:0;cursor:pointer;transform-origin:50% 100%;z-index:6}
+.mailhot svg{display:block;filter:drop-shadow(0 3px 0 rgba(0,0,0,.12))}.mailhot .mflag{transform-origin:42px 44px;transform:rotate(90deg);transition:transform .35s cubic-bezier(.2,1.5,.4,1)}.mailhot.has .mflag{transform:none;animation:mflag 1.4s ease-in-out infinite alternate}
+@keyframes mflag{to{transform:rotate(-8deg)}}
+.mailhot .mcnt{position:absolute;right:-4px;top:-6px;background:#e2455f;color:#fff;font-size:12px;border-radius:999px;padding:1px 7px;border:2px solid #fff}.mailhot .mcnt:empty{display:none}
+.mailhot .doorsign{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);white-space:nowrap}
+.mailhot.ping{animation:mping .6s ease}@keyframes mping{30%{scale:1.25}60%{scale:.95}}
 </style>
 </head>
 <body>
