@@ -72,6 +72,14 @@ header small{display:block;font-size:12px;color:var(--mut);font-weight:500}
 .lvl{display:flex;align-items:center;gap:8px;font-size:12.5px;margin-top:4px}
 .xp{flex:1;height:8px;border-radius:9px;background:#eef0f6;overflow:hidden}.xp i{display:block;height:100%;background:linear-gradient(90deg,#8b7bff,#ff8fd0);border-radius:9px}
 /* chart */
+.cseg{margin-bottom:8px}.cnav{display:flex;align-items:center;justify-content:space-between;margin:2px 0 8px}.cnav b{font-size:15px}.cnav button{border:0;background:#f1f3f8;border-radius:10px;width:34px;height:30px;font-size:18px;font-weight:900;cursor:pointer;color:var(--ink)}.cnav button:disabled{opacity:.3;cursor:default}
+.csum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.csum>div{background:#f6f7fb;border-radius:14px;padding:9px 12px;display:flex;flex-direction:column}.csum small{font-size:11.5px;color:var(--mut);font-weight:700}.csum b{font-size:22px;line-height:1.2}.csum span{font-size:12.5px;font-weight:700}
+.cgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.cgrid>span{text-align:center;font-size:11.5px;font-weight:800;color:var(--mut)}.cgrid.w{grid-template-columns:repeat(5,1fr)}.cgrid.y{grid-template-columns:repeat(4,1fr)}
+.ct{border-radius:12px;padding:6px 6px 7px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:62px;justify-content:center;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
+.ct .cd{font-size:11px;font-weight:700;opacity:.9;align-self:flex-start}.ct b{font-size:14.5px;letter-spacing:-.2px}.ct small{font-size:10.5px;font-weight:700;opacity:.92}
+.ct.none{background:#eef0f5;color:#8a93a6;box-shadow:none}.ct.fut{background:transparent;border:1.5px dashed #dfe3ec;color:#b3bacb;box-shadow:none}
+.cgoal{margin-top:10px;font-size:13px;font-weight:700}.cgoal button{border:0;background:#f1edff;color:var(--pri);font:inherit;font-weight:800;border-radius:999px;padding:3px 10px;cursor:pointer}.cgoal .bar{height:8px;border-radius:9px;background:#eceff5;margin:6px 0 3px;overflow:hidden}.cgoal .bar i{display:block;height:100%;background:var(--up);border-radius:9px}.cgoal small{color:var(--mut)}
+@media (max-width:600px){.ct{min-height:54px;padding:5px 3px}.ct b{font-size:12.5px}.ct small{font-size:9.5px}.csum b{font-size:19px}}
 .rng{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
 .rng button{border:0;font:inherit;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:transparent;color:var(--mut);cursor:pointer}
 .rng button[aria-pressed="true"]{background:#e9f3ff;color:#1662c4}
@@ -247,10 +255,50 @@ async function series(lots){
   const qAt=dates.map(d=>{ const q={}; sorted.forEach(l=>{ if(l.dt<=d) q[l.t]=(q[l.t]||0)+(l.s==='s'?-l.q:+l.q); }); return q; });
   const val=dates.map((d,i)=>ok.reduce((s,t)=>s+(qAt[i][t]||0)*(C[t][i]||0),0));
   const r=[1]; for(let i=1;i<dates.length;i++){ const a=ok.reduce((s,t)=>s+(qAt[i-1][t]||0)*(C[t][i-1]||0),0), b=ok.reduce((s,t)=>s+(qAt[i-1][t]||0)*(C[t][i]||0),0); r.push(r[i-1]*(a>0?b/a:1)); }
+  // กำไร/ขาดทุนรายวัน: หุ้นที่ถือจากเมื่อวาน × ราคาที่ขยับ + ล็อตที่ซื้อ/ขายวันนั้น (เทียบราคาที่ซื้อ/ขายจริงกับราคาปิด)
+  const pnl=[0], dr=[0]; for(let i=1;i<dates.length;i++){ let a=0,b=0; ok.forEach(t=>{ const q=qAt[i-1][t]||0; a+=q*(C[t][i-1]||0); b+=q*(C[t][i]||0); }); let p=b-a, base=a;
+    sorted.forEach(l=>{ if(l.dt===dates[i]&&C[l.t]&&C[l.t][i]!=null&&l.px){ const k=C[l.t][i]-l.px; if(l.s==='s') p-=l.q*k; else { p+=l.q*k; base+=l.q*l.px; } } });
+    pnl.push(p); dr.push(base>0?p/base*100:null); }
   const first=dates.findIndex((d,i)=>val[i]>0);
-  return {dates,val,r,spy,first:first<0?dates.length-1:first,skipped:ts.filter(t=>!ok.includes(t))};
+  return {dates,val,r,spy,pnl,dr,first:first<0?dates.length-1:first,skipped:ts.filter(t=>!ok.includes(t))};
 }
 let SER=null, SERKEY=''; const BEAT={};
+/* ---------- ปฏิทินกำไร/ขาดทุน (สัปดาห์ / เดือน / ปี / ทั้งหมด) ---------- */
+let CALV=localStorage.getItem('pfCalV')||'m', CALO=0;
+const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'], TH_MF=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const calTone=v=>{ if(v==null) return ''; const a=Math.min(1,Math.abs(v)/3); return v>=0?'background:hsl(150,'+(45+a*25)+'%,'+(40-a*12)+'%)':'background:hsl(354,'+(55+a*20)+'%,'+(52-a*14)+'%)'; };
+function calAgg(idx){ let g=1, p=0, n=0; idx.forEach(i=>{ if(SER.dr[i]!=null&&i>SER.first){ g*=1+SER.dr[i]/100; p+=SER.pnl[i]; n++; } }); return n?{pct:(g-1)*100,pnl:p,n}:null; }
+function drawCal(lots){ const box=$('#pcal'); if(!box) return;
+  if(!SER||!SER.dr){ box.innerHTML='<div class="cmsg">ปฏิทินจะขึ้นหลังตลาดปิดวันแรกที่คุณถือหุ้น</div>'; return; }
+  const D=SER.dates, ix={}; D.forEach((d,i)=>ix[d]=i); const today=DDATE||D[D.length-1], money=v=>hide?'':'<small>'+usd(v,1)+'</small>';
+  const tile=(lbl,i,extra)=>{ const v=i!=null&&i>SER.first?SER.dr[i]:null; return '<div class="ct'+(v==null?' none':'')+'" style="'+calTone(v)+'"><span class="cd">'+lbl+'</span><b>'+(v==null?'—':(v>=0?'+':'')+v.toFixed(2)+'%')+'</b>'+(v!=null?money(SER.pnl[i]):(extra||''))+'</div>'; };
+  const sumBox=(ttl,a)=>'<div class="csum"><div><small>'+ttl+'</small><b class="'+(a?(a.pct>=0?'up':'dn'):'')+'">'+(a?(a.pct>=0?'+':'')+a.pct.toFixed(2)+'%':'—')+'</b>'+(a&&!hide?'<span class="'+(a.pnl>=0?'up':'dn')+'">'+usd(a.pnl,1)+'</span>':'')+'</div>'
+    +(a?'<div><small>วันบวก / วันลบ</small><b>'+CALUP+' / '+CALDN+'</b><span>ชนะ '+(CALUP+CALDN?Math.round(CALUP/(CALUP+CALDN)*100):0)+'%</span></div>':'')+'</div>';
+  let CALUP=0, CALDN=0; const count=idx=>{ CALUP=0; CALDN=0; idx.forEach(i=>{ if(i>SER.first&&SER.dr[i]!=null){ if(SER.dr[i]>0) CALUP++; else if(SER.dr[i]<0) CALDN++; } }); };
+  const nav=(t,can)=>'<div class="cnav"><button type="button" data-o="-1" aria-label="ก่อนหน้า">‹</button><b>'+t+'</b><button type="button" data-o="1" aria-label="ถัดไป"'+(can?'':' disabled')+'>›</button></div>';
+  const T0=new Date(today+'T12:00:00'); let h='';
+  if(CALV==='m'){ const m=new Date(T0.getFullYear(),T0.getMonth()+CALO,1), y=m.getFullYear(), mo=m.getMonth(), days=new Date(y,mo+1,0).getDate(), idx=[];
+    let cells=''; const first=new Date(y,mo,1).getDay(); let lead=first===0?0:first===6?0:first-1; for(let k=0;k<lead;k++) cells+='<div></div>';
+    for(let d=1;d<=days;d++){ const dt=new Date(y,mo,d), wd=dt.getDay(); if(wd===0||wd===6) continue; const ds=y+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'), i=ix[ds]; if(i!=null) idx.push(i);
+      cells+=ds>today?'<div class="ct fut"><span class="cd">'+d+'</span></div>':tile(d,i,i==null?'<small>ตลาดปิด</small>':''); }
+    count(idx); h=nav(TH_MF[mo]+' '+(y+543),CALO<0)+sumBox('เดือนนี้',calAgg(idx))+'<div class="cgrid"><span>จ.</span><span>อ.</span><span>พ.</span><span>พฤ.</span><span>ศ.</span>'+cells+'</div>'; }
+  else if(CALV==='w'){ const mon=new Date(T0); mon.setDate(T0.getDate()-((T0.getDay()+6)%7)+CALO*7); const idx=[]; let cells='';
+    for(let k=0;k<5;k++){ const dt=new Date(mon); dt.setDate(mon.getDate()+k); const ds=dt.toLocaleDateString('en-CA'), i=ix[ds]; if(i!=null) idx.push(i); cells+=ds>today?'<div class="ct fut"><span class="cd">'+['จ.','อ.','พ.','พฤ.','ศ.'][k]+' '+dt.getDate()+'</span></div>':tile(['จ.','อ.','พ.','พฤ.','ศ.'][k]+' '+dt.getDate(),i,i==null?'<small>ตลาดปิด</small>':''); }
+    const fri=new Date(mon); fri.setDate(mon.getDate()+4); count(idx); h=nav(mon.getDate()+' '+TH_M[mon.getMonth()]+' – '+fri.getDate()+' '+TH_M[fri.getMonth()],CALO<0)+sumBox('สัปดาห์นี้',calAgg(idx))+'<div class="cgrid w">'+cells+'</div>'; }
+  else if(CALV==='y'){ const y=T0.getFullYear()+CALO; let cells='', all=[];
+    for(let mo=0;mo<12;mo++){ const pre=y+'-'+String(mo+1).padStart(2,'0'), idx=D.map((d,i)=>d.startsWith(pre)?i:-1).filter(i=>i>=0); all=all.concat(idx); const a=calAgg(idx), fut=pre>today.slice(0,7);
+      cells+='<div class="ct'+(a?'':' none')+(fut?' fut':'')+'" style="'+calTone(a&&a.pct/3)+'"><span class="cd">'+TH_M[mo]+'</span><b>'+(a?(a.pct>=0?'+':'')+a.pct.toFixed(1)+'%':'—')+'</b>'+(a?money(a.pnl):'')+'</div>'; }
+    count(all); h=nav('ปี '+(y+543),CALO<0)+sumBox('ทั้งปี',calAgg(all))+'<div class="cgrid y">'+cells+'</div>'; }
+  else { const ys=[...new Set(D.slice(SER.first).map(d=>d.slice(0,4)))]; let cells='', all=[];
+    ys.forEach(y=>{ const idx=D.map((d,i)=>d.startsWith(y)?i:-1).filter(i=>i>=0); all=all.concat(idx); const a=calAgg(idx); cells+='<div class="ct'+(a?'':' none')+'" style="'+calTone(a&&a.pct/6)+'"><span class="cd">'+(+y+543)+'</span><b>'+(a?(a.pct>=0?'+':'')+a.pct.toFixed(1)+'%':'—')+'</b>'+(a?money(a.pnl):'')+'</div>'; });
+    count(all); h=sumBox('ตั้งแต่เริ่มถือ',calAgg(all))+'<div class="cgrid y">'+cells+'</div>'; }
+  // เป้าหมายรายเดือน (%): ตั้งเองได้
+  if(CALV==='m'){ const goal=+localStorage.getItem('pfGoal')||0, a=calAgg(D.map((d,i)=>d.startsWith(new Date(T0.getFullYear(),T0.getMonth()+CALO,1).toLocaleDateString('en-CA').slice(0,7))?i:-1).filter(i=>i>=0));
+    h+='<div class="cgoal"><span>🎯 เป้าเดือนนี้ <button type="button" id="cgset">'+(goal?'+'+goal+'%':'ตั้งเป้า')+'</button></span>'+(goal?'<div class="bar"><i style="width:'+Math.max(0,Math.min(100,(a?a.pct:0)/goal*100))+'%"></i></div><small>'+(a?(a.pct>=0?'+':'')+a.pct.toFixed(2):'0.00')+'% จากเป้า +'+goal+'%</small>':'')+'</div>'; }
+  box.innerHTML=h+'<div class="note">% คิดเหมือนกองทุน: ไม่นับเงินที่เติมเข้ามา · วันที่ซื้อ/ขาย คิดจากราคาที่จดจริงถึงราคาปิด</div>';
+  box.querySelectorAll('.cnav button').forEach(b=>b.onclick=()=>{ CALO=Math.min(0,CALO+(+b.dataset.o)); drawCal(lots); });
+  const gs=$('#cgset'); if(gs) gs.onclick=()=>{ const v=prompt('เป้ากำไรต่อเดือนกี่ %? (เช่น 2)',localStorage.getItem('pfGoal')||'2'); if(v==null) return; const n=parseFloat(v); if(n>0) localStorage.setItem('pfGoal',String(n)); else localStorage.removeItem('pfGoal'); drawCal(lots); };
+}
 async function drawChart(lots){
   const box=$('#chart'); if(!box) return;
   const key=JSON.stringify(lots); if(key!==SERKEY){ SERKEY=key; box.innerHTML='<div class="cmsg">กำลังวาดกราฟ…</div>'; SER=await series(lots); }
@@ -326,6 +374,7 @@ function render(keepChart){
    +'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn" id="addB" style="flex:1">'+(SIM?'🎮 ซื้อหุ้น (ราคาล่าสุด)':'＋ เพิ่มหุ้นที่ซื้อ')+'</button><button class="btn alt" id="cardB" title="การ์ดสรุปเดือนไว้แชร์">📤</button><button class="btn ghost" id="portM" title="เปลี่ยนชื่อ/ลบพอร์ต">⚙️</button></div></div></div>'
    +'<div class="card"><h2>📈 มูลค่าพอร์ตย้อนหลัง</h2><div class="rng">'+['1W','1M','3M','6M','ALL'].map(r=>'<button data-r="'+r+'" aria-pressed="'+(range===r)+'">'+({'1W':'5 วัน','1M':'1 เดือน','3M':'3 เดือน','6M':'6 เดือน','ALL':'ทั้งหมด'})[r]+'</button>').join('')+'<label><input type="checkbox" id="cmp" '+(cmp?'checked':'')+'> เทียบกับตลาด (S&P 500)</label></div><div id="chart"></div>'
    +'<div class="note">'+(cmp?'เทียบเป็น % จากวันแรกของช่วง โดยไม่นับเงินที่เติมเข้ามาทีหลัง (วิธีเดียวกับกองทุน) จึงเทียบกับตลาดได้ตรงๆ':'มูลค่า = จำนวนหุ้นที่ถือในวันนั้น × ราคาปิดของวันนั้น')+'</div></div>'
+   +'<div class="card"><h2>📆 ปฏิทินกำไร/ขาดทุน<span class="sub">ราคาปิดจริงรายวัน</span></h2><div class="seg cseg">'+[['w','สัปดาห์'],['m','เดือน'],['y','ปี'],['a','ทั้งหมด']].map(x=>'<button data-c="'+x[0]+'" aria-pressed="'+(CALV===x[0])+'">'+x[1]+'</button>').join('')+'</div><div id="pcal"><div class="cmsg">กำลังโหลด…</div></div></div>'
    +'<div class="card"><h2>🔑 ลูกบ้าน (หุ้นที่ถือจริง)<span class="sub">แตะแถวเพื่อดูล็อต/ขาย</span></h2>'+(open.length?'<div class="tw"><table class="tbl"><thead><tr><th>หุ้น</th><th class="hm">ราคา</th><th class="hm">วันนี้</th><th class="hm">จำนวน</th><th class="hm">ทุนเฉลี่ย</th><th>มูลค่า</th><th>กำไร/ขาดทุน</th></tr></thead><tbody>'
      +open.map(p=>{ const g=p.cost?p.gain/p.cost*100:0, d=p.d||{};
        return '<tr class="h" data-t="'+p.t+'"><td><div class="nm"><div class="av">'+(p.d?charSVG(p.d):'')+'</div><div><b>'+esc(p.t)+'</b><small>'+esc(p.d?role(p.d):'ไม่มีข้อมูลแล้ว')+'</small></div></div></td>'
@@ -345,7 +394,7 @@ function render(keepChart){
    +'</div>';
   $('#main').className='grid'; $('#main').innerHTML=h;
   // มือถือ: แบ่งหน้าเป็นแท็บย่อย ไม่ต้องเลื่อนยาว
-  const SEC={'📈':'sum','🧩':'sum','🔑':'hold','📰':'hold','📅':'div','💌':'div','🔔':'tool','🔮':'tool','🏅':'lg','🏁':'lg'};
+  const SEC={'📆':'sum','📈':'sum','🧩':'sum','🔑':'hold','📰':'hold','📅':'div','💌':'div','🔔':'tool','🔮':'tool','🏅':'lg','🏁':'lg'};
   document.querySelectorAll('#main .card').forEach(c=>{ if(c.classList.contains('hero')){ c.dataset.s='sum'; return; } const h=c.querySelector('h2'); const k=h&&[...h.textContent.trim()][0]; if(k&&SEC[k]) c.dataset.s=SEC[k]; });
   let mt=$('#msec'); if(!mt){ mt=document.createElement('div'); mt.id='msec'; mt.className='msec'; $('#main').before(mt); }
   mt.innerHTML=[['sum','📊','ภาพรวม'],['hold','🔑','ลูกบ้าน'],['div','💌','ปันผล'],['tool','🔔','เครื่องมือ'],['lg','🏁','ลีก']].map(([k,e,t])=>'<button data-k="'+k+'" aria-pressed="'+(MSEC===k)+'"><b>'+e+'</b>'+t+'</button>').join('');
@@ -354,7 +403,7 @@ function render(keepChart){
   bind(P,S,open);
   if(!window._cnt){ window._cnt=1; const bg=document.querySelector('.big .mny')||document.querySelector('.big'); if(bg&&!hide&&!matchMedia('(prefers-reduced-motion: reduce)').matches){ const fin=bg.textContent, m=fin.match(/[\d,.]+/); const v=m?parseFloat(m[0].replace(/,/g,'')):0, pre=fin.slice(0,m?m.index:0), t0=performance.now(); if(v>0){ const f=now=>{ const p=Math.min(1,(now-t0)/700), e=1-Math.pow(1-p,3); bg.textContent=pre+(v*e).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); if(p<1) requestAnimationFrame(f); else bg.textContent=fin; }; requestAnimationFrame(f); } } }
   extras(P,S,open,part);
-  drawChart(P.lots);
+  drawChart(P.lots).then(()=>drawCal(P.lots));
   if(open.length) loadPNews(open);
   league(S);
   PF.publish(st);
@@ -370,6 +419,7 @@ function bind(P,S,open){
   $('#eye').onclick=()=>{ hide=!hide; localStorage.setItem('pfHide',hide?'1':'0'); render(); };
   $('#addB').onclick=()=>openAdd();
   $('#portM').onclick=()=>portMenu(P);
+  document.querySelectorAll('.cseg button').forEach(b=>b.onclick=()=>{ CALV=b.dataset.c; CALO=0; localStorage.setItem('pfCalV',CALV); document.querySelectorAll('.cseg button').forEach(x=>x.setAttribute('aria-pressed',x===b)); drawCal(port().lots); });
   document.querySelectorAll('.rng button').forEach(b=>b.onclick=()=>{ range=b.dataset.r; document.querySelectorAll('.rng button').forEach(x=>x.setAttribute('aria-pressed',x===b)); drawChart(P.lots); });
   $('#cmp').onchange=e=>{ cmp=e.target.checked; render(); };
   document.querySelectorAll('tr.h').forEach(r=>r.onclick=()=>{ openT=openT===r.dataset.t?null:r.dataset.t; render(); });
@@ -596,6 +646,7 @@ hist('_SPY').then(h=>{ if(h&&h.d&&h.d.length){ const last=h.d[h.d.length-1]; if(
 if(new URLSearchParams(location.search).get('doll')){ let p=st.ports.find(x=>x.sim); if(!p){ p={id:PF.uid(),name:'พอร์ตซ้อม',sim:true,cash0:10000,lots:[]}; st.ports.push(p); setTimeout(()=>toast('🎮 ได้เงินสมมติ $10,000 ไปลองลงทุนได้เลย'),300); } st.cur=view=p.id; PF.save(st); history.replaceState(null,'',location.pathname); }
 render();
 const q=new URLSearchParams(location.search).get('add'); if(q&&BY[q.toUpperCase()]){ history.replaceState(null,'',location.pathname); openAdd(q.toUpperCase()); }
+const qa=new URLSearchParams(location.search).get('alert'); if(qa&&BY[qa.toUpperCase()]&&typeof alertModal==='function'){ history.replaceState(null,'',location.pathname); alertModal(qa.toUpperCase()); }
 })();
 </script>
 <script src="vendor/supabase.js"></script>

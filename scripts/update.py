@@ -201,7 +201,8 @@ def write_history(stocks, yf_mod):
                 try:
                     cc = list(c)
                     e50, e200 = float(emas[50].iloc[-1]), float(emas[200].iloc[-1])
-                    tech = {"r1m": round((cc[-1] / cc[-22] - 1) * 100, 2) if len(cc) > 22 else None,
+                    tech = {"r5": round((cc[-1] / cc[-6] - 1) * 100, 2) if len(cc) > 6 else None,   # 5 วันทำการ (หนังสือพิมพ์รายสัปดาห์)
+                            "r1m": round((cc[-1] / cc[-22] - 1) * 100, 2) if len(cc) > 22 else None,
                             "r3m": round((cc[-1] / cc[-64] - 1) * 100, 2) if len(cc) > 64 else None,
                             "a200": int(cc[-1] > e200), "a50": int(cc[-1] > e50), "gx": int(e50 > e200) if len(cc) >= 200 else None}
                     vp = ict.volume_profile(rec["h"], rec["l"], rec["v"])
