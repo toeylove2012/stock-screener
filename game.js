@@ -1319,38 +1319,59 @@ function coMention(d,x){ const h=' '+((x&&(x.en||x.t))||'')+' '; if(h.length<5) 
   for(const o of DATA){ if(o.t===d.t) continue; const w=short(o); if((w&&new RegExp('\\b'+w+'\\b').test(h))||new RegExp('\\(\\s*'+o.t+'\\s*\\)').test(h)) return N.BY[o.t]; } return null; }
 function storyList(){ if(STORY_CACHE) return STORY_CACHE; const my=MY_T(), N=socNet(), used=new Set(), out=[], P=v=>(v>=0?'+':'')+v.toFixed(1)+'%', E=window.EVENTS||{};
   const add=(o)=>{ if(used.has(o.a.t)) return; used.add(o.a.t); if(o.b) used.add(o.b.t); out.push(o); };
+  const sh=d=>roleOf(d).length<=10?roleOf(d):d.t;
   const movers=DATA.filter(d=>d.chg!=null), rank=d=>(my.has(d.t)?100:0)+Math.abs(d.chg||0);
   // ดีลจริง: ข่าวประเภทดีลที่พาดหัวเอ่ยถึงอีกบริษัท
-  let nDeal=0; movers.filter(d=>{ const x=newsOf(d); return x&&(x.tp==='deal'||x.tp==='gen'); }).sort((a,b)=>rank(b)-rank(a)).forEach(d=>{ if(nDeal>=3) return; const x=newsOf(d), o=coMention(d,x); if(o&&o.chg!=null&&++nDeal) add({k:'deal',a:d,b:o,cap:'🤝 '+newsEsc(x.t),st:(d.chg>=0&&o.chg>=0)?'เขียวทั้งคู่ '+P(d.chg)+' / '+P(o.chg):P(d.chg)+' / '+P(o.chg)}); });
+  let nDeal=0; movers.filter(d=>{ const x=newsOf(d); return x&&(x.tp==='deal'||x.tp==='gen'); }).sort((a,b)=>rank(b)-rank(a)).forEach(d=>{ if(nDeal>=3) return; const x=newsOf(d), o=coMention(d,x); if(o&&o.chg!=null&&++nDeal) add({k:'deal',a:d,b:o,top:d.t+' 🤝 '+o.t,bot:(d.chg>=0&&o.chg>=0)?'ดีลนี้เขียวทั้งคู่':'ดีลใหม่มาแล้ว',cap:'📰 '+newsEsc(x.t),st:P(d.chg)+' / '+P(o.chg)}); });
   // คู่หูขึ้นพร้อมกัน → นั่งม้านั่งกอดคอ · คู่แข่งสวนทาง → ชักเย่อ
   const pairs=[]; DATA.forEach(d=>relsFor(d.t).forEach(r=>{ const o=N.BY[r.other]; if(o&&d.t<o.t&&d.chg!=null&&o.chg!=null) pairs.push({a:d,b:o,r}); }));
-  pairs.filter(p=>p.r.type==='f'&&p.a.chg>=1&&p.b.chg>=1).sort((x,y)=>(rank(y.a)+rank(y.b))-(rank(x.a)+rank(x.b))).slice(0,3).forEach(p=>add({k:'bench',a:p.a,b:p.b,cap:'ขึ้นพร้อมกันวันนี้ เพราะ'+p.r.note,st:P(p.a.chg)+' / '+P(p.b.chg)}));
-  pairs.filter(p=>p.r.type==='r'&&p.a.chg*p.b.chg<0&&Math.abs(p.a.chg-p.b.chg)>=3).sort((x,y)=>Math.abs(y.a.chg-y.b.chg)-Math.abs(x.a.chg-x.b.chg)).slice(0,3).forEach(p=>{ const w=p.a.chg>p.b.chg?p.a:p.b, l=w===p.a?p.b:p.a; add({k:'tug',a:w,b:l,cap:'ศึกคู่แข่ง: '+p.r.note,st:w.t+' '+P(w.chg)+' ชนะ '+l.t+' '+P(l.chg)}); });
+  pairs.filter(p=>p.r.type==='f'&&p.a.chg>=1&&p.b.chg>=1).sort((x,y)=>(rank(y.a)+rank(y.b))-(rank(x.a)+rank(x.b))).slice(0,3).forEach(p=>add({k:'bench',a:p.a,b:p.b,top:'เพื่อนแท้คือ…',bot:'คนที่ขึ้นไปด้วยกัน',cap:'ขึ้นพร้อมกันวันนี้ เพราะ'+p.r.note,st:p.a.t+' '+P(p.a.chg)+' · '+p.b.t+' '+P(p.b.chg)}));
+  pairs.filter(p=>p.r.type==='r'&&p.a.chg*p.b.chg<0&&Math.abs(p.a.chg-p.b.chg)>=3).sort((x,y)=>Math.abs(y.a.chg-y.b.chg)-Math.abs(x.a.chg-x.b.chg)).slice(0,3).forEach(p=>{ const w=p.a.chg>p.b.chg?p.a:p.b, l=w===p.a?p.b:p.a; add({k:'tug',a:w,b:l,top:w.t+' vs '+l.t,bot:w.t+' ลากชนะไปเลย',cap:'ศึกคู่แข่ง: '+p.r.note,st:w.t+' '+P(w.chg)+' · '+l.t+' '+P(l.chg)}); });
   // ทั้งกลุ่มขึ้นยกแผง → เซลฟี่หมู่
-  const sec={}; movers.forEach(d=>{ (sec[d.sec]=sec[d.sec]||[]).push(d); }); Object.entries(sec).forEach(([k,a])=>{ const avg=a.reduce((s,d)=>s+d.chg,0)/a.length; if(a.length>=5&&avg>=1.2){ const top=a.filter(d=>d.chg>0).sort((x,y)=>(y.mc||0)-(x.mc||0)).slice(0,3); if(top.length>=2&&!used.has(top[0].t)) add({k:'selfie',a:top[0],b:top[1],c:top[2],cap:'กลุ่ม'+k+'ขึ้นยกแผง เฉลี่ย '+P(avg),st:'📸 รูปหมู่วันนี้'}); } });
+  const sec={}; movers.forEach(d=>{ (sec[d.sec]=sec[d.sec]||[]).push(d); }); Object.entries(sec).forEach(([k,a])=>{ const avg=a.reduce((s,d)=>s+d.chg,0)/a.length; if(a.length>=5&&avg>=1.2){ const top=a.filter(d=>d.chg>0).sort((x,y)=>(y.mc||0)-(x.mc||0)).slice(0,3); if(top.length>=2&&!used.has(top[0].t)) add({k:'selfie',a:top[0],b:top[1],c:top[2],top:'กลุ่ม'+k,bot:'ขึ้นยกแผง! ถ่ายรูปหมู่หน่อย',cap:'ทั้งกลุ่มเฉลี่ย '+P(avg)+' วันนี้',st:'📸 '+top.map(x=>x.t+' '+P(x.chg)).join(' · ')}); } });
   // วันประกาศงบ (วันนี้/พรุ่งนี้) ของหุ้นที่ติดตามหรือบริษัทใหญ่
-  movers.forEach(d=>{ const e=E[d.t]; if(!e||!e.e) return; const n=Math.round((new Date(e.e+'T12:00:00')-new Date(TODAY+'T12:00:00'))/864e5); if(n>=0&&n<=1&&(my.has(d.t)||(d.mc||0)>300)) add({k:'stage',a:d,cap:(n?'พรุ่งนี้':'วันนี้')+'ขึ้นเวทีประกาศงบ ลุ้นไปด้วยกันนะ 📊',st:'🎤 วันประกาศงบ'}); });
+  movers.forEach(d=>{ const e=E[d.t]; if(!e||!e.e) return; const n=Math.round((new Date(e.e+'T12:00:00')-new Date(TODAY+'T12:00:00'))/864e5); if(n>=0&&n<=1&&(my.has(d.t)||(d.mc||0)>300)) add({k:'stage',a:d,top:(n?'พรุ่งนี้':'คืนนี้')+'ประกาศงบ',bot:'ใจเต้นตึกตัก 💓',cap:d.t+' ประกาศงบวันที่ '+e.e+' (เวลาอเมริกา)',st:'🎤 '+d.t}); });
   // ย้ายเข้าดัชนี
-  (J.idx||[]).filter(x=>x.a==='in'&&PF.days(x.d,TODAY)<=5&&N.BY[x.t]).forEach(x=>add({k:'truck',a:N.BY[x.t],cap:'ขนของย้ายเข้าดัชนีใหญ่แล้ว ฝากตัวด้วยนะ',st:'🏠 สมาชิกใหม่'}));
+  (J.idx||[]).filter(x=>x.a==='in'&&PF.days(x.d,TODAY)<=5&&N.BY[x.t]).forEach(x=>add({k:'truck',a:N.BY[x.t],top:'บ้านใหม่!',bot:'ย้ายเข้าดัชนีใหญ่แล้ว',cap:x.t+' เป็นสมาชิกใหม่ของดัชนี ฝากตัวด้วยนะ',st:'🏠 '+x.t}));
   // XD ของหุ้นที่ติดตาม
-  DATA.filter(d=>my.has(d.t)).forEach(d=>{ const e=E[d.t]; if(!e||!e.xd) return; const n=Math.round((new Date(e.xd+'T12:00:00')-new Date(TODAY+'T12:00:00'))/864e5); if(n>=0&&n<=3) add({k:'mail',a:d,cap:'ใครอยากได้ปันผล ถือก่อนวันที่ '+e.xd+' นะ',st:'💌 ใกล้วัน XD'}); });
+  DATA.filter(d=>my.has(d.t)).forEach(d=>{ const e=E[d.t]; if(!e||!e.xd) return; const n=Math.round((new Date(e.xd+'T12:00:00')-new Date(TODAY+'T12:00:00'))/864e5); if(n>=0&&n<=3) add({k:'mail',a:d,top:'ใครอยากได้ซอง',bot:'ถือก่อน '+e.xd,cap:d.t+' ขึ้นเครื่องหมาย XD วันที่ '+e.xd+(e.pay?' · จ่ายวันที่ '+e.pay:''),st:'💌 ปันผล'}); });
+  // 💪 แขนล่ำ: ตัวเดียวที่เขียวในกลุ่มที่แดงทั้งแผง
+  Object.entries(sec).forEach(([k,a])=>{ const avg=a.reduce((s,d)=>s+d.chg,0)/a.length; if(a.length>=5&&avg<=-.6){ const h=a.filter(d=>d.chg>=1).sort((x,y)=>rank(y)-rank(x))[0]; if(h) add({k:'flex',a:h,top:'ทั้งกลุ่ม'+k+'แดง…',bot:'ยกเว้นฉัน 💪 '+P(h.chg),cap:'กลุ่ม'+k+'เฉลี่ย '+P(avg)+' แต่ '+h.t+' ยังเขียว '+P(h.chg),st:''}); } });
+  // 🖼️ กอดรูปตอนดึก: ราคาต่ำกว่า 3 เดือนก่อนมาก (ราคาตอนนั้นคำนวณจากผลตอบแทน 3 เดือนจริง)
+  movers.filter(d=>d.tech&&d.tech.r3m!=null&&d.tech.r3m<=-25&&d.px).sort((a,b)=>(my.has(b.t)?1:0)-(my.has(a.t)?1:0)||a.tech.r3m-b.tech.r3m).slice(0,2).forEach(d=>{ const old=d.px/(1+d.tech.r3m/100); add({k:'night',a:d,old,top:'ตีสองคืนนี้…',bot:'คิดถึงตอน $'+old.toFixed(0),cap:d.t+' ราคา 3 เดือนก่อนราว $'+old.toFixed(2)+' ตอนนี้ $'+d.px.toFixed(2)+' ('+P(d.tech.r3m)+')',st:''}); });
+  // 💻 อ่านข่าวตัวเองบนแล็ปท็อป
+  movers.filter(d=>{ const x=newsOf(d); return x&&x.t&&x.ts&&Date.now()/1000-x.ts<=2*86400; }).sort((a,b)=>rank(b)-rank(a)).slice(0,6).forEach(d=>{ if(out.filter(o=>o.k==='laptop').length>=2) return; const x=newsOf(d); add({k:'laptop',a:d,news:x.t,top:'ตอน '+d.t+' เสิร์ชชื่อตัวเอง',bot:d.chg>=0?'😎 '+P(d.chg):'😳 '+P(d.chg),cap:'📰 '+newsEsc(x.t),st:''}); });
   // พุ่ง/ร่วงแรง (หุ้นที่ติดตามก่อน)
-  movers.slice().sort((a,b)=>rank(b)-rank(a)).forEach(d=>{ if(out.length>=16) return; if(d.chg>=3||(my.has(d.t)&&d.chg>=1)) add({k:'party',a:d,cap:(newsOf(d)&&newsOf(d).t?'📰 '+newsEsc(newsOf(d).t):pk(SOC_UP,d.t).replace('{p}',P(d.chg))),st:'🚀 '+P(d.chg)});
-    else if(d.chg<=-3||(my.has(d.t)&&d.chg<=-1)) add({k:'rain',a:d,cap:(newsOf(d)&&newsOf(d).t?'📰 '+newsEsc(newsOf(d).t):pk(SOC_DN,d.t).replace('{p}',P(d.chg))),st:'🌧️ '+P(d.chg)}); });
-  out.sort((x,y)=>(my.has(y.a.t)||(y.b&&my.has(y.b.t))?1:0)-(my.has(x.a.t)||(x.b&&my.has(x.b.t))?1:0));
-  return STORY_CACHE=out.slice(0,16); }
+  movers.slice().sort((a,b)=>rank(b)-rank(a)).forEach(d=>{ if(out.length>=16) return; if(d.chg>=3||(my.has(d.t)&&d.chg>=1)) add({k:'party',a:d,top:'ตอนเปิดแอปเช้านี้',bot:'🚀 '+P(d.chg)+' !!!',cap:(newsOf(d)&&newsOf(d).t?'📰 '+newsEsc(newsOf(d).t):pk(SOC_UP,d.t).replace('{p}',P(d.chg))),st:''});
+    else if(d.chg<=-3||(my.has(d.t)&&d.chg<=-1)) add({k:'rain',a:d,top:'ตอนเปิดพอร์ตเช้านี้',bot:P(d.chg)+' … ไม่เป็นไร 🍦',cap:(newsOf(d)&&newsOf(d).t?'📰 '+newsEsc(newsOf(d).t):pk(SOC_DN,d.t).replace('{p}',P(d.chg))),st:''}); });
+  const mine=o=>my.has(o.a.t)||(o.b&&my.has(o.b.t)); let pool=out.slice().sort((x,y)=>(mine(y)?1:0)-(mine(x)?1:0)), res=[];
+  const kUse={};   // วนครบทุกแบบก่อนค่อยซ้ำ · ห้ามซ้ำ 2 ฉากล่าสุด · แต่ละแบบไม่เกิน 3
+  while(pool.length&&res.length<16){ const rec=res.slice(-2).map(o=>o.k); let best=-1,bs=1e9;
+    pool.forEach((o,i)=>{ const u=kUse[o.k]||0; if(u>=3) return; const sc=u*10+(rec.includes(o.k)?100:0)+(mine(o)?0:1)+i*.001; if(sc<bs){bs=sc;best=i;} });
+    if(best<0) break; const o=pool.splice(best,1)[0]; kUse[o.k]=(kUse[o.k]||0)+1; res.push(o); }
+  return STORY_CACHE=res; }
 let STORY_CACHE=null;
 function storySeen(){ try{ const g=JSON.parse(localStorage.getItem('storySeen')||'null'); return g&&g.day===TODAY?g.t:[]; }catch(e){ return []; } }
-const SCN_BG={bench:'linear-gradient(#9fdcff 0 55%,#7cc96b 55%)',deal:'linear-gradient(#efe6d8 0 62%,#8a5a3a 62%)',tug:'linear-gradient(#bfe7ff 0 58%,#8fd16a 58%)',stage:'radial-gradient(ellipse at 50% 20%,#ffe9a8 0,#5a3d7a 35%,#1d1530 70%)',
-  rain:'linear-gradient(#6b7a8f,#3d4757)',party:'linear-gradient(160deg,#ff6fb5,#7a4bff 55%,#2b1d5c)',selfie:'linear-gradient(160deg,#ffd36b,#ff8a5c)',truck:'linear-gradient(#bfe7ff 0 60%,#9aa3b5 60% 70%,#8fd16a 70%)',mail:'linear-gradient(160deg,#ffe0ec,#ffb3cf)',plain:'linear-gradient(160deg,#5c8dd6,#9b7bff)'};
-function sceneHTML(o){ const ch=(d,cls)=>'<div class="scc '+(cls||'')+'">'+charSVG(d)+'</div>', k=o.k;
-  const props={bench:'<div class="sp bench"></div><div class="sp tree l">🌳</div><div class="sp tree r">🌳</div><div class="sp heart">💛</div>',
-    deal:'<div class="sp window">🏙️</div><div class="sp table"></div><div class="sp paper">📄✍️</div><div class="sp shake">🤝</div>',
-    tug:'<div class="sp rope"></div><div class="sp flag">🚩</div>',stage:'<div class="sp spot"></div><div class="sp mic">🎤</div><div class="sp floor"></div><div class="sp crowd">👏👏👏👏👏</div>',
-    rain:'<div class="sp drops"></div><div class="sp umb">☂️</div><div class="sp ice">🍦</div><div class="sp puddle"></div>',party:'<div class="sp conf"></div><div class="sp cork">🍾</div><div class="sp ball">🪩</div>',
-    selfie:'<div class="sp flash"></div><div class="sp cam">🤳</div>',truck:'<div class="sp truck">🚚</div><div class="sp box">📦📦</div><div class="sp house">🏠</div>',mail:'<div class="sp env e1">💌</div><div class="sp env e2">💌</div><div class="sp env e3">💌</div>'}[k]||'';
-  const cast=k==='bench'?ch(o.a,'pl sit')+ch(o.b,'pr sit'):k==='deal'?ch(o.a,'pl face')+ch(o.b,'pr face flip'):k==='tug'?ch(o.a,'pl pull')+ch(o.b,'pr slip flip'):k==='selfie'?ch(o.a,'pm')+ch(o.b,'pl2')+(o.c?ch(o.c,'pr2'):''):k==='rain'?ch(o.a,'pc sad'):k==='party'?ch(o.a,'pc jump'):ch(o.a,'pc');
-  return '<div class="scene s-'+k+'">'+props+cast+'</div>'; }
+const SCN_BG={bench:'linear-gradient(#7fc8ff,#c9ecff 58%,#7cc96b 58%)',deal:'linear-gradient(#efe6d8 0 64%,#8a5a3a 64%)',tug:'linear-gradient(#6fbfff,#cdeeff 60%,#8fd16a 60%)',stage:'radial-gradient(ellipse at 50% 30%,#ffe9a8 0,#5a3d7a 38%,#1d1530 72%)',
+  rain:'linear-gradient(#4b5566,#6b7a8f 55%,#3d4757)',party:'linear-gradient(160deg,#ff6fb5,#7a4bff 55%,#2b1d5c)',selfie:'linear-gradient(160deg,#ffd36b,#ff8a5c)',truck:'linear-gradient(#7fc8ff,#cdeeff 60%,#9aa3b5 60% 68%,#8fd16a 68%)',mail:'linear-gradient(160deg,#ffe0ec,#ffb3cf)',
+  flex:'linear-gradient(#ffcf6b,#ff9a4a 60%,#d9773a 60%)',night:'#1a1d33',laptop:'linear-gradient(#c9b8e8 0 66%,#7d6bb0 66%)',plain:'linear-gradient(160deg,#5c8dd6,#9b7bff)'};
+const ARM_SVG='<svg viewBox="0 0 200 220" class="arm"><path d="M10 150 C40 150 70 150 92 140 C96 100 80 70 98 44 C108 30 136 26 150 40 C166 56 160 82 150 96 C176 92 196 110 190 140 C182 178 140 196 100 190 C70 186 40 182 10 180 Z" fill="#fff" stroke="#1d2230" stroke-width="7" stroke-linejoin="round"/><path d="M104 150 C120 130 150 128 168 140" fill="none" stroke="#1d2230" stroke-width="5" stroke-linecap="round" opacity=".6"/><path d="M118 52 C126 60 132 70 130 84" fill="none" stroke="#1d2230" stroke-width="4" stroke-linecap="round" opacity=".5"/></svg>';
+function sceneHTML(o){ const ch=(d,cls)=>'<div class="scc '+(cls||'')+'">'+charSVG(d)+'</div>', k=o.k, H=HQ_AT[o.a.t], city=H&&CITIES[H.c.city];
+  const outdoor=['bench','tug','truck','flex','selfie'].includes(k);
+  const sky=outdoor?'<div class="sp sun">'+(NIGHT_C?'🌙':'☀️')+'</div><div class="sp cloud c1">☁️</div><div class="sp cloud c2">☁️</div><div class="sp skyline"></div>':'';
+  const props={bench:'<div class="sp lights">💡💡💡💡💡💡</div><div class="sp bench"></div><div class="sp tree l">🌳</div><div class="sp tree r">🌳</div><div class="sp heart">💛</div><div class="sp birds">🐦 🐦</div>',
+    deal:'<div class="sp office"><div class="win">🏙️</div><div class="clock">🕑</div><div class="plant">🪴</div></div><div class="sp table"></div><div class="sp paper">📄✍️</div><div class="sp shake">🤝</div><div class="sp flashes">📸 ✨ 📸</div>',
+    tug:'<div class="sp crowd2">🙌🙌🙌🙌🙌🙌🙌</div><div class="sp rope"></div><div class="sp flag">🚩</div><div class="sp dust">💨</div>',
+    stage:'<div class="sp curtain l"></div><div class="sp curtain r"></div><div class="sp spot"></div><div class="sp banner">📊 EARNINGS NIGHT</div><div class="sp mic">🎤</div><div class="sp floor"></div><div class="sp crowd">👏👏👏👏👏👏</div>',
+    rain:'<div class="sp storm">⛈️</div><div class="sp drops"></div><div class="sp umb">☂️</div><div class="sp ice">🍦</div><div class="sp puddle"></div>',
+    party:'<div class="sp conf"></div><div class="sp ball">🪩</div><div class="sp balloons">🎈🎉🎈</div><div class="sp cork">🍾</div>',
+    selfie:'<div class="sp camui"><i>● REC</i><b></b></div><div class="sp flash"></div>',truck:'<div class="sp truck">🚚</div><div class="sp box">📦📦</div><div class="sp house">🏠</div>',mail:'<div class="sp env e1">💌</div><div class="sp env e2">💌</div><div class="sp env e3">💌</div><div class="sp env e4">💸</div>',
+    flex:'<div class="sp sweat">💦</div><div class="sp spark">✨</div>',
+    laptop:'<div class="sp poster">📈</div><div class="sp shelf">📚 🏆</div><div class="sp bed"></div><div class="sp lap"><div class="scr"><small>🔎 '+o.a.t+'</small><b>'+newsEsc(o.news||'')+'</b></div><div class="kb"></div></div>'}[k]||'';
+  if(k==='night'){ const mini='<svg viewBox="0 0 100 50" class="mchart"><polyline points="2,46 18,38 30,40 44,24 58,28 72,10 86,6 98,4" fill="none" stroke="#3fd07a" stroke-width="4" stroke-linejoin="round"/></svg>';
+    return '<div class="scene s-night"><div class="panel p1"><div class="lamp">💡</div>'+ch(o.a,'lie')+'<div class="frame sm">'+mini+'</div></div><div class="panel p2"><div class="frame big">'+mini+'<b>$'+o.old.toFixed(0)+'</b><small>3 เดือนก่อน</small></div><div class="tear">💧</div></div><div class="panel p3"><div class="lamp">💡</div>'+ch(o.a,'lie sad')+'<div class="zz">… $'+o.a.px.toFixed(0)+'</div></div></div>'; }
+  const cast=k==='bench'?ch(o.a,'pl sit')+ch(o.b,'pr sit'):k==='deal'?ch(o.a,'pl face')+ch(o.b,'pr face'):k==='tug'?ch(o.a,'pl pull')+ch(o.b,'pr slip'):k==='selfie'?ch(o.a,'pm')+ch(o.b,'pl2')+(o.c?ch(o.c,'pr2'):''):k==='rain'?ch(o.a,'pc sad'):k==='party'?ch(o.a,'pc jump'):k==='flex'?'<div class="flexwrap">'+ch(o.a,'pfx')+ARM_SVG+'</div>':k==='laptop'?ch(o.a,'plap'):ch(o.a,'pc');
+  return '<div class="scene s-'+k+(outdoor?' out':'')+'">'+sky+props+cast+(city&&outdoor?'<div class="sp cityname">📍 '+city.n+'</div>':'')+'</div>'; }
 function openStories(start){ const L=storyList(); if(!L.length) return; let i=start||0, T=null, t0=0; const DUR=5500;
   document.getElementById('story')&&document.getElementById('story').remove();
   const el=document.createElement('div'); el.id='story'; document.body.appendChild(el);
@@ -1359,7 +1380,7 @@ function openStories(start){ const L=storyList(); if(!L.length) return; let i=st
   const show=()=>{ if(i<0) i=0; if(i>=L.length){ close(); return; } const o=L[i], d=o.a, H=HQ_AT[d.t], city=H&&CITIES[H.c.city]; mark(d.t);
     el.innerHTML='<div class="stwrap" style="background:'+(SCN_BG[o.k]||SCN_BG.plain)+'"><div class="stbars">'+L.map((_,j)=>'<i><b style="width:'+(j<i?100:0)+'%"></b></i>').join('')+'</div>'
       +'<div class="sthead">'+socAv(d,34)+'<b>'+roleOf(d)+(o.b?' & '+o.b.t:'')+'</b><span>@'+d.t.toLowerCase()+(city?' · 📍 '+city.n:'')+'</span><button type="button" class="stx" aria-label="ปิด">✕</button></div>'
-      +sceneHTML(o)+'<div class="ststk2">'+o.st+'</div><div class="stcap">'+o.cap+'</div><div class="sttap l"></div><div class="sttap r"></div></div>';
+      +sceneHTML(o)+(o.top?'<div class="mtop">'+o.top+'</div>':'')+(o.bot?'<div class="mbot">'+o.bot+'</div>':'')+(o.st?'<div class="ststk2">'+o.st+'</div>':'')+'<div class="stcap">'+o.cap+'</div><div class="sttap l"></div><div class="sttap r"></div></div>';
     el.querySelector('.stx').onclick=e=>{ e.stopPropagation(); close(); };
     el.querySelector('.sttap.l').onclick=()=>{ i--; show(); }; el.querySelector('.sttap.r').onclick=()=>{ i++; show(); };
     clearInterval(T); t0=Date.now(); const bar=el.querySelectorAll('.stbars b')[i]; T=setInterval(()=>{ const p=Math.min(1,(Date.now()-t0)/DUR); if(bar) bar.style.width=(p*100)+'%'; if(p>=1){ i++; show(); } },50); };
