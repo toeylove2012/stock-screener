@@ -2,13 +2,13 @@
 - จำคำแปลไว้ใน data/tr_th.json พาดหัวเดิมไม่แปลซ้ำ (วันหนึ่งแปลจริงแค่ข่าวใหม่)
 - ส่งทีละหลายพาดหัวในคำขอเดียว · ถ้าแปลไม่ได้ (ถูกบล็อก/เน็ตล่ม) ก็ข้ามไป หน้าเว็บจะแสดงภาษาอังกฤษเหมือนเดิม
 - ช่องทางนี้ไม่ใช่ API ทางการของ Google จึงอาจหยุดทำงานได้ทุกเมื่อ"""
-import json, os, time, urllib.parse, urllib.request, datetime
+import json, os, time, urllib.parse, urllib.request, urllib.error, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, "data", "tr_th.json")
 URL = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=th&dt=t"
 KEEP_DAYS = 21          # ลบคำแปลที่ไม่ได้ใช้เกิน 21 วัน (ข่าวเก่าเกินที่เว็บเก็บแล้ว)
-MAX_NEW = 4000          # กันพลาด: แปลใหม่ไม่เกินรอบละเท่านี้
+MAX_NEW = 1200          # แปลใหม่ไม่เกินรอบละเท่านี้ (ข่าวใหม่จริงต่อวันมีไม่กี่ร้อย ที่เหลือทยอยแปลรอบถัดไป)
 _cache = None
 
 
@@ -51,15 +51,19 @@ def translate(titles):
         while i < len(todo) and len(batch) < 25 and size + len(todo[i]) < 1800:
             batch.append(todo[i].replace("\n", " ")); size += len(todo[i]) + 1; i += 1
         try:
-            res = _call("\n".join(batch)).split("\n")
+            try: res = _call("\n".join(batch)).split("\n")
+            except urllib.error.HTTPError as e:
+                if e.code != 429: raise
+                print("ถูกจำกัดความถี่ รอ 30 วินาที"); time.sleep(30); res = _call("\n".join(batch)).split("\n")
             if len(res) != len(batch):   # แยกบรรทัดไม่ตรง: แปลทีละข้อ
                 res = [_call(b) for b in batch]
+            fail = 0
             for en, th in zip(batch, res):
                 th = th.strip()
                 if th: c[en] = [th, today]; out[en] = th; done += 1
         except Exception as e:
             fail += 1; print("แปลไม่สำเร็จ:", str(e)[:120])
             if fail >= 3: print("หยุดแปลรอบนี้ (ผิดพลาดติดกัน)"); break
-        time.sleep(0.6)
+        time.sleep(1.2)
     print(f"แปลข่าว: ใหม่ {done} · จากแคช {len(out) - done} · ค้าง {len(todo) - done}")
     return out
