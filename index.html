@@ -277,7 +277,7 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
 <script src="talk.js"></script>
 <script>async function boot(){
 
-const J = await (await fetch('data.json',{cache:'no-store'})).json();
+const J = await (await fetch('data.json',{cache:'no-cache'})).json();
 const DATA = J.stocks;
 const dt = new Date(J.updated_at);
 document.querySelector('.stamp').textContent = 'อัปเดตล่าสุด '+dt.toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'})+' · แหล่งที่มา Yahoo Finance · ข้อมูลหลังตลาดปิด ไม่ใช่เรียลไทม์';

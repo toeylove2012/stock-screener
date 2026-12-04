@@ -172,7 +172,7 @@ header small{display:none}}
 (async function(){
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let J; try{ J=await (await fetch('data.json',{cache:'no-store'})).json(); }catch(e){ $('#main').innerHTML='<div class="card empty">โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชอีกครั้ง</div>'; return; }
+let J; try{ J=await (await fetch('data.json',{cache:'no-cache'})).json(); }catch(e){ $('#main').innerHTML='<div class="card empty">โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชอีกครั้ง</div>'; return; }
 const DATA=J.stocks.filter(d=>d.px!=null), BY={}; DATA.forEach(d=>BY[d.t]=d);
 try{ computePower(DATA); }catch(e){}
 const FX=((J.macro||{}).num||{}).thb, RATE=FX&&FX.v>0?FX.v:null;
@@ -196,7 +196,7 @@ const HC={};
 const hist0=t=>bundleGet('hb',t==='_SPY'?'_SPY':t.replace('.','-')).then(h=>h||fetch('history/'+(t==='_SPY'?'_SPY':t.replace('.','-'))+'.json').then(r=>r.ok?r.json():null).catch(()=>null));
 const hist=t=>HC[t]||(HC[t]=hist0(t).then(h=>h&&h.ld&&h.lc?Object.assign({},h,{d:h.ld,c:h.lc}):h));
 async function closeOn(t,dt){ const h=await hist(t); if(!h||!h.d) return null; let i=h.d.length-1; if(dt>h.d[i]) return null; while(i>0&&h.d[i]>dt) i--; return h.d[i]<=dt?{px:h.c[i],d:h.d[i]}:null; }
-let EV={}; const evP=fetch('events.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(o=>{ EV=(o&&o.ev)||{}; }).catch(()=>{});
+let EV={}; const evP=fetch('events.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(o=>{ EV=(o&&o.ev)||{}; }).catch(()=>{});
 const thd=d=>{ const [y,m,dd]=d.split('-'); return +dd+' '+['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][+m-1]; };
 const addDays=(d,n)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
 /* ---------- ระดับ/เหรียญ ---------- */

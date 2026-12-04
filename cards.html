@@ -23,7 +23,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 #scene{position:fixed;inset:0;z-index:0;transition:opacity .5s}
 #scene svg{width:100%;height:100%;display:block}
 .wrap{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:16px 16px 60px}
-.glass{background:rgba(255,255,255,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 8px 30px rgba(20,30,60,.15)}
+.glass{background:rgba(255,255,255,.92);border:1px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 8px 30px rgba(20,30,60,.15)}
 .top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 16px}
 .top h1{margin:0;font-size:22px;letter-spacing:.2px}
 .top h1 small{display:block;font-size:12px;font-weight:400;color:#5b6477}
@@ -55,9 +55,9 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .p3 .step{background:linear-gradient(180deg,#e7a67a,#b76a3b);height:58px}
 /* cards */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:14px;margin-top:10px}
-.card{position:relative;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:3px;border-radius:20px;background:#8a8f98;transition:transform .18s,box-shadow .18s;box-shadow:0 6px 18px rgba(20,30,60,.18)}
+.card{content-visibility:auto;contain-intrinsic-block-size:auto 340px;min-width:0;position:relative;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:3px;border-radius:20px;background:#8a8f98;transition:transform .18s,box-shadow .18s;box-shadow:0 6px 18px rgba(20,30,60,.18)}
 .card:hover,.card:focus-visible{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 14px 30px rgba(20,30,60,.28);outline:none}
-.card.rSP{background:linear-gradient(135deg,#ffe27a,#f5a623,#ff6fd8,#7af0ff,#ffe27a);background-size:300% 300%;animation:holo 6s linear infinite}
+.card.rSP{background:linear-gradient(135deg,#ffe27a,#f5a623,#ff6fd8,#7af0ff,#ffe27a);background-size:300% 300%}.card.rSP:hover{animation:holo 6s linear infinite}
 .card.rS{background:linear-gradient(135deg,#b06ad6,#6c2c91)}.card.rA{background:linear-gradient(135deg,#5fa2f5,#1f5fbf)}.card.rB{background:linear-gradient(135deg,#46c9bd,#127a71)}.card.rC{background:#a3a8b1}.card.rNA{background:#c7ccd4}
 @keyframes holo{0%{background-position:0% 50%}100%{background-position:300% 50%}}
 .inner{background:linear-gradient(180deg,#fff,#f4f6fb);border-radius:17px;padding:10px 12px 12px;height:100%;display:flex;flex-direction:column}
@@ -81,6 +81,8 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .about b{color:#6c2c91}
 /* char animation */
 .ch .bob{animation:bob 2.6s ease-in-out infinite;transform-origin:60px 100px}
+/* การ์ดในตาราง: ตัวละครนิ่งไว้ (518 ใบขยับพร้อมกันหนักมาก) ขยับเฉพาะตอนชี้/แตะ */
+#grid .card:not(:hover) .ch .bob,#grid .card:not(:hover) .ch .spk,#grid .card:not(:hover) .ch .blink{animation:none}
 @keyframes bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-4px) scale(1.02,.98)}}
 .ch .spk{animation:twinkle 1.6s ease-in-out infinite}
 @keyframes twinkle{0%,100%{opacity:.2}50%{opacity:1}}
@@ -106,7 +108,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .acts a{background:#1d2230;color:#fff}.acts button{background:#eef1f7;color:#1d2230}
 .note{font-size:11px;color:#5b6477;margin-top:10px;line-height:1.5}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media (max-width:560px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}.portrait{height:100px}.portrait .ch{width:96px;height:96px}.pod .ch{width:84px;height:84px}.pod.p1 .ch{width:104px;height:104px}}
+@media (max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.portrait{height:100px}.portrait .ch{width:96px;height:96px}.pod .ch{width:84px;height:84px}.pod.p1 .ch{width:104px;height:104px}}
 </style>
 </head>
 <body>
@@ -127,7 +129,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
   </div>
   <div class="stitle" id="stitle"></div>
   <div class="podium" id="podium"></div>
-  <div class="grid" id="grid"></div>
+  <div class="grid" id="grid"></div><div id="gridend" style="height:1px"></div>
 </div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="การ์ดหุ้น"></div>
 
@@ -142,7 +144,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <script src="relations.js"></script>
 <script>
 (async function(){
-const J = await (await fetch('data.json',{cache:'no-store'})).json();
+const J = await (await fetch('data.json',{cache:'no-cache'})).json();
 const DATA = J.stocks.filter(d=>d.px!=null);
 const P = computePower(DATA);
 computeLife(DATA);
@@ -178,6 +180,8 @@ $('#q').oninput=e=>{q=e.target.value.trim().toLowerCase(); render();};
 $('#sort').onchange=e=>{sortK=e.target.value; render();};
 const keyOf = d => sortK==='pw'?d.pw : sortK==='chg'?d.chg : sortK==='life'?d.life.score : d.life[sortK];
 let lastScene=null;
+let GRID_IO=null, GRID_L=[], GRID_N=0;
+function gridMore(){ const G=$('#grid'), n=GRID_N, L=GRID_L; if(n>=L.length) return; GRID_N=Math.min(L.length,n+48); G.insertAdjacentHTML('beforeend',L.slice(n,GRID_N).map(cardHTML).join('')); if(GRID_N>=L.length&&GRID_IO) GRID_IO.disconnect(); }
 function render(sceneChange){
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===sec));
   document.querySelectorAll('.tchip').forEach(b=>b.setAttribute('aria-pressed',tiers.has(b.dataset.t)));
@@ -189,7 +193,10 @@ function render(sceneChange){
   $('#count').textContent=L.length+' ตัว';
   const top=L.slice(0,3);
   $('#podium').innerHTML = top.length===3 ? [1,0,2].map(i=>{const d=top[i];return '<button class="pod p'+(i+1)+'" type="button" data-t="'+d.t+'">'+charSVG(d)+'<div class="step"><b>'+d.t+'</b><small>#'+(i+1)+' · '+d.tier+' · PWR '+n0(d.pw)+'</small></div></button>';}).join('') : '';
-  $('#grid').innerHTML = L.length ? L.map(cardHTML).join('') : '<div class="glass empty">ไม่มีหุ้นตามเงื่อนไขนี้</div>';
+  // วาดการ์ดทีละ 48 ใบ แล้วเติมเมื่อเลื่อนลงใกล้ท้าย (เดิมวาด 518 ใบพร้อมกัน)
+  if(GRID_IO) GRID_IO.disconnect(); GRID_L=L; GRID_N=0; const G=$('#grid'); G.innerHTML='';
+  if(!L.length){ G.innerHTML='<div class="glass empty">ไม่มีหุ้นตามเงื่อนไขนี้</div>'; }
+  else { gridMore(); if(GRID_N<L.length){ GRID_IO=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)) gridMore(); },{rootMargin:'900px'}); GRID_IO.observe($('#gridend')); } }
   if(sceneChange) window.scrollTo({top:0,behavior:'smooth'});
 }
 /* ---------- modal ---------- */

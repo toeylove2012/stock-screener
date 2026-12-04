@@ -8,22 +8,26 @@ function fx3dLoad(){ if(FX3D.p) return FX3D.p;
   FX3D.p=(async()=>{ try{ const c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) return null;
       if(matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
       const T=await import('./vendor/three.module.min.js'); FX3D.T=T;
-      const r=new T.WebGLRenderer({alpha:true,antialias:false,powerPreference:'low-power'}); r.setPixelRatio(Math.min(innerWidth<700?1:1.25,devicePixelRatio||1)); r.setSize(innerWidth,innerHeight); r.setClearColor(0,0);
+      const r=new T.WebGLRenderer({alpha:true,antialias:false,powerPreference:'default'}); r.setPixelRatio(Math.min(innerWidth<700?1:1.5,devicePixelRatio||1)); r.setSize(innerWidth,innerHeight); r.setClearColor(0,0);
       r.domElement.id='fx3d'; r.domElement.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:45;display:none';
       document.body.appendChild(r.domElement); FX3D.r=r;
       FX3D.scene=new T.Scene(); FX3D.cam=new T.PerspectiveCamera(60,innerWidth/innerHeight,.1,300);
       addEventListener('resize',()=>{ r.setSize(innerWidth,innerHeight); FX3D.cam.aspect=innerWidth/innerHeight; FX3D.cam.updateProjectionMatrix(); });
       document.addEventListener('visibilitychange',()=>{ if(!document.hidden) fx3dKick(); });
+      // การ์ดจอรีเซ็ต (มือถือสลับแอปนานๆ): หยุดวาด แล้วสร้างของใหม่เมื่อกลับมา
+      r.domElement.addEventListener('webglcontextlost',e=>{ e.preventDefault(); FX3D.lost=true; if(FX3D.raf){ cancelAnimationFrame(FX3D.raf); FX3D.raf=0; } },false);
+      r.domElement.addEventListener('webglcontextrestored',()=>{ FX3D.lost=false; FX3D.ctex=null; const k=FX3D.wx&&FX3D.wx.kind; FX3D.wx=null; FX3D.jobs.clear(); if(k) fx3dWeather(k); },false);
       FX3D.ready=true; return FX3D; }catch(e){ console.warn('fx3d',e&&e.message); return null; } })();
   return FX3D.p; }
 const fx3dReady=()=>FX3D.ready;
 /* วงรอบวาด: ทำงานเฉพาะตอนมีเอฟเฟกต์อยู่ ไม่มีก็หยุด (ไม่กินแบต) */
-function fx3dKick(){ if(!FX3D.ready||FX3D.raf) return; let last=performance.now();
-  const tick=now=>{ FX3D.raf=0; if(document.hidden||!FX3D.jobs.size){ FX3D.r.domElement.style.display='none'; return; }
+const fx3dShow=v=>{ if(FX3D.shown!==v){ FX3D.shown=v; FX3D.r.domElement.style.display=v?'block':'none'; } };
+function fx3dKick(){ if(!FX3D.ready||FX3D.raf||FX3D.lost) return; let last=performance.now();
+  const tick=now=>{ FX3D.raf=0; if(document.hidden||!FX3D.jobs.size||FX3D.lost){ fx3dShow(false); return; }
     if(FX3D.jobs.size===1&&FX3D.wx&&FX3D.jobs.has(FX3D.wx.job)&&now-last<30){ FX3D.raf=requestAnimationFrame(tick); return; }   // มีแค่หิมะ/ฝน: วาด ~30 ครั้ง/วินาที พอ
-    const dt=Math.min(.05,(now-last)/1000); last=now; FX3D.r.domElement.style.display='block';
+    const dt=Math.min(.05,(now-last)/1000); last=now; fx3dShow(true);
     FX3D.jobs.forEach(j=>{ if(j.step(dt,now)===false){ FX3D.jobs.delete(j); j.done&&j.done(); } });
-    FX3D.r.render(FX3D.scene,FX3D.cam); if(FX3D.jobs.size) FX3D.raf=requestAnimationFrame(tick); else FX3D.r.domElement.style.display='none'; };
+    FX3D.r.render(FX3D.scene,FX3D.cam); if(FX3D.jobs.size) FX3D.raf=requestAnimationFrame(tick); else fx3dShow(false); };
   FX3D.raf=requestAnimationFrame(tick); }
 /* ภาพเมฆนุ่มๆ (วาดเองบนผืนผ้าใบ ไม่ใช้ไฟล์ภาพ) */
 function fx3dCloudTex(){ if(FX3D.ctex) return FX3D.ctex; const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d');
@@ -32,39 +36,47 @@ function fx3dCloudTex(){ if(FX3D.ctex) return FX3D.ctex; const c=document.create
 /* 1) บินผ่านเมฆ: mid() ทำงานตอนเมฆหนาสุด (สลับฉาก/ย้ายกล้อง) คืน Promise · เครื่องที่ยังไม่พร้อมคืน null */
 function fx3dClouds(mid,opt){ if(!FX3D.ready||FX3D.flying) return null; opt=opt||{}; const T=FX3D.T, S=FX3D.scene, cam=FX3D.cam, tex=fx3dCloudTex();
   FX3D.flying=true; if(typeof sfx==='function') sfx('whoosh'); const g=new T.Group(), dur=opt.dur||1300, tint=opt.night?0x9aa6c8:0xffffff;
-  for(let i=0;i<70;i++){ const m=new T.SpriteMaterial({map:tex,color:tint,transparent:true,depthWrite:false,opacity:0}); const s=new T.Sprite(m); const z=-6-Math.random()*70, sp=4+Math.random()*9;
-    s.position.set((Math.random()-.5)*sp*2.2,(Math.random()-.5)*sp*1.4,z); const k=5+Math.random()*9; s.scale.set(k,k*.62,1); s.material.rotation=Math.random()*6.28; g.add(s); }
+  // เมฆ 70 ก้อน = วัตถุเดียว (InstancedMesh) วาดครั้งเดียว · เรียงไกล→ใกล้ครั้งเดียวตอนสร้าง
+  const N=70, cm=new T.MeshBasicMaterial({map:tex,color:tint,transparent:true,depthWrite:false,opacity:0}), cg=new T.PlaneGeometry(1,1), im=new T.InstancedMesh(cg,cm,N), d=new T.Object3D(), C=[];
+  for(let i=0;i<N;i++){ const z=-6-Math.random()*70, sp=4+Math.random()*9, k=5+Math.random()*9; C.push({x:(Math.random()-.5)*sp*2.2,y:(Math.random()-.5)*sp*1.4,z,k,r:Math.random()*6.28}); }
+  C.sort((a,b)=>a.z-b.z).forEach((c,i)=>{ d.position.set(c.x,c.y,c.z); d.rotation.set(0,0,c.r); d.scale.set(c.k,c.k*.62,1); d.updateMatrix(); im.setMatrixAt(i,d.matrix); });
+  im.instanceMatrix.needsUpdate=true; g.add(im);
   const cover=new T.Mesh(new T.PlaneGeometry(400,400),new T.MeshBasicMaterial({color:tint,transparent:true,opacity:0,depthWrite:false})); cover.position.z=-3; cover.renderOrder=9;
   if(FX3D.wx) FX3D.wx.pts.visible=false;
   S.add(g); S.add(cover); cam.position.set(0,0,10); cam.rotation.set(0,0,0);
   let t0=null, fired=false;
   return new Promise(res=>{ const job={step:(dt,now)=>{ if(t0==null) t0=now; const p=Math.min(1,(now-t0)/dur), e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
       cam.position.z=10-e*72; cam.position.x=Math.sin(p*3.1)*1.2; cam.rotation.z=Math.sin(p*3.14)*.06;
-      const a=p<.42?p/.42:p>.58?(1-p)/.42:1; g.children.forEach(s=>{ s.material.opacity=Math.max(0,Math.min(1,a*1.15)); s.material.rotation+=dt*.15; });
+      const a=p<.42?p/.42:p>.58?(1-p)/.42:1; cm.opacity=Math.max(0,Math.min(1,a*1.15)); g.rotation.z+=dt*.05;
       cover.material.opacity=Math.max(0,1-Math.abs(p-.5)/.12)*.96; cover.position.z=cam.position.z-3;
       if(!fired&&p>=.5){ fired=true; try{ mid&&mid(); }catch(e){ console.warn(e); } }
-      return p<1; }, done:()=>{ S.remove(g); S.remove(cover); g.children.forEach(s=>s.material.dispose()); cover.geometry.dispose(); cover.material.dispose(); FX3D.flying=false; if(FX3D.wx) FX3D.wx.pts.visible=true; res(); } };
+      return p<1; }, done:()=>{ S.remove(g); S.remove(cover); cm.dispose(); cg.dispose(); im.dispose(); cover.geometry.dispose(); cover.material.dispose(); FX3D.flying=false; if(FX3D.wx) FX3D.wx.pts.visible=true; res(); } };
     FX3D.jobs.add(job); fx3dKick(); }); }
 /* 2) หิมะ/ฝน มีมิติ (kind: 'snow' | 'rain' | 'storm' | null=ปิด) */
 function fx3dWeather(kind){ if(!FX3D.ready) return false; const T=FX3D.T, S=FX3D.scene;
-  if(FX3D.wx){ FX3D.jobs.delete(FX3D.wx.job); S.remove(FX3D.wx.pts); FX3D.wx.pts.geometry.dispose(); FX3D.wx.pts.material.dispose(); FX3D.wx=null; }
+  if(FX3D.wx){ FX3D.jobs.delete(FX3D.wx.job); S.remove(FX3D.wx.pts); FX3D.wx.pts.geometry.dispose(); const m=FX3D.wx.pts.material; if(m.uniforms&&m.uniforms.map&&m.uniforms.map.value) m.uniforms.map.value.dispose(); if(m.map) m.map.dispose(); m.dispose(); FX3D.wx=null; }
   if(!kind) return true;
   const snow=kind==='snow', n=Math.round((innerWidth<700?.4:.85)*(snow?1400:kind==='storm'?2600:1700)), pos=new Float32Array(n*3), vel=new Float32Array(n);
   const W=40, H=26, D=30; for(let i=0;i<n;i++){ pos[i*3]=(Math.random()-.5)*W; pos[i*3+1]=(Math.random()-.5)*H; pos[i*3+2]=-Math.random()*D; vel[i]=snow?.6+Math.random()*1.2:9+Math.random()*7; }
-  const geo=new T.BufferGeometry(); geo.setAttribute('position',new T.BufferAttribute(pos,3));
+  const geo=new T.BufferGeometry(); geo.setAttribute('position',new T.BufferAttribute(pos,3)); geo.setAttribute('aVel',new T.BufferAttribute(vel,1)); geo.setAttribute('aSeed',new T.BufferAttribute(Float32Array.from({length:n},(_,i)=>i),1));
   const c=document.createElement('canvas'); c.width=c.height=32; const g=c.getContext('2d');
   if(snow){ const gr=g.createRadialGradient(16,16,0,16,16,16); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.5,'rgba(255,255,255,.8)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,32,32); }
   else { g.strokeStyle='rgba(200,225,255,.9)'; g.lineWidth=2.4; g.beginPath(); g.moveTo(17,1); g.lineTo(15,31); g.stroke(); }
   const tex=new T.CanvasTexture(c);
-  const mat=new T.PointsMaterial({size:snow?.32:.55,map:tex,transparent:true,depthWrite:false,opacity:snow?.95:.6,sizeAttenuation:true});
-  const pts=new T.Points(geo,mat); pts.position.z=-2; S.add(pts);
-  let lx=null, ly=null, t=0;
-  const job={step:(dt)=>{ FX3D.cam.position.set(0,0,10); FX3D.cam.rotation.set(0,0,0); t+=dt;
-      const px=typeof CITY_PX!=='undefined'?CITY_PX:0, py=typeof CITY_PY!=='undefined'?CITY_PY:0; const mx=lx==null?0:(px-lx)*.012, my=ly==null?0:(py-ly)*.012; lx=px; ly=py;
-      for(let i=0;i<n;i++){ const k=i*3, depth=1+pos[k+2]/D*.7;   // ใกล้กล้องเลื่อนตามมากกว่า (พารัลแลกซ์)
-        pos[k+1]-=vel[i]*dt; pos[k]+=mx*depth+(snow?Math.sin(t*1.3+i)*.25*dt:-vel[i]*.12*dt); pos[k+1]-=my*depth;
-        if(pos[k+1]<-H/2){ pos[k+1]=H/2; pos[k]=(Math.random()-.5)*W; } if(pos[k]>W/2) pos[k]-=W; else if(pos[k]<-W/2) pos[k]+=W; if(pos[k+1]>H/2) pos[k+1]-=H; }
-      geo.attributes.position.needsUpdate=true; return true; }};
+  // การ์ดจอคำนวณตำแหน่งทุกเม็ดเอง (shader) — CPU ส่งแค่เวลา + ระยะที่กล้องเลื่อน (เดิมวนหลายพันเม็ดทุกเฟรมบน CPU)
+  const U={map:{value:tex},uT:{value:0},uOff:{value:new T.Vector2(0,0)},uSize:{value:(snow?.32:.55)*innerHeight*.5*FX3D.r.getPixelRatio()},uOp:{value:snow?.95:.6},uSnow:{value:snow?1:0},uW:{value:W},uH:{value:H},uD:{value:D}};
+  const mat=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,
+    vertexShader:'attribute float aVel; attribute float aSeed; uniform float uT,uSize,uSnow,uW,uH,uD; uniform vec2 uOff;'
+      +'void main(){ vec3 p=position; float depth=1.0+p.z/uD*0.7;'
+      +' float y=p.y-aVel*uT-uOff.y*depth; float x=p.x+uOff.x*depth+(uSnow>0.5?sin(uT*1.3+aSeed)*0.25:-aVel*0.12*uT);'
+      +' y=mod(y+uH*0.5,uH)-uH*0.5; x=mod(x+uW*0.5,uW)-uW*0.5;'
+      +' vec4 mv=modelViewMatrix*vec4(x,y,p.z,1.0); gl_PointSize=uSize/max(0.1,-mv.z); gl_Position=projectionMatrix*mv; }',
+    fragmentShader:'uniform sampler2D map; uniform float uOp; void main(){ vec4 c=texture2D(map,gl_PointCoord); gl_FragColor=vec4(c.rgb,c.a*uOp); if(gl_FragColor.a<0.01) discard; }'});
+  const pts=new T.Points(geo,mat); pts.position.z=-2; pts.frustumCulled=false; S.add(pts);
+  let lx=null, ly=null;
+  const job={step:(dt)=>{ FX3D.cam.position.set(0,0,10); FX3D.cam.rotation.set(0,0,0); U.uT.value+=dt;
+      const px=typeof CITY_PX!=='undefined'?CITY_PX:0, py=typeof CITY_PY!=='undefined'?CITY_PY:0; if(lx!=null){ U.uOff.value.x+=(px-lx)*.012; U.uOff.value.y+=(py-ly)*.012; } lx=px; ly=py;   // ใกล้กล้องเลื่อนตามมากกว่า (พารัลแลกซ์)
+      return true; }};
   FX3D.wx={pts,job,kind}; FX3D.jobs.add(job); fx3dKick(); return true; }
 /* 3) พลุกระดาษ 3 มิติ ที่จุดบนจอ (x,y เป็นพิกเซล) */
 function fx3dConfetti(x,y,n){ if(typeof sfx==='function') sfx('pop'); if(!FX3D.ready) return false; const T=FX3D.T, S=FX3D.scene, cam=FX3D.cam; n=n||(innerWidth<700?90:160);

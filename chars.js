@@ -1,3 +1,13 @@
+/* หมุนสีใน SVG ด้วย JS แทน CSS filter:hue-rotate (filter ทำให้ทุกเฟรมต้องวาดใหม่ หนักมากบนมือถือ)
+   แก้เฉพาะสี #RGB/#RRGGBB · สีชื่อ, rgb(), var(...) ผ่านไปเหมือนเดิม · จำผลไว้ */
+const HUE_MEMO=new Map();
+function hueHex(h,deg){ if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; let r=parseInt(h.slice(0,2),16)/255,g=parseInt(h.slice(2,4),16)/255,b=parseInt(h.slice(4,6),16)/255;
+  // ใช้เมทริกซ์เดียวกับ CSS hue-rotate() ให้สีออกมาใกล้ของเดิม
+  const a=deg*Math.PI/180, c=Math.cos(a), s=Math.sin(a);
+  const m=[.213+c*.787-s*.213,.715-c*.715-s*.715,.072-c*.072+s*.928,.213-c*.213+s*.143,.715+c*.285+s*.140,.072-c*.072-s*.283,.213-c*.213-s*.787,.715-c*.715+s*.715,.072+c*.928+s*.072];
+  const cl=v=>Math.round(Math.min(1,Math.max(0,v))*255).toString(16).padStart(2,'0');
+  return '#'+cl(m[0]*r+m[1]*g+m[2]*b)+cl(m[3]*r+m[4]*g+m[5]*b)+cl(m[6]*r+m[7]*g+m[8]*b); }
+function hueSVG(svg,deg){ const k=deg+'|'+svg; let v=HUE_MEMO.get(k); if(v) return v; v=svg.replace(/((?:fill|stroke|stop-color|flood-color|color)\s*[=:]\s*["']?)#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-fA-F\w])/g,(m,pre,h)=>pre+hueHex(h,deg)); if(HUE_MEMO.size>800) HUE_MEMO.clear(); HUE_MEMO.set(k,v); return v; }
 /* ตัวละคร 2D, ธีมหมวด และฉากหลัง ใช้ร่วมกันใน cards.html และ home.html */
 /* ---------- themes ---------- */
 const TH = {
@@ -251,7 +261,7 @@ function mascotSVG(d,P){
   const arm=(cls,sx,dir)=>'<g class="'+cls+'" style="transform-origin:'+sx+'px '+ay+'px"><path d="M'+sx+' '+ay+' q'+(-11*dir)+' 5 '+(-10*dir)+' 17" stroke="'+K+'" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="'+(sx-10*dir)+'" cy="'+(ay+18)+'" r="4.4" fill="#fff" stroke="'+K+'" stroke-width="2"/></g>';
   s+=arm('armL',sL,1)+arm('armR',sR,-1);
   // ตัว = สิ่งของ
-  s+='<g class="torso" style="transform-origin:60px '+BOT+'px"><g transform="translate('+X+' '+Y+') scale('+S+')"'+(hue?' style="filter:hue-rotate('+hue+'deg)"':'')+'>'+P.svg+'</g>';
+  s+='<g class="torso" style="transform-origin:60px '+BOT+'px"><g transform="translate('+X+' '+Y+') scale('+S+')"'+'>'+(hue?hueSVG(P.svg,hue):P.svg)+'</g>';
   if(['tower','wind','robotarm','compass','pin','microscope','pumpjack','scale','drill','hammer','wrench','tools','laser','cable','dna','grain','syringe','excavator','jet','atom','tree','bulb2','sprout','rocket','pipe','paint','chicken','leaf','copper','plane'].includes(P.prop))
     s+='<circle cx="'+fx+'" cy="'+(fy+1)+'" r="14" fill="#fff" stroke="'+K+'" stroke-width="2"/>';
   // ---------- หน้า หลายอารมณ์ (สลับด้วย class x-? บน svg) ----------

@@ -24,7 +24,12 @@
   // ปิด/เปลี่ยนหน้าก่อนส่งขึ้นบัญชีทัน: ส่งทันที (ของที่ยังไม่ส่ง จะถูกเก็บไว้เป็นของใหม่กว่า ไม่โดนข้อมูลเก่าในบัญชีทับ)
   addEventListener('pagehide',()=>{ if(user){ if(LS.getItem('sbDirty')) push(); if(LS.getItem('sbDirtyP')) pushPriv(); } });
   const readPriv=()=>{ const o={}; PRIV.forEach(k=>{ const v=LS.getItem(k); if(v!=null) o[k]=v; }); return o; };
-  async function pushPriv(){ if(!user||!privOK) return; const { error }=await sb.from('user_private').upsert({user_id:user.id,data:readPriv(),updated_at:new Date().toISOString()}); if(error){ privOK=false; console.warn('private sync',error.message); } else LS.removeItem('sbDirtyP'); }
+  function syncToast(){ if(document.getElementById('sbtoast')) return; const t=document.createElement('div'); t.id='sbtoast'; t.setAttribute('role','status');
+  t.style.cssText='position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;background:#1d2230;color:#fff;font-family:inherit;font-weight:700;font-size:14px;line-height:1.3;padding:11px 14px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;max-width:92vw;cursor:pointer';
+  t.innerHTML='<span>🔄 พบข้อมูลอัปเดตจากบัญชี — แตะเพื่อรีเฟรช</span><button type="button" aria-label="ปิด" style="border:0;background:none;color:#aab;font-size:16px;cursor:pointer">✕</button>';
+  t.onclick=e=>{ if(e.target.tagName==='BUTTON'){ t.remove(); return; } sessionStorage.setItem('sbReloaded','1'); sessionStorage.setItem('sbReloadAt',String(Date.now())); location.reload(); };
+  sessionStorage.setItem('sbReloadAt',String(Date.now())); (document.body||document.documentElement).appendChild(t); }
+async function pushPriv(){ if(!user||!privOK) return; const { error }=await sb.from('user_private').upsert({user_id:user.id,data:readPriv(),updated_at:new Date().toISOString()}); if(error){ privOK=false; console.warn('private sync',error.message); } else LS.removeItem('sbDirtyP'); }
   function mergePf(a,b){ let A,B; try{ A=JSON.parse(a||'null'); }catch(e){} try{ B=JSON.parse(b||'null'); }catch(e){} if(!A||!A.ports) return b; if(!B||!B.ports) return a;
     const P={}; [...A.ports,...B.ports].forEach(p=>{ const q=P[p.id]||(P[p.id]={id:p.id,name:p.name,lots:[]}); const ids=new Set(q.lots.map(l=>l.id)); p.lots.forEach(l=>{ if(!ids.has(l.id)) q.lots.push(l); }); }); return JSON.stringify({ports:Object.values(P),cur:A.cur}); }
   async function pullPriv(first){ const { data, error }=await sb.from('user_private').select('data').eq('user_id',user.id).maybeSingle(); if(error){ privOK=false; console.warn('private sync',error.message); return false; }
@@ -44,9 +49,9 @@
       rawSet('sbMerged:'+user.id,'1'); }
     let changed=await pullPriv(first); applying=true; SYNC.forEach(k=>{ if(merged[k]!=null&&merged[k]!==LS.getItem(k)&&!(k==='share'&&normShare(LS.getItem(k))===merged[k])){ rawSet(k,merged[k]); changed=true; } }); applying=false;
     if(dirty||first||JSON.stringify(remote)!==JSON.stringify(merged)||rawShare!==remote.share) await push();
-    // รีเฟรชหน้าเพื่อโหลดข้อมูลจากบัญชี: ไม่เกิน 1 ครั้งต่อ 2 นาที (กันหน้ากระพริบรีเฟรชซ้ำๆ)
+    // มีข้อมูลใหม่จากบัญชี: แสดงปุ่มให้แตะรีเฟรช (เตือนไม่เกิน 1 ครั้งต่อ 2 นาที)
     const last=+sessionStorage.getItem('sbReloadAt')||0;
-    if(changed&&Date.now()-last>120000){ sessionStorage.setItem('sbReloaded','1'); sessionStorage.setItem('sbReloadAt',String(Date.now())); location.reload(); }
+    if(changed&&Date.now()-last>120000) syncToast();   // ไม่รีเฟรชเอง (เคยทำหน้ากระพริบ/ค้าง) ให้ผู้ใช้แตะเองเมื่อพร้อม
   }
   function toast(t){ const e=document.createElement('div'); e.textContent=t; e.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;background:#1d2230;color:#fff;font:700 13px system-ui,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25)'; document.body.appendChild(e); setTimeout(()=>e.remove(),3200); }
   // ปุ่มล็อกอิน
