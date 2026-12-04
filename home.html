@@ -409,6 +409,19 @@ body.haspeek .dpad{right:130px!important}body.haspeek #citynav{right:130px!impor
 .mailhot .doorsign{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);white-space:nowrap}
 .mailhot.ping{animation:mping .6s ease}@keyframes mping{30%{scale:1.25}60%{scale:.95}}
 
+/* ===== 🎭 แม่แบบมีม ===== */
+.meme{position:absolute;inset:0;overflow:hidden;background:#101218}
+.meme .mbg,.meme .mbgi,.meme .mfx{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.meme .mfx{pointer-events:none;z-index:3}.meme .mfx text{font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif}
+.mch{position:absolute;transform:translateX(-50%) rotate(var(--r,0deg));transform-origin:50% 85%;z-index:2}
+.mch>svg.ch{position:relative!important;z-index:1;width:100%!important;height:auto!important;max-width:none!important;left:auto!important;top:auto!important;bottom:auto!important;margin:0!important;display:block;transform:scale(1.6);transform-origin:50% 90%;filter:drop-shadow(0 10px 12px rgba(0,0,0,.32))}
+.mch .rig{position:absolute;z-index:0;height:auto;overflow:visible}
+.mch.front{z-index:4}.mch.soul{opacity:.55;filter:drop-shadow(0 0 16px #fff);animation:msoul 3s ease-in-out infinite}.mch.ghost{opacity:.6;filter:hue-rotate(90deg) saturate(1.4) drop-shadow(0 0 18px #6dffb0)}
+.mch.jump{animation:mjump .9s cubic-bezier(.3,1.6,.5,1) infinite}.mch.drift{animation:mdrift 6s ease-in-out infinite}
+@keyframes mjump{50%{transform:translateX(-50%) translateY(-30px) rotate(var(--r,0deg))}}@keyframes msoul{50%{transform:translateX(-50%) translateY(-14px)}}@keyframes mdrift{50%{transform:translateX(-50%) translateY(-10px) rotate(calc(var(--r,0deg) + 10deg))}}
+.mscr{position:absolute;left:16.5%;right:16.5%;top:66%;height:24%;z-index:4;display:flex;flex-direction:column;gap:4px;color:#1d2230;font-size:13px;line-height:1.35;overflow:hidden;text-align:left}.mscr small{color:#5c4aa8;font-weight:800}
+/* สตอรี่เต็มจอ: ภาพมีม 3:4 กลางจอ ตัวหนังสือบน-ล่างอยู่บนแถบดำแบบมีม */
+.stwrap.ismeme .meme{top:50%;bottom:auto;height:auto;aspect-ratio:3/4;transform:translateY(-50%);max-height:calc(100% - 150px);left:50%;right:auto;width:min(100%,calc((100vh - 150px)*.75));translate:-50% 0}
 /* ===== ฟีดรวม: รูปฉากในโพสต์ · แท็ก · ปักหมุด · อ้างโพสต์เดิม ===== */
 .spimg{display:block;position:relative;width:100%;aspect-ratio:3/4;overflow:hidden;border-radius:14px;border:0;padding:0;margin:8px 0 4px;cursor:zoom-in;background:#ddd;content-visibility:auto;contain-intrinsic-size:auto 340px}
 .spv{position:absolute;left:0;top:0;width:360px;height:480px;transform:scale(var(--spv,.72));transform-origin:0 0;overflow:hidden;text-align:left}
@@ -527,6 +540,7 @@ body.haspeek .dpad{right:130px!important}body.haspeek #citynav{right:130px!impor
 <script src="theme.js"></script>
 <script src="newsui.js"></script>
 <script src="relations.js"></script>
+<script src="memes.js"></script>
 <script src="talk.js"></script>
 <script src="life.js"></script>
 <script src="city.js"></script>

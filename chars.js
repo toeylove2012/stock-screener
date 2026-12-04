@@ -78,14 +78,17 @@ function charSVG(d){
   if(typeof personaOf==='function'){ const P=personaOf(d); if(P&&P.svg) return mascotSVG(d,P); }
   const r=rng(d.t), th=TH[d.sec]||TH.all, col=th.cols[Math.floor(r()*th.cols.length)], dk=shade(col,.6), lt=shade(col,1.12);
   const id='g'+d.t.replace(/[^A-Za-z0-9]/g,''), A=ARCH[d.sec]||'blob', crownTier=d.tier==='S+';
-  const mood = d.chg==null?0 : d.chg>=1.5?1 : d.chg<=-1.5?-1 : 0;
-  const eyeT = mood===1?2 : mood===-1?4 : Math.floor(r()*3), mouthT=Math.floor(r()*3), v=r();
+  const EX=window.CH_EX||null;   // อารมณ์บังคับ (ใช้ในฉากมีม)
+  let mood = d.chg==null?0 : d.chg>=1.5?1 : d.chg<=-1.5?-1 : 0;
+  let eyeT = mood===1?2 : mood===-1?4 : Math.floor(r()*3); const mouthT=Math.floor(r()*3), v=r();
+  if(EX){ mood=(EX==='happy'||EX==='love')?1:(EX==='cry'||EX==='sad')?-1:0; eyeT=mood===1?2:EX==='shock'?1:(EX==='sleep'||EX==='zen')?5:3; }
   const K='#1d2230';
   // face: cx, eye y, spacing, screen style (LED)
   const face=(cx,ey,sp,scr)=>{
     let f='', ex=[cx-sp,cx+sp], ink=scr?col:K;
     f+='<g class="'+(eyeT===2?'':'blink')+'" style="transform-origin:'+cx+'px '+ey+'px">';
     ex.forEach(x=>{
+      if(eyeT===5){ f+='<path d="M'+(x-5)+' '+ey+' Q'+x+' '+(ey+4)+' '+(x+5)+' '+ey+'" fill="none" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"/>'; return; }
       if(scr){
         if(eyeT===2) f+='<path d="M'+(x-5)+' '+(ey+2)+' L'+x+' '+(ey-4)+' L'+(x+5)+' '+(ey+2)+'" fill="none" stroke="'+ink+'" stroke-width="3" stroke-linecap="square"/>';
         else if(eyeT===4) f+='<path d="M'+(x-5)+' '+(ey-4)+' L'+(x+5)+' '+(ey+2)+'" stroke="'+ink+'" stroke-width="3"/><rect x="'+(x-3)+'" y="'+(ey+1)+'" width="6" height="4" fill="'+ink+'"/>';
@@ -99,6 +102,10 @@ function charSVG(d){
     });
     f+='</g>';
     const my=ey+11;
+    if(EX==='strain') f+='<path d="M'+(cx-sp-5)+' '+(ey-11)+' L'+(cx-3)+' '+(ey-6)+' M'+(cx+sp+5)+' '+(ey-11)+' L'+(cx+3)+' '+(ey-6)+'" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"/><path d="M'+(cx+sp+10)+' '+(ey-12)+' q3 5 0 8 q-3 -3 0 -8Z" fill="#8fd3ff" stroke="#3a7fb0" stroke-width="1.2"/>';
+    if(EX==='cry') f+='<path d="M'+(cx-sp-3)+' '+(ey+4)+' v18 M'+(cx+sp+3)+' '+(ey+4)+' v18" stroke="#6cc4ff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>';
+    if(EX==='strain'){ f+='<rect x="'+(cx-8)+'" y="'+(my-3)+'" width="16" height="8" rx="2" fill="#fff" stroke="'+K+'" stroke-width="2"/><path d="M'+(cx-8)+' '+(my+1)+' h16 M'+(cx-3)+' '+(my-3)+' v8 M'+(cx+3)+' '+(my-3)+' v8" stroke="'+K+'" stroke-width="1.4"/>'; return f; }
+    if(EX==='shock'){ f+='<ellipse cx="'+cx+'" cy="'+(my+2)+'" rx="4.5" ry="6" fill="#7a2a3a" stroke="'+K+'" stroke-width="2"/>'; return f; }
     if(scr){ f+= mood===1?'<path d="M'+(cx-7)+' '+(my-2)+' h3 v3 h8 v-3 h3" fill="none" stroke="'+ink+'" stroke-width="2.5"/>' : mood===-1?'<path d="M'+(cx-7)+' '+(my+1)+' h3 v-3 h8 v3 h3" fill="none" stroke="'+ink+'" stroke-width="2.5"/>' : '<rect x="'+(cx-6)+'" y="'+(my-1)+'" width="12" height="3" fill="'+ink+'"/>'; return f; }
     f+='<ellipse cx="'+(cx-sp-8)+'" cy="'+(ey+10)+'" rx="5.5" ry="3.2" fill="#ff7aa2" opacity=".45"/><ellipse cx="'+(cx+sp+8)+'" cy="'+(ey+10)+'" rx="5.5" ry="3.2" fill="#ff7aa2" opacity=".45"/>';
     if(mood===1) f+='<path d="M'+(cx-7)+' '+my+' Q'+cx+' '+(my+10)+' '+(cx+7)+' '+my+'Z" fill="#7a2a3a" stroke="'+K+'" stroke-width="2" stroke-linejoin="round"/>';
