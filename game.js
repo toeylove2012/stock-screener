@@ -1206,6 +1206,7 @@ function fmtLeft(m){ const h=Math.floor(m/60), mm=m%60; return h>=24?Math.floor(
 function phoneNotes(all){ const N=[], t=menuTodo(), o=onbState();
   const un=mailUnread(); if(un) N.push({id:'mail:'+un+':'+((MAIL[0]||{}).id||''),e:'📬',t:'จดหมายใหม่ '+un+' ฉบับ',s:'ไปเปิดที่ตู้จดหมายหน้าบ้าน',go:goMailbox,urg:1});
   try{ const C=morningCards().filter(c=>c.d), tk=[...new Set(C.map(c=>c.d.t))]; if(C.length) N.push({id:'cards:'+TODAY+':'+tk.join(','),e:'🃏',t:'การ์ดของฉัน '+C.length+' ใบ',s:tk.slice(0,4).join(', ')+(tk.length>4?' …':''),go:()=>{ if(!openMorning()) myCardsEmpty(); }}); }catch(e){}
+  try{ const W=getW(), fp=socPosts().filter(p=>W.has(p.d.t)); if(fp.length) N.push({id:'follow:'+TODAY+':'+fp.length,e:'📣',t:'หุ้นที่คุณติดตามโพสต์ใหม่ '+fp.length+' โพสต์',s:[...new Set(fp.map(p=>p.d.t))].slice(0,4).join(', '),go:()=>openPhone('feedmine')}); }catch(e){}
   if(t.drama) N.push({id:'drama:'+TODAY,e:'📺',t:'ข่าวเช้าวันนี้ยังไม่ได้ดู',s:'รายการข่าวการ์ตูน 1 นาที',go:()=>playNews()});
   if(t.quiz) N.push({id:'quiz:'+TODAY,e:'❓',t:'ทายใจเมืองวันนี้',s:'ตอบ 1 ข้อ ได้เหรียญ',go:openQuiz});
   try{ const q=qState(), Q=questDefs(), n=Q.filter(x=>q.done[x.id]).length; if(n<Q.length) N.push({id:'quest:'+TODAY,e:'🎯',t:'ภารกิจวันนี้ '+n+'/'+Q.length,s:'ทำครบรับรางวัล',go:openQuest}); }catch(e){}
@@ -1240,32 +1241,73 @@ function swipeAway(el,onDel,onTap){ let x0=null,y0=null,dx=0,drag=false;
 /* ================= 🐦 ฟีดเมือง + 📸 สตอรี่ : หุ้นแต่ละตัวโพสต์เอง (จากข้อมูลจริงเท่านั้น · เป็นคำพูดตัวการ์ตูน ไม่ใช่คำพูดผู้บริหาร) ================= */
 const SOC_UP=['วันนี้พุ่ง {p} 🚀 ขอบคุณทุกคนที่เชื่อใจ!','{p} แล้วจ้า ใครถือไว้ยกมือหน่อย 🙌','ตื่นมาเจอ {p} ดีใจจนเต้น 💃','{p} วันนี้! เลี้ยงชานมทั้งออฟฟิศ 🧋'];
 const SOC_DN=['วันนี้ร่วง {p} 😭 ขอกินไอติมทำใจก่อน 🍦','{p}... เป็นวันที่ยาวนาน 🌧️ พรุ่งนี้เอาใหม่','โดนเทขาย {p} ใจเย็นๆ นะทุกคน 🫠','{p} เจ็บแต่ไม่จบ 💪'];
-function socPosts(){ if(SOC_CACHE) return SOC_CACHE; const out=[], my=MY_T(), E=window.EVENTS||{}, now=Date.now()/1000, BY={}; DATA.forEach(d=>BY[d.t]=d);
-  const pick=(arr,k)=>arr[Math.abs(hqSeed(k))%arr.length], P=v=>(v>=0?'+':'')+v.toFixed(1)+'%';
-  const likes=(d,w)=>Math.round((Math.log10((d.mc||1e9)/1e8)*120+Math.abs(d.chg||0)*90)*(w||1));
-  const replies=(d,up)=>relsFor(d.t).map(r=>({r,o:BY[r.other]})).filter(x=>x.o).slice(0,6).filter((x,i)=>i<2&&(x.r.type==='r'||x.r.type==='f')).map(({r,o})=>({d:o,t:r.type==='r'?(up?'🙄 ฟลุ๊กป่าว เดี๋ยวก็ลง':'😏 วันนี้ขอยิ้มก่อนนะ'):(up?'👏 ยินดีด้วยเพื่อน!':'🫂 สู้ๆ นะ เดี๋ยวก็ฟื้น')}));
+/* สติกเกอร์ของเมืองเราเอง (ไม่ใช้ GIF/มีมของคนอื่น) */
+const STK={moon:['🚀🌕','To the moon!'],ice:['🍦😭','กินไอติมทำใจ'],fine:['🔥☕','ทุกอย่างโอเค'],smug:['😏💅','ว่าแล้ว'],hug:['🫂💛','กอดๆ'],clap:['👏✨','ปรบมือ'],pop:['🍿👀','ขอนั่งดู'],gem:['💎🙌','ถือยาว'],cry:['😭🌧️','เสียใจด้วย (มั้ง)'],flex:['💪😤','รอดูพรุ่งนี้']};
+const stkHTML=k=>STK[k]?'<span class="sstk"><b>'+STK[k][0]+'</b><small>'+STK[k][1]+'</small></span>':'';
+/* เครือข่าย: ใครตามใคร = คู่หู/คู่ค้า + คู่แข่ง (ตามดูเชิงกลยุทธ์) + บริษัทใหญ่ในกลุ่มเดียวกัน */
+let SOC_NET=null;
+function socNet(){ if(SOC_NET) return SOC_NET; const BY={}, fol={}, fan={}; DATA.forEach(d=>{ BY[d.t]=d; fol[d.t]=new Set(); fan[d.t]=new Set(); });
+  const bySec={}; DATA.forEach(d=>{ (bySec[d.sec]=bySec[d.sec]||[]).push(d); }); Object.values(bySec).forEach(a=>a.sort((x,y)=>(y.mc||0)-(x.mc||0)));
+  DATA.forEach(d=>{ relsFor(d.t).forEach(r=>{ if(BY[r.other]) fol[d.t].add(r.other); }); (bySec[d.sec]||[]).slice(0,6).forEach(o=>{ if(o.t!==d.t) fol[d.t].add(o.t); }); });
+  Object.entries(fol).forEach(([a,set])=>set.forEach(b=>fan[b]&&fan[b].add(a)));
+  return SOC_NET={BY,fol,fan}; }
+const relType=(a,b)=>{ const r=relsFor(a).find(x=>x.other===b); return r?r.type:null; };
+/* อารมณ์วันนี้ (จากราคาจริง + คู่แข่ง) */
+function socMood(d){ const c=d.chg; if(c==null) return {k:'calm',e:'😐',t:'เฉยๆ'}; const N=socNet(), riv=relsFor(d.t).filter(r=>r.type==='r').map(r=>N.BY[r.other]).filter(o=>o&&o.chg!=null);
+  if(c<0&&riv.some(o=>o.chg>=2)) return {k:'jealous',e:'😤',t:'อิจฉาคู่แข่ง'}; if(c>=2&&riv.some(o=>o.chg<=-1)) return {k:'smug',e:'😏',t:'ยิ้มเยาะ'};
+  return c>=3?{k:'party',e:'🥳',t:'ปาร์ตี้'}:c>=.8?{k:'happy',e:'😄',t:'อารมณ์ดี'}:c<=-3?{k:'cry',e:'😭',t:'เศร้ามาก'}:c<=-.8?{k:'sad',e:'😔',t:'ซึม'}:{k:'calm',e:'😌',t:'ชิลๆ'}; }
+const pk=(arr,k)=>arr[Math.abs(hqSeed(k+TODAY))%arr.length];
+/* คอมเมนต์ของตัวละคร: ใครตอบ ขึ้นกับความสัมพันธ์ + อารมณ์จริงของทั้งสองฝั่ง */
+function socThread(p){ const N=socNet(), d=p.d, up=(p.v!=null?p.v:(d.chg||0))>=0, out=[], P=v=>(v>=0?'+':'')+v.toFixed(1)+'%';
+  const fans=[...N.fan[d.t]].map(t=>N.BY[t]).filter(o=>o&&o.chg!=null).sort((a,b)=>(b.mc||0)-(a.mc||0));
+  fans.forEach(o=>{ const rt=relType(d.t,o.t), oup=o.chg>=0;
+    if(rt==='r'){ if(!up) out.push({d:o,t:pk(['ว่าแล้วว่าต้องเป็นแบบนี้','วันนี้ขอยิ้มก่อนนะ','ใจเย็นๆ เดี๋ยวก็ชินเอง'],o.t+d.t),s:pk(['smug','pop','fine'],d.t+o.t),back:pk(['ไว้รอดูวันที่คุณลงบ้างนะ 😤','ขอบคุณที่เป็นห่วง (ไม่ได้ขอ)','จำไว้เลย!'],d.t)});
+      else if(!oup) out.push({d:o,t:pk(['ฟลุ๊กมั้ง','เดี๋ยวก็ลง','อืม... ก็ดี'],o.t+d.t),s:pk(['fine','flex'],o.t),back:'วันนี้คุณ '+P(o.chg)+' นะ ดูตัวเองก่อนไหม 😏'}); }
+    else if(rt==='f'){ out.push(up?{d:o,t:pk(['ยินดีด้วยเพื่อน!','เก่งมาก ภูมิใจในตัวนาย','ฉลองกันเย็นนี้!'],o.t+d.t),s:pk(['clap','moon'],o.t)}:{d:o,t:pk(['สู้ๆ นะ เดี๋ยวก็ฟื้น','อยู่ข้างๆ เสมอ','พรุ่งนี้เอาใหม่'],o.t+d.t),s:'hug'}); }
+    else if(o.sec===d.sec&&up&&oup&&o.chg>=1) out.push({d:o,t:'กลุ่ม'+d.sec+'เราขึ้นยกแผงวันนี้ 🚀',s:pk(['moon','gem'],o.t)});
+    else if(o.sec===d.sec&&!up&&!oup&&o.chg<=-1) out.push({d:o,t:'เจ็บเหมือนกัน ทั้งกลุ่มแดงเลย',s:pk(['cry','ice'],o.t)}); });
+  return out.slice(0,6); }
+/* ใครกดใจ: ผู้ติดตามที่อารมณ์ตรงกับโพสต์ (คู่หูกดเสมอ · คู่แข่งกดเฉพาะตอนเราลง 😏) */
+function socLikers(p){ const N=socNet(), d=p.d, up=(p.v!=null?p.v:(d.chg||0))>=0;
+  return [...N.fan[d.t]].map(t=>N.BY[t]).filter(o=>{ if(!o) return false; const rt=relType(d.t,o.t); if(rt==='f') return true; if(rt==='r') return !up; return up?(o.chg||0)>=0:(o.chg||0)<0; }).sort((a,b)=>(b.mc||0)-(a.mc||0)); }
+function socPosts(){ if(SOC_CACHE) return SOC_CACHE; const out=[], my=MY_T(), E=window.EVENTS||{}, now=Date.now()/1000, N=socNet(), P=v=>(v>=0?'+':'')+v.toFixed(1)+'%';
+  const likes=(d,w)=>Math.round((Math.log10(Math.max(1,(d.mc||1)*10))*120+Math.abs(d.chg||0)*90)*(w||1));
   DATA.forEach(d=>{ const x=newsOf(d), mine=my.has(d.t);
     if(x&&x.ts&&now-x.ts<=3*86400&&(x.imp==null||Math.abs(x.imp)>=1.5||mine)){ const tp=(typeof TOPIC_TH!=='undefined'&&TOPIC_TH[x.tp]&&x.tp!=='gen')?TOPIC_TH[x.tp]:'';
-      out.push({d,ts:x.ts,mine,w:Math.abs(x.imp||0)+(mine?20:0),txt:(x.imp!=null?(x.imp>=0?'ข่าว'+(tp?'เรื่อง'+tp:'')+'ของผมออกแล้ว ตลาดชอบ '+P(x.imp)+' 🎉':'มีข่าว'+(tp?'เรื่อง'+tp:'')+'ออกมา ราคา '+P(x.imp)+' 😬'):'มีข่าว'+(tp?'เรื่อง'+tp:'')+'ใหม่ รอตลาดเปิดดูกัน 👀'),link:x,likes:likes(d,1.2),rp:x.imp!=null?replies(d,x.imp>=0):[]}); return; }
-    if(d.chg!=null&&(Math.abs(d.chg)>=3||(mine&&Math.abs(d.chg)>=1))){ const up=d.chg>=0; out.push({d,ts:now-3600*(4+Math.abs(hqSeed(d.t))%8),mine,w:Math.abs(d.chg)+(mine?20:0),txt:pick(up?SOC_UP:SOC_DN,d.t+TODAY).replace('{p}',P(d.chg)),likes:likes(d),rp:replies(d,up)}); }
-    const e=E[d.t]; if(e&&e.e){ const n=Math.round((new Date(e.e+'T12:00:00')-new Date(TODAY+'T12:00:00'))/864e5); if(n>=0&&n<=3&&(mine||(d.mc||0)>2e11)) out.push({d,ts:now-1800,mine,w:(mine?15:3)+(3-n),txt:(n===0?'วันนี้':n===1?'พรุ่งนี้':'อีก '+n+' วัน')+'ผมประกาศงบ 📊 ลุ้นไปด้วยกันนะ',likes:likes(d,.6),rp:[]}); } });
-  (J.idx||[]).filter(x=>x.a==='in'&&PF.days(x.d,TODAY)<=5&&BY[x.t]).forEach(x=>out.push({d:BY[x.t],ts:now-7200,mine:my.has(x.t),w:12,txt:'เพิ่งย้ายเข้าดัชนีใหญ่ 🎉 ฝากเนื้อฝากตัวด้วยนะชาวเมือง',likes:likes(BY[x.t],1.5),rp:[]}));
-  out.sort((a,b)=>b.w-a.w); return SOC_CACHE=out.slice(0,40); }
+      out.push({k:d.t+':n:'+x.ts,d,ts:x.ts,mine,v:x.imp,w:Math.abs(x.imp||0)+(mine?20:0),txt:(x.imp!=null?(x.imp>=0?'ข่าว'+(tp?'เรื่อง'+tp:'')+'ของผมออกแล้ว ตลาดชอบ '+P(x.imp)+' 🎉':'มีข่าว'+(tp?'เรื่อง'+tp:'')+'ออกมา ราคา '+P(x.imp)+' 😬'):'มีข่าว'+(tp?'เรื่อง'+tp:'')+'ใหม่ รอตลาดเปิดดูกัน 👀'),link:x,likes:likes(d,1.2)}); return; }
+    if(d.chg!=null&&(Math.abs(d.chg)>=3||(mine&&Math.abs(d.chg)>=1))){ const up=d.chg>=0; out.push({k:d.t+':m:'+TODAY,d,ts:now-3600*(4+Math.abs(hqSeed(d.t))%8),mine,v:d.chg,w:Math.abs(d.chg)+(mine?20:0),txt:pk(up?SOC_UP:SOC_DN,d.t).replace('{p}',P(d.chg)),likes:likes(d)}); }
+    const e=E[d.t]; if(e&&e.e){ const n=Math.round((new Date(e.e+'T12:00:00')-new Date(TODAY+'T12:00:00'))/864e5); if(n>=0&&n<=3&&(mine||(d.mc||0)>200)) out.push({k:d.t+':e:'+e.e,d,ts:now-1800,mine,v:null,w:(mine?15:3)+(3-n),txt:(n===0?'วันนี้':n===1?'พรุ่งนี้':'อีก '+n+' วัน')+'ผมประกาศงบ 📊 ลุ้นไปด้วยกันนะ',likes:likes(d,.6)}); } });
+  (J.idx||[]).filter(x=>x.a==='in'&&PF.days(x.d,TODAY)<=5&&N.BY[x.t]).forEach(x=>out.push({k:x.t+':i:'+x.d,d:N.BY[x.t],ts:now-7200,mine:my.has(x.t),v:1,w:12,txt:'เพิ่งย้ายเข้าดัชนีใหญ่ 🎉 ฝากเนื้อฝากตัวด้วยนะชาวเมือง',likes:likes(N.BY[x.t],1.5)}));
+  out.sort((a,b)=>b.w-a.w); const L=out.slice(0,40); L.forEach(p=>{ p.rp=socThread(p); }); return SOC_CACHE=L; }
 let SOC_CACHE=null;
 const socAgo=ts=>{ const s=Date.now()/1000-ts; return s<3600?Math.max(1,Math.round(s/60))+' นาที':s<86400?Math.round(s/3600)+' ชม.':Math.round(s/86400)+' วัน'; };
-const socAv=(d,k)=>'<span class="sav" style="width:'+k+'px;height:'+k+'px">'+charSVG(d)+'</span>';
+const socAv=(d,k,tap)=>'<span class="sav'+(tap?' tap':'')+'" data-u="'+d.t+'" style="width:'+k+'px;height:'+k+'px">'+charSVG(d)+'</span>';
+const socName=d=>'<b class="tap" data-u="'+d.t+'">'+roleOf(d)+'</b>';
 function socLiked(){ try{ return JSON.parse(localStorage.getItem('socLike')||'[]'); }catch(e){ return []; } }
-function feedHTML(mineOnly){ const P=socPosts().filter(p=>!mineOnly||p.mine), L=socLiked();
-  const st=storyList(); const sv=storySeen();
+function postHTML(p,full){ const L=socLiked(), on=L.includes(p.k), lk=socLikers(p), nm=lk.slice(0,2).map(o=>o.t).join(', ');
+  return '<article class="spost'+(p.mine?' mine':'')+'" data-k="'+p.k+'">'+socAv(p.d,40,1)+'<div class="sbody"><div class="shead">'+socName(p.d)+' <span>@'+p.d.t.toLowerCase()+' · '+socAgo(p.ts)+'</span></div><div class="stxt">'+p.txt+'</div>'
+    +(p.link?'<a class="slink" href="'+newsEsc(p.link.u||'#')+'" target="_blank" rel="noopener noreferrer"><b>'+newsEsc(p.link.t)+'</b><small>'+newsEsc(p.link.p||'')+' ↗</small></a>':'')
+    +(p.d.chg!=null?'<div class="schip '+(p.d.chg>=0?'up':'dn')+'">$'+(p.d.px||0).toFixed(2)+' · '+sgn(p.d.chg)+'</div>':'')
+    +(lk.length?'<button type="button" class="slikers" data-k="'+p.k+'">❤️ ถูกใจโดย <b>'+nm+'</b>'+(lk.length>2||p.likes>2?' และอีก '+(p.likes+lk.length-2).toLocaleString('en-US'):'')+'</button>':'')
+    +(full?(p.rp.length?'<div class="sreps full">'+p.rp.map(r=>'<div class="srep">'+socAv(r.d,30,1)+'<div class="srb"><div>'+socName(r.d)+' <span>@'+r.d.t.toLowerCase()+'</span></div><div>'+r.t+'</div>'+stkHTML(r.s)+'</div></div>'+(r.back?'<div class="srep sub">'+socAv(p.d,26,1)+'<div class="srb"><div>'+socName(p.d)+' <span>ตอบกลับ @'+r.d.t.toLowerCase()+'</span></div><div>'+r.back+'</div></div></div>':'')).join('')+'</div>':'<div class="snote">ยังไม่มีใครคอมเมนต์</div>')
+      :(p.rp.length?'<div class="sreps">'+p.rp.slice(0,1).map(r=>'<div class="srep">'+socAv(r.d,24,1)+'<span><b>@'+r.d.t.toLowerCase()+'</b> '+r.t+' '+(STK[r.s]?STK[r.s][0]:'')+'</span></div>').join('')+(p.rp.length>1?'<button type="button" class="smore" data-k="'+p.k+'">ดูคอมเมนต์ทั้งหมด '+p.rp.length+' รายการ</button>':'')+'</div>':''))
+    +'<div class="sact"><button type="button" class="scm" data-k="'+p.k+'">💬 '+p.rp.length+'</button><button type="button" class="slike'+(on?' on':'')+'" data-k="'+p.k+'" data-l="'+p.likes+'">'+(on?'❤️':'🤍')+' '+(p.likes+lk.length+(on?1:0)).toLocaleString('en-US')+'</button></div></div></article>'; }
+function feedHTML(mineOnly){ const P=socPosts().filter(p=>!mineOnly||p.mine), st=storyList(), sv=storySeen();
   return '<div class="sstories">'+st.map((x,i)=>'<button type="button" class="sring'+(sv.includes(x.d.t)?' seen':'')+'" data-i="'+i+'">'+socAv(x.d,52)+'<small>'+x.d.t+'</small></button>').join('')+'</div>'
-   +'<div class="sseg"><button type="button" data-f="all" aria-pressed="'+!mineOnly+'">ทั้งเมือง</button><button type="button" data-f="mine" aria-pressed="'+!!mineOnly+'">⭐ หุ้นของฉัน</button></div>'
-   +(P.length?P.map((p,i)=>{ const k=p.d.t+':'+Math.round(p.ts/3600), on=L.includes(k);
-     return '<article class="spost'+(p.mine?' mine':'')+'">'+socAv(p.d,40)+'<div class="sbody"><div class="shead"><b>'+roleOf(p.d)+'</b> <span>@'+p.d.t.toLowerCase()+' · '+socAgo(p.ts)+'</span></div><div class="stxt">'+p.txt+'</div>'
-      +(p.link?'<a class="slink" href="'+newsEsc(p.link.u||'#')+'" target="_blank" rel="noopener noreferrer"><b>'+newsEsc(p.link.t)+'</b><small>'+newsEsc(p.link.p||'')+' ↗</small></a>':'')
-      +(p.d.chg!=null?'<div class="schip '+(p.d.chg>=0?'up':'dn')+'">$'+(p.d.px||0).toFixed(2)+' · '+sgn(p.d.chg)+'</div>':'')
-      +(p.rp.length?'<div class="sreps">'+p.rp.map(r=>'<div class="srep">'+socAv(r.d,24)+'<span><b>@'+r.d.t.toLowerCase()+'</b> '+r.t+'</span></div>').join('')+'</div>':'')
-      +'<div class="sact"><span>💬 '+p.rp.length+'</span><button type="button" class="slike'+(on?' on':'')+'" data-k="'+k+'" data-l="'+p.likes+'">'+(on?'❤️':'🤍')+' '+(p.likes+(on?1:0)).toLocaleString('en-US')+'</button><button type="button" class="sgo" data-t="'+p.d.t+'">ดูตัวละคร ›</button></div></div></article>'; }).join(''):'<div class="phempty">ยังไม่มีโพสต์'+(mineOnly?' ของหุ้นที่ติดดาว/ถือ':'')+'</div>')
-   +'<div class="snote">โพสต์สร้างจากข้อมูลราคา/ข่าวจริง เขียนเป็นคำพูดของตัวการ์ตูน ไม่ใช่คำพูดของบริษัทหรือผู้บริหาร · ยอดถูกใจเป็นตัวเลขในเกม</div>'; }
+   +'<div class="sseg"><button type="button" data-f="all" aria-pressed="'+!mineOnly+'">ทั้งเมือง</button><button type="button" data-f="mine" aria-pressed="'+!!mineOnly+'">⭐ ที่ติดตาม</button></div>'
+   +(P.length?P.map(p=>postHTML(p,false)).join(''):'<div class="phempty" style="color:#8a93a6">'+(mineOnly?'ยังไม่มีโพสต์จากหุ้นที่คุณติดตาม<br><small>กดติดตาม (= ติดดาว) ในโปรไฟล์หุ้นได้เลย</small>':'ยังไม่มีโพสต์')+'</div>')
+   +'<div class="snote">โพสต์ คอมเมนต์ และการกดใจของตัวละคร สร้างจากราคา/ข่าวจริงและความสัมพันธ์จริงของบริษัท (คู่แข่ง/คู่ค้า) เขียนเป็นคำพูดตัวการ์ตูน ไม่ใช่คำพูดของบริษัทหรือผู้บริหาร</div>'; }
+/* โปรไฟล์หุ้น (ในมือถือ) · ติดตาม = ติดดาว */
+function profHTML(t,tab){ const N=socNet(), d=N.BY[t]; if(!d) return '<div class="phempty">ไม่พบ</div>'; const m=socMood(d), W=getW(), fol=[...N.fol[t]].map(x=>N.BY[x]).filter(Boolean), fan=[...N.fan[t]].map(x=>N.BY[x]).filter(Boolean), me=W.has(t);
+  const mutual=fan.filter(o=>W.has(o.t)), H=HQ_AT[t], city=H&&CITIES[H.c.city], posts=socPosts().filter(p=>p.d.t===t);
+  const cap=d.mc?(d.mc>=1000?(d.mc/1000).toFixed(1)+' ล้านล้าน$':Math.round(d.mc)+' พันล้าน$'):'';   // mc ในข้อมูลเป็นหน่วยพันล้านดอลลาร์
+  const list=a=>a.length?a.sort((x,y)=>(y.mc||0)-(x.mc||0)).map(o=>{ const rt=relType(t,o.t); return '<div class="srow tap" data-u="'+o.t+'">'+socAv(o,40)+'<div><b>'+roleOf(o)+'</b><small>@'+o.t.toLowerCase()+(rt==='f'?' · 🤝 คู่หู':rt==='r'?' · ⚔️ คู่แข่ง':o.sec===d.sec?' · กลุ่มเดียวกัน':'')+'</small></div><span class="'+((o.chg||0)>=0?'up':'dn')+'">'+(o.chg!=null?sgn(o.chg):'')+'</span></div>'; }).join(''):'<div class="snote">—</div>';
+  return '<div class="sprof"><div class="spbig">'+charSVG(d)+'</div><h3>'+roleOf(d)+'</h3><div class="sphandle">@'+t.toLowerCase()+' · '+newsEsc(d.n||'')+'</div>'
+    +'<div class="spbio">🏢 กลุ่ม'+d.sec+(city?' · 📍 '+city.n:'')+(cap?' · 💰 '+cap:'')+'<br>วันนี้รู้สึก: <b>'+m.e+' '+m.t+'</b>'+(d.chg!=null?' (<span class="'+(d.chg>=0?'up':'dn')+'">'+sgn(d.chg)+'</span>)':'')+'</div>'
+    +'<div class="spstat"><button type="button" data-tab="posts"><b>'+posts.length+'</b><small>โพสต์</small></button><button type="button" data-tab="fan"><b>'+(fan.length+(me?1:0))+'</b><small>ผู้ติดตาม</small></button><button type="button" data-tab="fol"><b>'+fol.length+'</b><small>กำลังติดตาม</small></button></div>'
+    +(mutual.length?'<div class="spmut">ตามโดย '+mutual.slice(0,2).map(o=>o.t).join(', ')+(mutual.length>2?' และอีก '+(mutual.length-2):'')+' ที่คุณติดตาม</div>':'')
+    +'<div class="spbtns"><button type="button" class="spfollow'+(me?' on':'')+'" data-t="'+t+'">'+(me?'✓ กำลังติดตาม':'⭐ ติดตาม')+'</button><button type="button" class="spgo" data-t="'+t+'">ดูตัวละคร</button></div>'
+    +'<div class="sptab">'+(tab==='fan'?'<h4>ผู้ติดตาม</h4>'+(me?'<div class="srow"><span class="sav" style="width:40px;height:40px;font-size:22px">🙂</span><div><b>คุณ</b><small>ติดดาวไว้</small></div></div>':'')+list(fan):tab==='fol'?'<h4>กำลังติดตาม</h4>'+list(fol):(posts.length?posts.map(p=>postHTML(p,false)).join(''):'<div class="snote">วันนี้ยังไม่ได้โพสต์</div>'))+'</div></div>'; }
 /* สตอรี่: หุ้นของฉันก่อน แล้วตัวที่ขยับแรงสุด */
 function storyList(){ const my=MY_T(), seen=new Set(), out=[]; const add=d=>{ if(!d||seen.has(d.t)) return; seen.add(d.t); out.push({d}); };
   DATA.filter(d=>my.has(d.t)&&d.chg!=null).sort((a,b)=>Math.abs(b.chg)-Math.abs(a.chg)).forEach(add);
@@ -1292,9 +1334,11 @@ function openStories(start){ const L=storyList(); if(!L.length) return; let i=st
 const PH_APPS=[['feed','🐦','ฟีดเมือง'],['story','📸','สตอรี่'],['drama','📺','ข่าวเช้า'],['deck','🃏','การ์ดของฉัน'],['paper','🗞️','หนังสือพิมพ์'],['quest','🎯','ภารกิจ'],['quiz','❓','ทายใจ'],['school','🏫','โรงเรียน'],['time','⏳','ย้อนเวลา'],['market','📈','ตลาด'],
   ['shop','🛍️','ร้านแต่งบ้าน'],['friend','👥','เพื่อน'],['cards','🎴','การ์ดหุ้น'],['table','📊','ตาราง'],['tour','💡','วิธีเล่น'],['settings','⚙️','ตั้งค่า']];
 const PH_DOCK=[['ledger','📒','บัญชีบ้าน'],['deck','🃏','การ์ด'],['drama','📺','ข่าว'],['settings','⚙️','ตั้งค่า']];
-/* page: 'lock' (หน้าจอล็อก + แจ้งเตือน) · 'home' (หน้าแอป) · 'set' (ตั้งค่า) */
+let PH_STACK=[];
+/* page: 'lock' (หน้าจอล็อก + แจ้งเตือน) · 'home' (หน้าแอป) · 'set' (ตั้งค่า) · 'feed' / 'prof:T' / 'post:K' / 'likes:K' */
 function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Date(), mk=mktState(), wp=T?'linear-gradient(165deg,'+(T.c1||'#5c4aa8')+','+(T.c2||'#9b7bff')+')':'linear-gradient(165deg,#4a78c8,#9b7bff)';
   page=page||'lock'; let el=document.getElementById('phone'); const fresh=!el;
+  if(fresh||page==='lock'||page==='home') PH_STACK=[]; if(PH_STACK[PH_STACK.length-1]!==page) PH_STACK.push(page); if(PH_STACK.length>30) PH_STACK.shift();
   if(fresh){ el=document.createElement('div'); el.id='phone'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','มือถือ'); el.innerHTML='<div class="phbg"></div><div class="phdev"><div class="phnotch"></div><div class="phscr"></div></div>'; document.body.appendChild(el);
     el.querySelector('.phbg').onclick=()=>closePhone(); requestAnimationFrame(()=>el.classList.add('on')); if(typeof sfx==='function') sfx('pop'); }
   const scr=el.querySelector('.phscr'); scr.style.background=wp; scr.dataset.p=page;
@@ -1322,13 +1366,25 @@ function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Dat
       +'<div class="phdock">'+PH_DOCK.map(ico).join('')+'</div></div>';
     scr.querySelector('#phwid').onclick=()=>openPhone('lock');
     scr.querySelectorAll('.pha').forEach(b=>b.onclick=()=>{ const a=b.dataset.a; if(a==='settings') openPhone('set'); else if(a==='feed') openPhone('feed'); else if(a==='story') openStories(0); else { b.classList.add('tap'); closePhone(); setTimeout(()=>menuAct(a),200); } });
-  } else if(page==='feed'||page==='feedmine'){ const mine=page==='feedmine';
-    scr.innerHTML=bar+'<div class="phfeed"><div class="sfhead"><button type="button" class="phback">‹</button><b>🐦 ฟีดเมือง</b><span></span></div><div class="sfscroll">'+feedHTML(mine)+'</div></div>';
-    scr.querySelector('.phback').onclick=()=>openPhone('home');
+  } else if(/^(feed|feedmine|prof:|post:|likes:)/.test(page)){
+    const [kind,arg,tab]=page.split(':'), back=PH_STACK.length>1?PH_STACK[PH_STACK.length-2]:'home';
+    let title='🐦 ฟีดเมือง', html='';
+    if(kind==='feed'||kind==='feedmine') html=feedHTML(kind==='feedmine');
+    else if(kind==='prof'){ const d=socNet().BY[arg]; title=d?roleOf(d):''; html=profHTML(arg,tab||'posts'); }
+    else if(kind==='post'){ const p=socPosts().find(x=>x.k===page.slice(5)); title='โพสต์'; html=p?postHTML(p,true):'<div class="phempty">โพสต์หายไปแล้ว</div>'; }
+    else if(kind==='likes'){ const p=socPosts().find(x=>x.k===page.slice(6)); title='ถูกใจ'; const lk=p?socLikers(p):[]; html='<div class="sptab"><h4>❤️ ตัวละครที่กดใจ ('+lk.length+')</h4>'+lk.map(o=>{ const rt=p?relType(p.d.t,o.t):null; return '<div class="srow tap" data-u="'+o.t+'">'+socAv(o,40)+'<div><b>'+roleOf(o)+'</b><small>@'+o.t.toLowerCase()+(rt==='f'?' · 🤝 คู่หู':rt==='r'?' · ⚔️ คู่แข่ง (กดใจตอนคุณลง 😏)':'')+'</small></div><span>'+socMood(o).e+'</span></div>'; }).join('')+(p?'<div class="snote">และชาวเมืองอีก '+p.likes.toLocaleString('en-US')+' (ตัวเลขในเกม)</div>':'')+'</div>'; }
+    scr.innerHTML=bar+'<div class="phfeed"><div class="sfhead"><button type="button" class="phback">‹</button><b>'+title+'</b><span></span></div><div class="sfscroll">'+html+'</div></div>';
+    scr.querySelector('.phback').onclick=()=>{ PH_STACK.pop(); openPhone(PH_STACK.pop()||'home'); };
+    const nav=pg=>openPhone(pg);
     scr.querySelectorAll('.sring').forEach(b=>b.onclick=()=>openStories(+b.dataset.i));
-    scr.querySelectorAll('.sseg button').forEach(b=>b.onclick=()=>openPhone(b.dataset.f==='mine'?'feedmine':'feed'));
-    scr.querySelectorAll('.slike').forEach(b=>b.onclick=()=>{ const k=b.dataset.k, L=socLiked(), on=L.includes(k), n=+b.dataset.l; const L2=on?L.filter(x=>x!==k):L.concat([k]).slice(-300); try{ localStorage.setItem('socLike',JSON.stringify(L2)); }catch(e){} b.classList.toggle('on',!on); b.innerHTML=(!on?'❤️':'🤍')+' '+(n+(!on?1:0)).toLocaleString('en-US'); if(!on&&typeof sfx==='function') sfx('pop'); });
-    scr.querySelectorAll('.sgo').forEach(b=>b.onclick=()=>{ const d=DATA.find(x=>x.t===b.dataset.t); if(!d) return; closePhone(); setTimeout(()=>openP(d),220); });
+    scr.querySelectorAll('.sseg button').forEach(b=>b.onclick=()=>{ PH_STACK.pop(); nav(b.dataset.f==='mine'?'feedmine':'feed'); });
+    scr.querySelectorAll('.tap[data-u]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); nav('prof:'+b.dataset.u); });
+    scr.querySelectorAll('.scm,.smore').forEach(b=>b.onclick=()=>nav('post:'+b.dataset.k));
+    scr.querySelectorAll('.slikers').forEach(b=>b.onclick=()=>nav('likes:'+b.dataset.k));
+    scr.querySelectorAll('.spstat button').forEach(b=>b.onclick=()=>{ PH_STACK.pop(); nav('prof:'+arg+':'+b.dataset.tab); });
+    scr.querySelectorAll('.spfollow').forEach(b=>b.onclick=()=>{ const t=b.dataset.t, w=getW(), on=w.has(t); on?w.delete(t):w.add(t); setW(w); SOC_CACHE=null; if(typeof sfx==='function') sfx(on?'pop':'star'); xToast(on?'เลิกติดตาม '+t+' (เอาดาวออก)':'⭐ ติดตาม '+t+' แล้ว (ติดดาว)'); PH_STACK.pop(); nav(page); });
+    scr.querySelectorAll('.spgo').forEach(b=>b.onclick=()=>{ const d=DATA.find(x=>x.t===b.dataset.t); if(!d) return; closePhone(); setTimeout(()=>openP(d),220); });
+    scr.querySelectorAll('.slike').forEach(b=>b.onclick=()=>{ const k=b.dataset.k, L=socLiked(), on=L.includes(k), p=socPosts().find(x=>x.k===k), base=p?p.likes+socLikers(p).length:+b.dataset.l; const L2=on?L.filter(x=>x!==k):L.concat([k]).slice(-300); try{ localStorage.setItem('socLike',JSON.stringify(L2)); }catch(e){} b.classList.toggle('on',!on); b.innerHTML=(!on?'❤️':'🤍')+' '+(base+(!on?1:0)).toLocaleString('en-US'); if(!on){ if(typeof sfx==='function') sfx('pop'); b.classList.add('pop'); setTimeout(()=>b.classList.remove('pop'),400); } });
   } else { const snd=typeof SND!=='undefined'?SND.mode:'off', ab=document.getElementById('authBtn');
     const row=(id,e,t,v)=>'<button type="button" class="phrow" data-s="'+id+'"><span>'+e+'</span><b>'+t+'</b><small>'+v+'</small><i>›</i></button>';
     scr.innerHTML=bar+'<div class="phset"><button type="button" class="phback">‹ หน้าหลัก</button><h3>⚙️ ตั้งค่า</h3>'

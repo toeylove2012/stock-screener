@@ -373,6 +373,20 @@ body.haspeek .dpad{right:130px!important}body.haspeek #citynav{right:130px!impor
 .sreps{margin-top:7px;display:flex;flex-direction:column;gap:5px;border-left:2px solid #eef0f5;padding-left:8px}.srep{display:flex;gap:6px;align-items:center;font-size:12.5px}.srep b{font-weight:800}
 .sact{display:flex;align-items:center;gap:12px;margin-top:7px;font-size:12.5px;color:#6b7488}.slike,.sgo{border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:2px 0}.slike.on{color:#e2455f;font-weight:800}.sgo{margin-left:auto;color:#5c4aa8;font-weight:700}
 .snote{font-size:11px;color:#8a93a6;padding:12px;line-height:1.5}
+.tap{cursor:pointer}.sav.tap:hover{box-shadow:0 0 0 2px #5c4aa8}
+.sstk{display:inline-flex;flex-direction:column;align-items:center;background:#fff6dc;border:2px solid #1d2230;border-radius:14px;padding:4px 10px;margin-top:5px;transform:rotate(-3deg);animation:sstk 1.6s ease-in-out infinite alternate}.sstk b{font-size:26px;line-height:1.1}.sstk small{font-size:10.5px;font-weight:800}
+@keyframes sstk{to{transform:rotate(3deg) scale(1.05)}}
+.slikers{display:block;border:0;background:none;font:inherit;font-size:12px;color:#5b6477;padding:4px 0 0;cursor:pointer;text-align:left}.slikers b{color:#1d2230}
+.smore,.scm{border:0;background:none;font:inherit;color:#5c4aa8;font-size:12px;font-weight:700;cursor:pointer;padding:2px 0}.scm{color:inherit;font-weight:500;font-size:12.5px}
+.slike.pop{animation:lpop .4s}@keyframes lpop{40%{transform:scale(1.35)}}
+.sreps.full{border-left:0;padding-left:0;gap:10px}.sreps.full .srep{align-items:flex-start}.srep.sub{margin-left:34px}.srb{font-size:13px;line-height:1.4}.srb span{color:#8a93a6;font-size:11.5px}
+.sprof{padding:14px 14px 0;text-align:center}.spbig{width:120px;height:120px;margin:0 auto;border-radius:50%;background:#f1edff;display:grid;place-items:center;overflow:hidden}.spbig svg{width:115%;height:115%}
+.sprof h3{margin:8px 0 0;font-size:19px}.sphandle{color:#8a93a6;font-size:12.5px}.spbio{font-size:13px;line-height:1.6;margin:8px 0;color:#2a2f3a}
+.spstat{display:flex;justify-content:center;gap:4px;margin:6px 0}.spstat button{flex:1;border:0;background:#f6f7fb;border-radius:12px;padding:6px 2px;font:inherit;cursor:pointer;display:flex;flex-direction:column}.spstat b{font-size:16px}.spstat small{font-size:11px;color:#6b7488}
+.spmut{font-size:12px;color:#5b6477;margin:4px 0}.spbtns{display:flex;gap:6px;margin:8px 0 10px}.spbtns button{flex:1;border:0;font:inherit;font-weight:800;font-size:13.5px;padding:9px;border-radius:12px;cursor:pointer}
+.spfollow{background:#1d2230;color:#fff}.spfollow.on{background:#f1f3f8;color:#1d2230}.spgo{background:#f1edff;color:#5c4aa8}
+.sptab{text-align:left;border-top:1px solid #eef0f5;margin:0 -14px}.sptab h4{margin:10px 14px 4px;font-size:14px}
+.srow{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #f3f4f8}.srow>div{flex:1;display:flex;flex-direction:column;min-width:0}.srow b{font-size:13.5px}.srow small{font-size:11.5px;color:#8a93a6}.srow>span:last-child{font-size:12.5px;font-weight:800}
 /* 📸 สตอรี่ (เต็มจอ แนวตั้ง) */
 #story{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s}#story.on{opacity:1}#story.out{opacity:0}
 .stwrap{position:relative;width:min(420px,100vw);height:min(100vh,calc(min(420px,100vw)*16/9));border-radius:18px;overflow:hidden;color:#fff;display:flex;flex-direction:column;align-items:center}
