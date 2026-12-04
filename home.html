@@ -409,6 +409,14 @@ body.haspeek .dpad{right:130px!important}body.haspeek #citynav{right:130px!impor
 .mailhot .doorsign{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);white-space:nowrap}
 .mailhot.ping{animation:mping .6s ease}@keyframes mping{30%{scale:1.25}60%{scale:.95}}
 
+/* ===== 🤝 ไกด์จับมือ ===== */
+#coach{position:fixed;inset:0;z-index:120;pointer-events:none}#coach .cob{position:fixed;background:rgba(10,15,30,.62);pointer-events:auto}
+#coach .cohole{position:fixed;border-radius:14px;box-shadow:0 0 0 3px #ffd23f,0 0 24px 6px rgba(255,210,63,.6);animation:cohole 1.2s ease-in-out infinite;pointer-events:none}
+@keyframes cohole{50%{box-shadow:0 0 0 5px #ffd23f,0 0 34px 10px rgba(255,210,63,.75)}}
+#coach .cofinger{position:fixed;font-size:34px;pointer-events:none;animation:cofing .8s ease-in-out infinite;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}@keyframes cofing{50%{transform:translateY(-12px)}}
+#coach .cobub{position:fixed;left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));display:flex;gap:10px;align-items:flex-start;background:#fff;border-radius:18px;padding:12px;box-shadow:0 12px 30px rgba(0,0,0,.35);pointer-events:auto;animation:mtx .35s cubic-bezier(.3,1.6,.5,1) both}
+#coach .coav{flex:0 0 58px;width:58px}#coach .coav svg{width:100%;height:auto;display:block}#coach .cotx{flex:1;min-width:0}#coach .cotx p{margin:0 0 8px;font-size:14.5px;line-height:1.55;color:#1d2230}
+#coach .coacts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#coach .coacts .btn{height:auto;padding:8px 14px}#coach .coskip{border:0;background:none;color:#8a93a6;font:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline}#coach .coacts small{margin-left:auto;color:#9aa3b5;font-size:11px}
 /* ===== 🧹 minimal: แอปรวม · ล็อกแอป · แถบตลาดย่อ ===== */
 .hub{padding:8px 10px 14px;display:flex;flex-direction:column;gap:8px}.hub>p{margin:4px 4px 2px;font-size:13px;color:#6b7488}
 .hubi{display:flex;align-items:center;gap:12px;width:100%;border:0;background:#fff;border-radius:14px;padding:12px;text-align:left;font:inherit;color:#1d2230;cursor:pointer;box-shadow:0 1px 3px rgba(20,30,60,.08)}
