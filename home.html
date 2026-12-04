@@ -422,6 +422,113 @@ body.haspeek .dpad{right:130px!important}body.haspeek #citynav{right:130px!impor
 .mscr{position:absolute;left:16.5%;right:16.5%;top:66%;height:24%;z-index:4;display:flex;flex-direction:column;gap:4px;color:#1d2230;font-size:13px;line-height:1.35;overflow:hidden;text-align:left}.mscr small{color:#5c4aa8;font-weight:800}
 /* สตอรี่เต็มจอ: ภาพมีม 3:4 กลางจอ ตัวหนังสือบน-ล่างอยู่บนแถบดำแบบมีม */
 .stwrap.ismeme .meme{top:50%;bottom:auto;height:auto;aspect-ratio:3/4;transform:translateY(-50%);max-height:calc(100% - 150px);left:50%;right:auto;width:min(100%,calc((100vh - 150px)*.75));translate:-50% 0}
+/* ===== 🎬 สตอรี่เต็มจอ: ฉากขยับเป็นจังหวะ ตั้งเรื่อง → แอ็กชัน → มุกปิด (รูปในฟีดยังนิ่ง) ===== */
+.mi{position:relative;transform-origin:50% 90%}
+.stwrap .meme [class^="a-"]{transform-box:fill-box;transform-origin:center}
+.stwrap .meme .mi{animation:min .5s calc(var(--ci,0)*.15s) cubic-bezier(.3,1.5,.5,1) both}
+.stwrap.ismeme>.mtop{animation:mtx .45s .2s cubic-bezier(.3,1.6,.5,1) both}.stwrap.ismeme>.mbot{animation:mtx .5s 2.4s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes min{from{scale:.2;translate:0 40px;opacity:0}}@keyframes mtx{from{scale:.3;rotate:-6deg;opacity:0}}
+/* วนทั่วไป */
+.stwrap .meme .a-rain{animation:arain .45s linear infinite}@keyframes arain{from{translate:6px -40px}to{translate:-6px 0}}
+.stwrap .meme .a-conf{animation:aconf 2.6s linear infinite}@keyframes aconf{from{translate:0 -40px}to{translate:10px 60px}}
+.stwrap .meme .a-cloud{animation:acl 7s ease-in-out infinite alternate}@keyframes acl{from{translate:-12px 0}to{translate:12px 0}}
+.stwrap .meme .a-emb{animation:aemb 2.4s linear infinite}@keyframes aemb{from{translate:0 30px;opacity:.2}50%{opacity:1}to{translate:0 -50px;opacity:0}}
+.stwrap .meme .a-flm{transform-origin:50% 100%;animation:aflm .45s ease-in-out infinite alternate}@keyframes aflm{from{scale:1 .9}to{scale:1.03 1.08}}
+.stwrap .meme .a-crowd{animation:acrd .5s ease-in-out infinite alternate}@keyframes acrd{to{translate:0 -6px}}
+.stwrap .meme .a-sweat{animation:aswt 1s ease-in infinite}@keyframes aswt{from{translate:0 0;opacity:1}to{translate:0 26px;opacity:0}}
+.stwrap .meme .a-heart{animation:ahrt 1.8s ease-in-out infinite}@keyframes ahrt{50%{translate:0 -16px;scale:1.15}}
+.stwrap .meme .a-zz{animation:azz 2s ease-in-out infinite}@keyframes azz{from{translate:0 10px;opacity:0}40%{opacity:1}to{translate:8px -16px;opacity:0}}
+.stwrap .meme .a-balloon,.stwrap .meme .a-coin{animation:abob 1.6s ease-in-out infinite alternate}@keyframes abob{to{translate:0 -10px}}
+.stwrap .meme .a-palm{transform-origin:50% 100%;animation:asway 2.4s ease-in-out infinite alternate}@keyframes asway{from{rotate:-3deg}to{rotate:4deg}}
+@keyframes spin{to{rotate:360deg}}@keyframes mappear{from{opacity:0;scale:.3}}@keyframes mhop{to{translate:0 -26px}}@keyframes mbob{to{translate:0 -5px}}
+@keyframes mshiver{from{translate:-1.5px 0}to{translate:1.5px 0}}@keyframes mflashw{0%,100%{opacity:0}3%{opacity:.85}8%{opacity:0}12%{opacity:.6}16%{opacity:0}}
+.stwrap .meme .flashw{position:absolute;inset:0;background:#fff;opacity:0;z-index:6;pointer-events:none}
+/* 💪 แขนล่ำ: กล้ามพอง → พื้นแตก → พระอาทิตย์ตะโกน → ไฟลุก */
+.stwrap .m-flex .rig{transform-origin:50% 70%;animation:mflex 1.1s .5s cubic-bezier(.3,1.6,.5,1) both,mpump .45s 1.7s ease-in-out infinite alternate}
+@keyframes mflex{from{scale:.15;opacity:0}70%{scale:1.18}to{scale:1}}@keyframes mpump{to{scale:1.06}}
+.stwrap .m-flex .mi{animation:min .5s both,mshiver .1s 1.6s linear infinite alternate}
+.stwrap .m-flex .a-crk path{stroke-dasharray:220;animation:mcrk .6s 1.3s both}@keyframes mcrk{from{stroke-dashoffset:220}to{stroke-dashoffset:0}}
+.stwrap .m-flex .a-sun{animation:msun .3s 1.5s ease-in-out 8 alternate both}@keyframes msun{from{scale:1}to{scale:1.22;rotate:8deg}}
+.stwrap .m-flex .a-flm{animation:mflm .7s 1.1s both,aflm .45s 1.8s ease-in-out infinite alternate}@keyframes mflm{from{scale:1 0}}
+.stwrap .m-flex .a-speed{animation:mappear .3s 1.6s both}
+/* 🪩 ปาร์ตี้ */
+.stwrap .m-party .a-disco{animation:spin 5s linear infinite}.stwrap .m-party .a-rays{animation:spin 14s linear infinite}
+/* ☂️ ฝน: ฟ้าแลบ ร่มโดนลม เลียไอติม */
+.stwrap .m-rain .a-bolt{animation:mbolt 5.5s 1s both}@keyframes mbolt{0%,100%{opacity:0}3%,7%{opacity:1}9%{opacity:0}13%{opacity:1}16%{opacity:0}}
+.stwrap .m-rain .h-umbrella{animation:mumb 1.2s ease-in-out infinite alternate}@keyframes mumb{from{rotate:-7deg}to{rotate:7deg}}
+.stwrap .m-rain .h-ice{animation:mlick .7s 2.6s ease-in-out infinite alternate}@keyframes mlick{to{rotate:-22deg;translate:-4px -6px}}
+.stwrap .m-rain .flashw{animation:mflashw 5.5s 1s both}.stwrap .m-rain .mi{animation:min .5s both,mshiver .09s .8s linear infinite alternate}
+/* 🚀 จรวด: พุ่งจากล่างจอ */
+.stwrap .m-rocket .a-rocket,.stwrap .m-rocket .c0 .mi{animation:mlaunch 2s cubic-bezier(.5,0,.25,1) both,mhover .9s 2s ease-in-out infinite alternate}
+@keyframes mlaunch{from{translate:0 460px}}@keyframes mhover{to{translate:0 -10px}}
+.stwrap .m-rocket .a-speed{animation:mappear .4s .4s both}.stwrap .m-rocket .a-stars{animation:astr .3s linear infinite}@keyframes astr{from{translate:0 -6px}to{translate:0 6px}}
+/* 👻 ล้มตึง แล้ววิญญาณลอยออก */
+.stwrap .m-faint .c0 .mi{animation:mfall .6s .5s cubic-bezier(.6,0,.9,.6) both}@keyframes mfall{from{rotate:84deg}}
+.stwrap .m-faint .c1 .mi{animation:msoulup 2.2s 1.3s ease-out both}@keyframes msoulup{from{translate:0 90px;opacity:0;scale:.6}}
+.stwrap .m-faint .a-speed{animation:mappear .25s 1.1s both}
+/* 🪑 ม้านั่ง: เดินมานั่ง แล้วโยกกอดคอ */
+.stwrap .m-bench .c0 .mi{animation:mslL .9s both,msway 1.4s .9s ease-in-out infinite alternate}.stwrap .m-bench .c1 .mi{animation:mslR .9s both,msway 1.4s .9s ease-in-out infinite alternate-reverse}
+@keyframes mslL{from{translate:-180px 0}}@keyframes mslR{from{translate:180px 0}}@keyframes msway{from{rotate:-4deg}to{rotate:4deg}}
+/* 🪢 ชักเย่อ: ดึงไปมา → กระชาก → ฝั่งแพ้ล้ม */
+.stwrap .m-tug .a-rope,.stwrap .m-tug .c0 .mi{animation:mtug .45s ease-in-out 5 alternate,myank .45s 2.3s cubic-bezier(.5,0,.2,1.3) forwards}
+.stwrap .m-tug .c1 .mi{animation:mtug .45s ease-in-out 5 alternate,myank .45s 2.3s cubic-bezier(.5,0,.2,1.3) forwards,mtrip .5s 2.6s ease-in forwards}
+@keyframes mtug{from{translate:-10px 0}to{translate:10px 0}}@keyframes myank{to{translate:-50px 0}}@keyframes mtrip{to{rotate:-55deg;translate:-70px 20px}}
+.stwrap .m-tug .a-cloud{animation:mappear .5s 2.6s both}
+/* 🤝 ดีล: เดินเข้าหากัน จับมือเขย่า แฟลชกล้อง */
+.stwrap .m-deal .c0 .mi{animation:mslL .9s both,mbob .22s 1s ease-in-out 10 alternate}.stwrap .m-deal .c1 .mi{animation:mslR .9s both,mbob .22s 1s ease-in-out 10 alternate}
+.stwrap .m-deal .a-rays{animation:mblink .7s 1s steps(1) infinite}@keyframes mblink{50%{opacity:0}}
+/* 🤳 เซลฟี่: ขยับเข้าเฟรม แล้วแฟลช */
+.stwrap .m-selfie .c1 .mi{animation:min .5s .15s both,mlean1 .5s 1.2s forwards}.stwrap .m-selfie .c2 .mi{animation:min .5s .3s both,mlean2 .5s 1.2s forwards}
+@keyframes mlean1{to{translate:14px 0;rotate:8deg}}@keyframes mlean2{to{translate:-14px 0;rotate:-8deg}}
+.stwrap .m-selfie .flashw{animation:mflashw 5s 2s both}
+/* 🎤 เวที: สปอตไลต์กวาดมาหา แล้วสั่น */
+.stwrap .m-stage .a-spot{transform-origin:50% 0;animation:mspot 1.2s ease-out both}@keyframes mspot{from{rotate:-28deg;opacity:.3}60%{rotate:8deg}}
+.stwrap .m-stage .mi{animation:min .5s both,mshiver .07s 1.2s linear infinite alternate}.stwrap .m-stage .h-mic{animation:mumb .5s ease-in-out infinite alternate}
+/* 🚚 ย้ายบ้าน */
+.stwrap .m-truck .a-truck{animation:mdrive 1.6s cubic-bezier(.2,.8,.3,1) both}@keyframes mdrive{from{translate:320px 0}}
+.stwrap .m-truck .c0 .mi{animation:mslL 1.4s both,mbob .2s 7 alternate}.stwrap .m-truck .a-conf{animation:mappear .3s 1.8s both,aconf 2.6s 1.8s linear infinite}
+.stwrap .m-idxout .c0 .mi{animation:mleave 5.5s linear both,mbob .25s infinite alternate}@keyframes mleave{to{translate:-170px 0}}
+/* 💌 ปันผล */
+.stwrap .m-mail .a-env{animation:menv 1.6s ease-in-out infinite alternate}@keyframes menv{to{translate:0 -14px;rotate:3deg}}
+.stwrap .m-mail .c0 .mi{animation:min .5s both,mhop .35s 1.5s 4 alternate}
+.stwrap .m-divtree .a-coin{animation:mappear .5s 1s cubic-bezier(.3,1.6,.5,1) both,abob 1.4s 1.5s ease-in-out infinite alternate}
+.stwrap .m-divtree .a-coin:nth-of-type(2n){animation-delay:1.3s,1.8s}.stwrap .m-divtree .a-coin:nth-of-type(3n){animation-delay:1.6s,2.1s}
+.stwrap .m-divtree .h-can{animation:mtilt .8s 1s ease-in-out infinite alternate}@keyframes mtilt{to{rotate:14deg}}
+/* 🌙 ตอนดึก */
+.stwrap .m-night .mi{animation:min .5s both,msob .28s 1s ease-in-out infinite alternate}@keyframes msob{to{translate:0 4px}}
+/* 💻 แล็ปท็อป: พิมพ์ค้นหา → พาดหัวขึ้นทีละบรรทัด → สะดุ้ง */
+.stwrap .m-laptop .mscr b{animation:mtype 2s .6s steps(24) both}@keyframes mtype{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.stwrap .m-laptop .c0 .mi{animation:min .5s both,mbob .12s .5s 16 alternate,mhop .35s 2.8s 2 alternate}
+/* 🥲 แดงคนเดียว */
+.stwrap .m-lonely .a-spot{animation:mappear .6s .8s both}.stwrap .m-lonely .a-rain{animation:mappear .4s 1.3s both,arain .45s 1.3s linear infinite}
+.stwrap .m-lonely .mi{animation:min .5s both,msob .3s 1.4s ease-in-out infinite alternate}
+/* 🧘 นิ่งกลางไฟ */
+.stwrap .m-zen .c0 .mi{animation:min .5s both,mfloat 2s ease-in-out infinite alternate}@keyframes mfloat{to{translate:0 -14px}}
+.stwrap .m-zen .rig{animation:mpump 1.2s ease-in-out infinite alternate}.stwrap .m-zen .a-arrows{animation:marr 1.6s linear infinite}@keyframes marr{from{translate:40px -40px}to{translate:-40px 40px}}
+/* 🦸 ฟื้นจากความตาย */
+.stwrap .m-comeback .c0 .mi{animation:mrise 1.3s .4s cubic-bezier(.3,1.4,.5,1) both}@keyframes mrise{from{translate:0 220px}}
+.stwrap .m-comeback .a-rays{animation:spin 24s linear infinite}.stwrap .m-comeback .a-rock{animation:mrock .8s 1s ease-out both}@keyframes mrock{to{translate:0 -60px;opacity:0}}
+/* ⛰️ ปีนขึ้นยอดเขา แล้วปักธง */
+.stwrap .m-peak .c0 .mi{animation:mclimb 2s cubic-bezier(.4,0,.3,1) both}@keyframes mclimb{from{translate:-130px 200px}50%{translate:-60px 90px}}
+.stwrap .m-peak .h-flagpole{animation:mplant .45s 2s cubic-bezier(.3,1.6,.5,1) both}@keyframes mplant{from{rotate:90deg;opacity:0}}
+.stwrap .m-peak .a-conf{animation:mappear .3s 2.3s both,aconf 2.6s 2.3s linear infinite}
+/* 🪞 แฝด */
+.stwrap .m-twins .c0 .mi{animation:min .5s both,mjab .35s 1s ease-in-out infinite alternate}.stwrap .m-twins .c1 .mi{animation:min .5s .15s both,mjab2 .35s 1s ease-in-out infinite alternate}
+@keyframes mjab{to{translate:8px 0}}@keyframes mjab2{to{translate:-8px 0}}.stwrap .m-twins .a-q{animation:mappear .4s 1.6s cubic-bezier(.3,1.6,.5,1) both}
+/* 🏷️ ลดราคา / ⛽ น้ำมัน / ₿ */
+.stwrap .m-sale .a-tag{animation:msw 1s ease-in-out infinite alternate}@keyframes msw{from{rotate:-6deg}to{rotate:6deg}}.stwrap .m-sale .c0 .mi{animation:min .5s both,mhop .3s 1.2s 6 alternate}
+.stwrap .m-oil .a-pump{transform-origin:50% 100%;animation:mnod 1.2s ease-in-out infinite alternate}@keyframes mnod{from{rotate:-5deg}to{rotate:5deg}}
+.stwrap .m-oil .a-barrel{animation:mappear .4s 1s cubic-bezier(.3,1.6,.5,1) both}.stwrap .m-oil .c0 .mi{animation:min .5s both,mhop .3s 1.4s 4 alternate}
+.stwrap .m-btc .a-coin{animation:mflip 1.6s linear infinite}@keyframes mflip{50%{scale:-1 1}}.stwrap .m-btc .a-arrows{animation:marr2 1.2s linear infinite}@keyframes marr2{from{translate:-20px 30px;opacity:0}30%{opacity:1}to{translate:20px -40px;opacity:0}}
+/* 🛸 วันหยุด */
+.stwrap .m-space .a-ufo,.stwrap .m-space .c0 .mi{animation:mufo 2.6s ease-in-out infinite alternate}@keyframes mufo{from{translate:-40px 10px}to{translate:40px -16px}}
+.stwrap .m-space .a-planet{animation:abob 3s ease-in-out infinite alternate}
+.stwrap .m-void .c1 .mi{animation:min .5s both,mghost 1.4s ease-in-out infinite alternate}@keyframes mghost{to{opacity:.4;scale:1.06}}.stwrap .m-void .a-planet{animation:abob 4s ease-in-out infinite alternate}
+.stwrap .m-beach .a-crab{animation:mcrab 5s linear infinite}@keyframes mcrab{from{translate:-120px 0}to{translate:240px 0}}.stwrap .m-beach .h-ice{animation:mlick .7s 1s ease-in-out infinite alternate}
+.stwrap .m-couch .a-tv{animation:mtv .18s steps(2) infinite}@keyframes mtv{50%{opacity:.85}}.stwrap .m-couch .c0 .mi{animation:min .5s both,mbreath 1.8s ease-in-out infinite alternate}@keyframes mbreath{to{scale:1.03 .97}}
+.stwrap .m-fish .h-rod{animation:mrod .6s ease-in-out 4 alternate,mjerk .35s 2.4s forwards}@keyframes mrod{to{rotate:-4deg}}@keyframes mjerk{to{rotate:-18deg}}
+.stwrap .m-fish .a-boot{animation:mboot .7s 2.6s cubic-bezier(.3,1.6,.5,1) both}@keyframes mboot{from{translate:0 70px;opacity:0}to{translate:-24px -50px;rotate:-20deg}}
+@media (prefers-reduced-motion:reduce){.stwrap .meme *,.stwrap.ismeme>*{animation:none!important}}
 /* ===== ฟีดรวม: รูปฉากในโพสต์ · แท็ก · ปักหมุด · อ้างโพสต์เดิม ===== */
 .spimg{display:block;position:relative;width:100%;aspect-ratio:3/4;overflow:hidden;border-radius:14px;border:0;padding:0;margin:8px 0 4px;cursor:zoom-in;background:#ddd;content-visibility:auto;contain-intrinsic-size:auto 340px}
 .spv{position:absolute;left:0;top:0;width:360px;height:480px;transform:scale(var(--spv,.72));transform-origin:0 0;overflow:hidden;text-align:left}
