@@ -1675,7 +1675,7 @@ function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Dat
     if(kind==='chat'){ const sc=scr.querySelector('.sfscroll'); if(sc&&!PH_SCROLL[page]) sc.scrollTop=sc.scrollHeight; }
     scr.querySelectorAll('.stag').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const g=b.dataset.g; if(kind==='tag'){ PH_STACK.pop(); if(g===arg){ nav('feed'); return; } } nav('tag:'+g); });
     { const imgs=[...scr.querySelectorAll('.spimg')], LS=imgs.map(b=>{ const p=socPosts().find(x=>x.k===b.dataset.k); return p&&p.sc; }).filter(Boolean);
-      imgs.forEach(b=>b.onclick=()=>{ const i=FEED_ST.findIndex(o=>o._k===b.dataset.k); if(i>=0) openStories(i,FEED_ST); else openStories(0,LS.filter(o=>o._k===b.dataset.k)); });
+      imgs.forEach(b=>b.onclick=e=>{ e.stopPropagation(); const k=b.dataset.k; if(kind==='post') memeZoom(socPosts().find(x=>x.k===k)); else nav('post:'+k); });   // ในฟีด = เข้าโพสต์ · ในโพสต์ = ซูมรูป
       scr.querySelectorAll('.sring').forEach(b=>b.onclick=()=>openStories(+b.dataset.i,FEED_ST)); const fit=()=>{ const w=imgs[0]&&imgs[0].clientWidth; if(w) scr.style.setProperty('--spv',(w/360).toFixed(4)); }; fit(); requestAnimationFrame(fit); }
     scr.querySelectorAll('.sseg button').forEach(b=>b.onclick=()=>{ PH_STACK.pop(); nav(b.dataset.f==='mine'?'feedmine':'feed'); });
     scr.querySelectorAll('.tap[data-u]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); nav('prof:'+b.dataset.u); });
@@ -1812,6 +1812,10 @@ function rivalHTML(R){ if(!R) return '<div class="phempty">⏳ กำลัง�
       +'<div class="rvlog">'+p.log.map(x=>'<i class="'+x+'"></i>').join('')+'</div><div class="rvfoot"><span>เดือนนี้ '+p.a.t+' <b class="'+(p.ra>=0?'up':'dn')+'">'+pctS(p.ra)+'</b></span><span>'+escH(p.note||'')+'</span><span>'+p.b.t+' <b class="'+(p.rb>=0?'up':'dn')+'">'+pctS(p.rb)+'</b></span></div>'
       +'<button type="button" class="rvfight" data-a="'+p.a.t+'" data-b="'+p.b.t+'">🥊 ดูท้าชกตัวเลข</button></div>'; }).join('')
    +'<div class="snote">นับจากราคาปิดรายวันจริงของเดือนนี้ · เป็นเกมสนุกจากตัวเลข ไม่ได้บอกว่าตัวไหนดีกว่า</div>'; }
+/* 🔍 ซูมรูปมีมในโพสต์ (ขยับเหมือนสตอรี่ แต่ไม่ใช่สตอรี่) */
+function memeZoom(p){ if(!p||!p.sc) return; const o=p.sc; const el=document.createElement('div'); el.id='mzoom';
+  el.innerHTML='<div class="mzbg"></div><div class="stwrap ismeme mzw">'+sceneHTML(o)+(o.top?'<div class="mtop">'+o.top+'</div>':'')+(o.bot?'<div class="mbot">'+o.bot+'</div>':'')+'<button type="button" class="mzx" aria-label="ปิด">✕</button></div>';
+  document.body.appendChild(el); const close=()=>el.remove(); el.querySelector('.mzbg').onclick=close; el.querySelector('.mzx').onclick=close; el.querySelector('.mzw').onclick=e=>{ if(e.target.closest('.mzx')) return; close(); }; }
 /* ---------- 🎙️ หุ้นแนะนำตัว 1 นาที ---------- */
 function introSlides(d){ const p=typeof personaOf==='function'?personaOf(d):null, same=DATA.filter(x=>x.sec===d.sec&&x.mc).sort((a,b)=>b.mc-a.mc), rk=same.findIndex(x=>x.t===d.t)+1, R=relsFor(d.t), BY={}; DATA.forEach(x=>BY[x.t]=x);
   const fr=R.filter(r=>r.type==='f').map(r=>r.other).filter(t=>BY[t]).slice(0,3), rv=R.filter(r=>r.type==='r').map(r=>r.other).filter(t=>BY[t]).slice(0,3), cap=d.mc>=1000?(d.mc/1000).toFixed(2)+' ล้านล้านดอลลาร์':Math.round(d.mc)+' พันล้านดอลลาร์';

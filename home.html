@@ -363,7 +363,7 @@ body.haspeek .dpad{right:130px!important}body.haspeek #citynav{right:130px!impor
 .sfscroll{flex:1;overflow-y:auto;scrollbar-width:none;touch-action:pan-y}
 .sstories{display:flex;gap:10px;overflow-x:auto;padding:10px 12px;border-bottom:1px solid #eef0f5;scrollbar-width:none}
 .sring{border:0;background:none;font:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;flex:0 0 auto;padding:0}
-.sring>.sav:first-child{border-radius:50%;padding:3px;background:conic-gradient(#5fd3ff,#1e7bff,#3aa0ff,#5fd3ff);box-shadow:0 0 0 2px #fff inset}.sring.seen>.sav:first-child{background:#c9ced8}.sring.seen small{color:#8a93a6;font-weight:600}.sring small{font-size:10.5px;font-weight:700}
+.sring>.sav:first-child{border-radius:50%;margin:5px;box-shadow:0 0 0 3px #fff,0 0 0 6px #1e8bff,0 0 10px 6px rgba(30,139,255,.35)}.sring.seen>.sav:first-child{box-shadow:0 0 0 3px #fff,0 0 0 5px #c9ced8;filter:saturate(.7);opacity:.85}.sring.seen small{color:#8a93a6;font-weight:600}.sring small{font-size:10.5px;font-weight:700}
 .sav{display:inline-grid;place-items:center;border-radius:50%;background:#f1edff;overflow:hidden;flex:0 0 auto}.sav svg{width:120%;height:120%}
 .sseg{display:flex;gap:6px;padding:8px 12px}.sseg button{flex:1;border:0;font:inherit;font-size:12.5px;font-weight:800;padding:6px;border-radius:999px;background:#f1f3f8;color:#6b7488;cursor:pointer}.sseg button[aria-pressed=true]{background:#1d2230;color:#fff}
 .spost{display:flex;gap:9px;padding:11px 12px;border-bottom:1px solid #eef0f5}.spost.mine{background:#fffbea}.sbody{flex:1;min-width:0}
@@ -409,6 +409,7 @@ body.haspeek .dpad{right:130px!important}body.haspeek #citynav{right:130px!impor
 .mailhot .doorsign{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);white-space:nowrap}
 .mailhot.ping{animation:mping .6s ease}@keyframes mping{30%{scale:1.25}60%{scale:.95}}
 
+#mzoom{position:fixed;inset:0;z-index:96;display:flex;align-items:center;justify-content:center}#mzoom .mzbg{position:absolute;inset:0;background:rgba(10,15,30,.85)}#mzoom .mzw{position:relative;width:min(440px,100vw);height:min(780px,100vh);background:#101218;border-radius:20px;overflow:hidden;cursor:zoom-out}@media(max-width:600px){#mzoom .mzw{border-radius:0}}#mzoom .mzx{position:absolute;top:14px;right:14px;z-index:7;border:0;background:rgba(255,255,255,.2);color:#fff;width:36px;height:36px;border-radius:50%;font-size:16px;cursor:pointer}#mzoom .mtop{top:24px}
 /* ===== 🤝 ไกด์จับมือ ===== */
 #coach{position:fixed;inset:0;z-index:120;pointer-events:none}#coach .cob{position:fixed;background:rgba(10,15,30,.62);pointer-events:auto}
 #coach .cohole{position:fixed;border-radius:14px;box-shadow:0 0 0 3px #ffd23f,0 0 24px 6px rgba(255,210,63,.6);animation:cohole 1.2s ease-in-out infinite;pointer-events:none}
