@@ -25,6 +25,10 @@ const YK=isoKit(800,170,120,60);
 const YSLOT={drive:[[8.6,4.1],[10.6,4.1]],back:[[7.4,.8],[9.2,.8],[11,.8],[.8,7.6],[.8,9.6]],yard:[[3,8.6],[5.3,7.9],[6.9,9.7],[3.7,10.9],[8.3,10.7],[5.7,11.2],[10.7,11],[1.9,10.3]],sky:[[1040,110],[640,80],[1330,95]],pond:[[10.3,7.9]]};
 function homeIsoScene(list,N){
   const r=rng('home-iso'), K=YK, P=K.P, win=N?'#ffe08a':'#bfe6ff';
+  // 🧱 ของที่ย้ายได้ (แบบ Hay Day): ตำแหน่งที่ผู้ใช้จัดเอง (game.js เก็บใน localStorage 'yard')
+  const YP=(!window.VIEW&&typeof window.yardPos==='function')?window.yardPos():{}, ST=(!window.VIEW&&typeof window.yardStored==='function')?window.yardStored():new Set(), ED=!!window.YEDIT;
+  const at=(id,gx,gy)=>YP[id]?[YP[id][0],YP[id][1],YP[id][2]||0]:[gx,gy,0];
+  const mvG=(id,gx,gy,flip,inner)=>{ const p=P(gx,gy); return '<g class="yo" data-id="'+id+'" data-gx="'+gx+'" data-gy="'+gy+'" data-bx="'+hf(p[0])+'" data-by="'+hf(p[1])+'">'+(flip?'<g transform="translate('+hf(2*p[0])+' 0) scale(-1 1)">'+inner+'</g>':inner)+'</g>'; };
   const S=skyState(); let s='<rect width="1600" height="900" fill="'+(N?'#3f7a5c':'#86d47f')+'"/><rect width="1600" height="330" fill="url(#hs)"/>'+skySVG(S,'hs',330);
   if(S.phase!=='night') s+=Array.from({length:4},(_,i)=>'<g class="drift" style="animation-delay:-'+(i*13)+'s;animation-duration:'+(60+i*9)+'s"><g transform="translate(0,'+(40+i*40)+')" fill="#fff" opacity=".9"><ellipse rx="60" ry="22"/><ellipse cx="34" cy="-12" rx="38" ry="26"/><ellipse cx="-34" cy="-5" rx="30" ry="18"/></g></g>').join('');
   // เนินไกล + ทุ่งหญ้า
@@ -37,7 +41,9 @@ function homeIsoScene(list,N){
   // ทางรถ + ทางเดิน + บ่อ
   s+=K.quad(hx+hw+.4,3.2,YG-hx-hw-.4,1.8,0,N?'#4a5060':'#8f97a6',0);
   for(let i=0;i<7;i++){ const gy=hy+hd+.3+i*1.05; if(gy>YG-.6) break; s+=K.quad(hx+hw/2-.45,gy,.9,.75,0,N?'#a68b6a':'#efe0c2',1.2); }
-  const pc=P(10.3,7.9); s+='<ellipse cx="'+hf(pc[0])+'" cy="'+hf(pc[1])+'" rx="150" ry="75" fill="'+(N?'#6b5a44':'#d9c49a')+'"/><ellipse cx="'+hf(pc[0])+'" cy="'+hf(pc[1])+'" rx="134" ry="65" fill="'+(N?'#2a4f7a':'#6ec6f0')+'" stroke="'+HK+'" stroke-width="2"/><ellipse cx="'+hf(pc[0]-30)+'" cy="'+hf(pc[1]-12)+'" rx="50" ry="12" fill="#fff" opacity=".35"/>';
+  let gnd=''; if(!ST.has('pond')){ const pa=at('pond',10.3,7.9), pc=P(pa[0],pa[1]); gnd+=mvG('pond',pa[0],pa[1],0,'<ellipse cx="'+hf(pc[0])+'" cy="'+hf(pc[1])+'" rx="150" ry="75" fill="'+(N?'#6b5a44':'#d9c49a')+'"/><ellipse cx="'+hf(pc[0])+'" cy="'+hf(pc[1])+'" rx="134" ry="65" fill="'+(N?'#2a4f7a':'#6ec6f0')+'" stroke="'+HK+'" stroke-width="2"/><ellipse cx="'+hf(pc[0]-30)+'" cy="'+hf(pc[1]-12)+'" rx="50" ry="12" fill="#fff" opacity=".35"/>'); }
+  if(ED){ s+='<g id="ygrid" opacity=".35">'; for(let i=0;i<=YG;i++) s+='<path d="M'+P(i,0).map(hf).join(' ')+' L'+P(i,YG).map(hf).join(' ')+' M'+P(0,i).map(hf).join(' ')+' L'+P(YG,i).map(hf).join(' ')+'" stroke="#fff" stroke-width="1.5"/>'; s+='</g>'; }
+  s+=gnd;
   // รั้วด้านหลัง
   const obj=[]; const add=(d,str)=>obj.push([d,str]);
   for(let i=0;i<=YG*2;i++){ const u=i/2; [[u,0],[0,u]].forEach(([gx,gy],k)=>{ if(k===1&&u===0) return; const p=P(gx,gy); add(gx+gy-.5,'<path d="M'+hf(p[0]-4)+' '+hf(p[1])+' v-30 l4 -6 l4 6 v30Z" fill="'+(N?'#cfc3b0':'#ffffff')+'" stroke="'+HK+'" stroke-width="1.2"/>'); }); }
@@ -63,23 +69,25 @@ function homeIsoScene(list,N){
     const sl=DECOR_SLOT[k]||'yard', i=used[sl]||0; used[sl]=i+1;
     if(sl==='roof'){ if(i<3){ const p=P(hx+.8+i*(hw-1.6)/2,hy+hd/2,topZ+(h.style==='modern'?0:20)); roof.push(decoSVG(k,hf(p[0]),hf(p[1]),N)); } return; }
     if(sl==='sky'){ const q=YSLOT.sky[i]; if(q) s+=decoSVG(k,q[0],q[1],N); return; }
-    const q=YSLOT[sl]&&YSLOT[sl][i]; if(!q) return; const p=P(q[0],q[1]);
-    add(q[0]+q[1],'<ellipse cx="'+hf(p[0])+'" cy="'+hf(p[1])+'" rx="44" ry="14" fill="#000" opacity=".12"/>'+decoSVG(k,hf(p[0]),hf(p[1]),N)); });
+    const q0=YSLOT[sl]&&YSLOT[sl][i]; if(!q0) return; const id='stk:'+k; if(ST.has(id)) return; const q=at(id,q0[0],q0[1]), p=P(q[0],q[1]);
+    add(q[0]+q[1],mvG(id,q[0],q[1],q[2],'<ellipse cx="'+hf(p[0])+'" cy="'+hf(p[1])+'" rx="44" ry="14" fill="#000" opacity=".12"/>'+decoSVG(k,hf(p[0]),hf(p[1]),N))); });
   add(hx+hw+hy+hd,'<g id="myhouse">'+hs+roof.join('')+'</g>');
   // ต้นไม้ + ดอกไม้
-  [[.9,4.4,1,0],[.9,6,.8,1],[11.2,2.2,1,0],[6.6,1,.8,0],[11.3,6.2,.9,1],[1,11.2,.9,1],[11.4,11.4,1,0]].forEach(([gx,gy,k,p])=>add(gx+gy,K.tree(gx,gy,k,N,p)));
+  [[.9,4.4,1,0],[.9,6,.8,1],[11.2,2.2,1,0],[6.6,1,.8,0],[11.3,6.2,.9,1],[1,11.2,.9,1],[11.4,11.4,1,0]].forEach(([gx,gy,k,p],i)=>{ const id='tree'+i; if(ST.has(id)) return; const q=at(id,gx,gy); add(q[0]+q[1],mvG(id,q[0],q[1],q[2],K.tree(q[0],q[1],k,N,p))); });
+  // ของที่ซื้อจากร้าน (ซื้อซ้ำได้หลายชิ้น)
+  if(!window.VIEW&&typeof window.yardBuys==='function'&&typeof window.decorDraw==='function') window.yardBuys().forEach(b=>{ if(ST.has(b.id)) return; const q=at(b.id,b.gx,b.gy), p=P(q[0],q[1]); add(q[0]+q[1],mvG(b.id,q[0],q[1],q[2],window.decorDraw(b.k,Math.round(p[0]),Math.round(p[1]),N))); });
   for(let i=0;i<60;i++){ const gx=.4+r()*(YG-.8), gy=.4+r()*(YG-.8); if(gx>hx-.5&&gx<hx+hw+.5&&gy>hy-.5&&gy<hy+hd+.5) continue; const p=P(gx,gy), c=['#ff8fbd','#ffd36b','#ffffff','#c9b6ff'][i%4]; add(gx+gy-.3,'<circle cx="'+hf(p[0])+'" cy="'+hf(p[1])+'" r="4" fill="'+c+'"/><circle cx="'+hf(p[0])+'" cy="'+hf(p[1])+'" r="1.6" fill="#ffb020"/>'); }
   // ป้ายชื่อบ้าน
   const lab={modern:'บ้านกระจกไฮเทค',classic:'คฤหาสน์เสาโรมัน',brick:'บ้านโรงงานอิฐ',clinic:'บ้านขาวสะอาด',pop:'บ้านสีลูกกวาด',farmhouse:'บ้านไร่อบอุ่น',cottage:'บ้านกระท่อมน่ารัก'}[h.style]||'บ้านของฉัน';
-  const lp=P(dx+.9,YG-.4); add(dx+YG,'<g transform="translate('+hf(lp[0])+' '+hf(lp[1])+')"><rect x="-4" y="-40" width="8" height="40" fill="#8a5a3a"/><rect x="-90" y="-74" width="180" height="38" rx="8" fill="#fff6dc" stroke="'+HK+'" stroke-width="2.5"/><text y="-49" text-anchor="middle" font-size="17" font-weight="800" fill="#6b4a2a" font-family="system-ui,sans-serif">'+lab+'</text>'+(window.HOME_SIGN&&!window.VIEW?'<rect x="-78" y="-112" width="156" height="32" rx="7" fill="#fff" stroke="'+HK+'" stroke-width="2.5"/><text y="-90" text-anchor="middle" font-size="16" font-weight="800" fill="'+window.HOME_SIGN.c+'" font-family="system-ui,sans-serif">'+window.HOME_SIGN.t+'</text>':'')+'</g>');
+  const sa=at('sign',dx+.9,YG-.4), lp=P(sa[0],sa[1]); if(!ST.has('sign')) add(sa[0]+sa[1],mvG('sign',sa[0],sa[1],0,'<g transform="translate('+hf(lp[0])+' '+hf(lp[1])+')"><rect x="-4" y="-40" width="8" height="40" fill="#8a5a3a"/><rect x="-90" y="-74" width="180" height="38" rx="8" fill="#fff6dc" stroke="'+HK+'" stroke-width="2.5"/><text y="-49" text-anchor="middle" font-size="17" font-weight="800" fill="#6b4a2a" font-family="system-ui,sans-serif">'+lab+'</text>'+(window.HOME_SIGN&&!window.VIEW?'<rect x="-78" y="-112" width="156" height="32" rx="7" fill="#fff" stroke="'+HK+'" stroke-width="2.5"/><text y="-90" text-anchor="middle" font-size="16" font-weight="800" fill="'+window.HOME_SIGN.c+'" font-family="system-ui,sans-serif">'+window.HOME_SIGN.t+'</text>':'')+'</g>'));
   if(N) for(let i=0;i<16;i++) s+='<circle class="flt" style="animation-delay:-'+(r()*9).toFixed(1)+'s" cx="'+hf(r()*1600)+'" cy="'+hf(420+r()*440)+'" r="2.5" fill="#fff59b"/>';
-  obj.sort((a,b)=>a[0]-b[0]); s+=obj.map(o=>o[1]).join('');
+  if(ED){ const ma2=at('mail',hx+hw/2-1.1,YG-.45), m2=P(ma2[0],ma2[1]), x=hf(m2[0]), y=hf(m2[1]); add(ma2[0]+ma2[1],mvG('mail',ma2[0],ma2[1],0,'<g transform="translate('+(x-40)+' '+(y-115)+') scale(1.25)"><rect x="26" y="44" width="8" height="44" fill="#8a5a3a" stroke="#1d2230" stroke-width="2"/><path d="M8 46 V26 a16 16 0 0 1 32 0 V46 Z" fill="#3d7ad6" stroke="#1d2230" stroke-width="2.5"/></g>')); }
+  obj.sort((a,b)=>a[0]-b[0]); s+='<g id="yobj">'+obj.map(o=>o[1]).join('')+'</g>';
   // กรอบบ้าน (พิกัดภาพ) สำหรับปุ่มเข้าบ้าน
   const c1=P(hx,hy+hd,0), c2=P(hx+hw,hy,0), c3=P(hx,hy,topZ+80), bot=P(hx+hw,hy+hd,0);
   const box={x:c1[0],y:c3[1],w:c2[0]-c1[0],h:bot[1]-c3[1]};
-  if(typeof window.homeDecorSVG==='function') s+=window.homeDecorSVG(K,N);   // ของแต่งบ้านที่ซื้อจากร้าน
-  const mp=P(dx-1.1,YG-.45);   // ตำแหน่งตู้จดหมายหน้าบ้าน (ปุ่มจริงวาดทับใน game.js เพื่อให้ธงขยับตามจดหมายใหม่)
-  return {svg:'<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>',box,mail:{x:mp[0],y:mp[1]},style:h,n:Object.keys(byK).length,label:(sz===3?'คฤหาสน์ · ':sz===2?'2 ชั้น · ':'')+lab+(h.sec?' (สายหลัก: '+h.sec+')':'')};
+  const ma=at('mail',dx-1.1,YG-.45), mp=P(ma[0],ma[1]);   // ตำแหน่งตู้จดหมายหน้าบ้าน (ปุ่มจริงวาดทับใน game.js เพื่อให้ธงขยับตามจดหมายใหม่)
+  return {svg:'<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>',box,mail:(ED||ST.has('mail'))?null:{x:mp[0],y:mp[1]},foot:{x:hx,y:hy,w:hw,d:hd},style:h,n:Object.keys(byK).length,label:(sz===3?'คฤหาสน์ · ':sz===2?'2 ชั้น · ':'')+lab+(h.sec?' (สายหลัก: '+h.sec+')':'')};
 }
 /* ---------------- ห้องในบ้าน ---------------- */
 const RW=7, RD=6, RH=250;
@@ -154,7 +162,8 @@ function roomSVG(list,roomId){
     else if(k==='c'){ const p=P(q[1],q[2],RH-20); g='<g transform="translate('+hf(p[0])+' '+hf(p[1]+40)+') scale('+q[3]+')">'+itemSVG(it.k)+'</g>'; dp=50; }
     else { const p=P(q[1],q[2]); g='<ellipse cx="'+hf(p[0])+'" cy="'+hf(p[1]+2)+'" rx="'+hf(34*q[3])+'" ry="'+hf(12*q[3])+'" fill="#000" opacity=".15"/><g transform="translate('+hf(p[0])+' '+hf(p[1])+') scale('+q[3]+')">'+itemSVG(it.k)+'</g>'; dp=q[1]+q[2]; }
     obj.push([dp,'<g class="ritem" data-i="'+i+'" style="cursor:pointer">'+g+'</g>']); });
-  obj.sort((a,b)=>a[0]-b[0]); s+=obj.map(o=>o[1]).join('');
+  if(ED){ const ma2=at('mail',hx+hw/2-1.1,YG-.45), m2=P(ma2[0],ma2[1]), x=hf(m2[0]), y=hf(m2[1]); add(ma2[0]+ma2[1],mvG('mail',ma2[0],ma2[1],0,'<g transform="translate('+(x-40)+' '+(y-115)+') scale(1.25)"><rect x="26" y="44" width="8" height="44" fill="#8a5a3a" stroke="#1d2230" stroke-width="2"/><path d="M8 46 V26 a16 16 0 0 1 32 0 V46 Z" fill="#3d7ad6" stroke="#1d2230" stroke-width="2.5"/></g>')); }
+  obj.sort((a,b)=>a[0]-b[0]); s+='<g id="yobj">'+obj.map(o=>o[1]).join('')+'</g>';
   s+='<rect x="440" y="10" width="70" height="30" rx="4" fill="#1a9a55" stroke="'+HK+'" stroke-width="2"/><text x="475" y="31" text-anchor="middle" font-size="16" fill="#fff">🏃➡</text>';
   return {svg:'<svg viewBox="0 0 1000 620" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">'+s+'</svg>', items, level:L, counts:Object.fromEntries(ROOMS.map(r=>[r.id,A[r.id].length]))};
 }
