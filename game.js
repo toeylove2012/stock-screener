@@ -943,10 +943,10 @@ function show(m){
     $('#scene').innerHTML=hallScene();
     $('#mtitle').textContent='👑 หอเกียรติยศ'; $('#msub').textContent='ตัวท็อปเทียร์ S+ ของวันนี้ ('+list.length+' ตัว) · เปลี่ยนตามข้อมูลทุกวัน';
   }
-  { const it=macroBannerItems(J.macro); $('#foot').innerHTML=(it.length?'<div class="mbar">'+it.map(x=>'<span><b>'+x.lab+'</b> <i class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</i></span>').join('')+'</div>':'')+'แตะตัวละครเพื่อดูค่าพลัง · ข้อมูลอัปเดต '+new Date(J.updated_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}); }
+  { const it=macroBannerItems(J.macro); $('#foot').innerHTML=it.length?'<button type="button" class="mbar mini" id="mbarBtn" aria-label="ดูภาพรวมตลาดทั้งหมด">'+it.slice(0,3).map(x=>'<span><b>'+x.lab+'</b> <i class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</i></span>').join('')+'<em>ทั้งหมด ›</em></button>':''; const mb=$('#mbarBtn'); if(mb) mb.onclick=()=>menuAct('market'); }
   spawn(list);
   if(window.YEDIT&&m!=='home'){ window.YEDIT=false; document.body.classList.remove('yedit'); yardBar(); }
-  $('#roomBtn').hidden=true; $('#mornBtn').hidden=(m!=='home'); houseHotspot(m); yardBtnUpd(); if(window.YEDIT) yardBind();
+  $('#roomBtn').hidden=true; $('#mornBtn').hidden=true; houseHotspot(m); yardBtnUpd(); if(window.YEDIT) yardBind();
   if(m==='home') setTimeout(maybeMorning,700);
   preloadNews();
   if(m==='city') citySetup(); else { if(typeof ctOff==='function') ctOff(); cityFxHide(); document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); HOV=null; const dp=$('#dpad'); if(dp) dp.classList.remove('on'); const cn=$('#citynav'); if(cn) cn.style.display='none'; walkers.forEach(w=>{ if(w.planeEl) w.planeEl.remove(); }); drawPortraits(); }
@@ -1182,7 +1182,7 @@ function yardBind(){ const svg=document.querySelector('#scene svg'); if(!svg) re
         if(ok){ const y=yardSt(), f=(y.pos[id]||[])[2]||0; y.pos[id]=[nx,ny,f]; LSset('yard',y); if(typeof sfx==='function') sfx('pop'); }
         else xToast('วางตรงนั้นไม่ได้ (ทับบ้านหรือชิดของอื่นเกินไป)');
         YSEL=id; rerenderHome(); yardBar(); }; }; }); }
-function yardBtnUpd(){ let b=document.getElementById('yardBtn'); const sh=map==='home'&&!window.VIEW&&!window.YEDIT;
+function yardBtnUpd(){ let b=document.getElementById('yardBtn'); const sh=false;   // จัดบ้านอยู่ในแอป 🏡 บ้าน ในมือถือ (หน้าจอเมืองให้โล่ง)
   if(!b){ b=document.createElement('button'); b.type='button'; b.id='yardBtn'; b.innerHTML='✏️ จัดบ้าน'; b.onclick=()=>yardEdit(true); document.body.appendChild(b); } b.hidden=!sh; }
 
 /* ----- 🎖️ เหรียญลูกบ้าน: ถือนานขึ้น ได้เหรียญติดอก ----- */
@@ -1237,7 +1237,7 @@ function openMenu(){ const t=menuTodo(), c=COIN.get(), s=LSget('streak',{n:0}), 
     +sec('ตั้งค่า',[tile('sound',snd==='off'?'🔇':snd==='all'?'🎵':'🔉','เสียง',snd==='off'?'ปิด':snd==='all'?'เสียง+เพลง':'เสียงกดเท่านั้น',0),tile('lang','🌐','ภาษาข่าว',(typeof NEWS_LANG!=='undefined'&&NEWS_LANG==='en')?'English':'ไทย (แปลอัตโนมัติ)',0),tile('app','📲','ติดตั้งแอป',window.PWA&&PWA.standalone()?'ติดตั้งแล้ว':'',0),tile('notify','🔔','แจ้งเตือนมือถือ',window.PWA&&PWA.notifyOn()?'เปิดอยู่':'',0),tile('cards','🎴','โหมดการ์ด','',0),tile('table','📊','ตาราง','',0)])
     +'<div class="acts"><button class="btn alt" data-close><i>✕</i>ปิด</button></div>');
   document.querySelectorAll('.mt').forEach(b=>b.onclick=async()=>{ const id=b.dataset.id; closeP(); menuAct(id); }); }
-function menuAct(id){ return ({feed:()=>openPhone('feed'),story:()=>openPhone('feed'),quiz:openQuiz,drama:()=>playNews(),deck:()=>$('#deckBtn').click(),morn:()=>{ const m=$('#mornBtn'); if(m) m.click(); },paper:()=>openPaper(),quest:openQuest,school:()=>openSchool(),time:()=>openTime(),market:()=>{ const it=macroBannerItems(J.macro); pop('<h2 style="margin:0 0 8px">📈 ภาพรวมตลาด</h2>'+(it.length?it.map(x=>'<div style="display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid #eef0f6;font-size:14px"><b>'+x.lab+'</b><span class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</span></div>').join(''):'<p>ยังไม่มีข้อมูล</p>')+'<p style="font-size:12px;color:#7a8396">ข้อมูลอัปเดต '+new Date(J.updated_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})+'</p><div class="acts"><button class="btn alt" data-close><i>✕</i>ปิด</button></div>'); },tour:()=>openTour(0),shop:openShop,chat:()=>openPhone('chats'),me:()=>openPhone('me'),doctor:()=>openPhone('doctor'),rival:()=>openPhone('rival'),yard:()=>{ if(map!=='home'){ show('home'); setTimeout(()=>yardEdit(true),400); } else yardEdit(true); },friend:openFriends,
+function menuAct(id){ return ({feed:()=>openPhone('feed'),story:()=>openPhone('feed'),quiz:openQuiz,drama:()=>playNews(),deck:()=>$('#deckBtn').click(),morn:()=>{ const m=$('#mornBtn'); if(m) m.click(); },paper:()=>openPaper(),quest:openQuest,school:()=>openSchool(),time:()=>openTime(),market:()=>{ const it=macroBannerItems(J.macro); pop('<h2 style="margin:0 0 8px">📈 ภาพรวมตลาด</h2>'+(it.length?it.map(x=>'<div style="display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid #eef0f6;font-size:14px"><b>'+x.lab+'</b><span class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</span></div>').join(''):'<p>ยังไม่มีข้อมูล</p>')+'<p style="font-size:12px;color:#7a8396">ข้อมูลอัปเดต '+new Date(J.updated_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})+'</p><div class="acts"><button class="btn alt" data-close><i>✕</i>ปิด</button></div>'); },tour:()=>openTour(0),shop:openShop,news:()=>openPhone('hub:news'),learn:()=>openPhone('hub:learn'),house:()=>openPhone('hub:house'),more:()=>openPhone('hub:more'),intro:()=>openPhone('hub:intro'),mail:()=>goMailbox(),chat:()=>openPhone('chats'),me:()=>openPhone('me'),doctor:()=>openPhone('doctor'),rival:()=>openPhone('rival'),yard:()=>{ if(map!=='home'){ show('home'); setTimeout(()=>yardEdit(true),400); } else yardEdit(true); },friend:openFriends,
       ledger:()=>location.href='portfolio.html',cards:()=>location.href='cards.html',table:()=>location.href='./',
       lang:()=>{ if(typeof setNewsLang==='function') setNewsLang(NEWS_LANG==='en'?'th':'en'); },sound:()=>{ const nx={off:'sfx',sfx:'all',all:'off'}[SND.mode]; sndSetMode(nx); sndScene(map); xToast({off:'🔇 ปิดเสียง',sfx:'🔉 เสียงกดอย่างเดียว',all:'🎵 เปิดเสียงและเพลง'}[nx]); },
       app:async()=>{ if(PWA.standalone()){ xToast('📲 ติดตั้งเป็นแอปอยู่แล้ว'); return; } const r=await PWA.install(); if(r==='ios') pop('<h2 style="margin:0 0 6px">📲 ติดตั้งบน iPhone/iPad</h2><p style="font-size:14px;line-height:1.7">1. กดปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ใน Safari<br>2. เลือก <b>เพิ่มไปยังหน้าจอโฮม</b><br>3. กด <b>เพิ่ม</b> · ไอคอนหมู่บ้านหุ้นจะอยู่บนหน้าจอเหมือนแอป</p><div class="acts"><button class="btn" data-close><i>👍</i>เข้าใจแล้ว</button></div>'); else if(r==='none') xToast('เบราว์เซอร์นี้ติดตั้งไม่ได้ ลองเปิดด้วย Chrome หรือ Safari'); else if(r==='ok') xToast('📲 ติดตั้งแล้ว!'); },
@@ -1591,9 +1591,22 @@ function openStories(start,L0){ const L=L0||storyList(); if(!L.length) return; l
     el.querySelector('.sttap.l').onclick=()=>{ i--; show(); }; el.querySelector('.sttap.r').onclick=()=>{ i++; show(); };
     clearInterval(T); t0=Date.now(); const bar=el.querySelectorAll('.stbars b')[i]; T=setInterval(()=>{ const p=Math.min(1,(Date.now()-t0)/DUR); if(bar) bar.style.width=(p*100)+'%'; if(p>=1){ i++; show(); } },50); };
   requestAnimationFrame(()=>el.classList.add('on')); show(); }
-const PH_APPS=[['feed','🐦','ฟีดเมือง'],['chat','💬','แชท'],['me','🏆','โปรไฟล์'],['doctor','🩺','หมอพอร์ต'],['rival','⚔️','ศึกเดือนนี้'],['yard','✏️','จัดบ้าน'],['drama','📺','ข่าวเช้า'],['deck','🃏','การ์ดของฉัน'],['paper','🗞️','หนังสือพิมพ์'],['quest','🎯','ภารกิจ'],['quiz','❓','ทายใจ'],['school','🏫','โรงเรียน'],['time','⏳','ย้อนเวลา'],['market','📈','ตลาด'],
-  ['shop','🛍️','ร้านแต่งบ้าน'],['friend','👥','เพื่อน'],['cards','🎴','การ์ดหุ้น'],['table','📊','ตาราง'],['tour','💡','วิธีเล่น'],['settings','⚙️','ตั้งค่า']];
-const PH_DOCK=[['ledger','📒','บัญชีบ้าน'],['deck','🃏','การ์ด'],['drama','📺','ข่าว'],['settings','⚙️','ตั้งค่า']];
+const PH_APPS=[['feed','🐦','ฟีด'],['chat','💬','แชท'],['news','📰','ข่าว'],['learn','📖','เรียน'],['me','🏆','โปรไฟล์'],['house','🏡','บ้าน'],['more','🗂️','เพิ่มเติม']];
+/* แอปรวม (minimal): หน้าแรกมี 6 แอป + โฟลเดอร์ ของที่เหลืออยู่ข้างใน */
+const HUBS={news:['📰 ข่าว','สรุปข่าวหลายแบบ เลือกแบบที่ชอบ',[['drama','📺','รายการข่าวเช้า','สรุปข่าววันนี้แบบรายการทีวี'],['deck','🃏','การ์ดข่าวของฉัน','เฉพาะหุ้นที่คุณถือหรือติดดาว'],['paper','🗞️','หนังสือพิมพ์','สรุปทั้งสัปดาห์แบบการ์ตูน'],['market','📈','ตลาดวันนี้','S&P · น้ำมัน · ทอง · บิตคอยน์']]],
+  learn:['📖 เรียน','เข้าใจหุ้นทีละนิด',[['school','🏫','โรงเรียนหุ้น','บทเรียนสั้นจากตัวเลขจริง'],['intro','🎙️','หุ้นแนะนำตัว','ให้หุ้นเล่าเองว่าทำธุรกิจอะไร'],['quiz','❓','ทายใจ','ควิซสั้นวันละข้อ'],['rival','🥊','ศึกคู่แข่ง & ท้าชก','เทียบตัวเลขแบบเกมต่อสู้'],['time','⏳','ย้อนเวลา','ถ้าซื้อตอนนั้นจะเป็นยังไง']]],
+  house:['🏡 บ้าน','แต่งบ้านและสวนของคุณ',[['yard','✏️','จัดบ้าน','ลากย้ายของ วางของใหม่'],['shop','🛍️','ร้านแต่งบ้าน','ซื้อของด้วยเหรียญ'],['mail','📮','ตู้จดหมาย','จดหมายจากเพื่อนบ้าน']]],
+  more:['🗂️ เพิ่มเติม','',[['doctor','🩺','หมอพอร์ต','ตรวจโครงสร้างพอร์ต'],['quest','🎯','ภารกิจ','ทำแล้วได้เหรียญ'],['friend','👥','เพื่อน','รหัสเพื่อน ลีก เยี่ยมบ้าน'],['cards','🎴','การ์ดหุ้น','ดูหุ้นแบบการ์ดสะสม'],['tour','💡','วิธีเล่น','']]]};
+const PH_LOCK={chat:2,learn:3,me:4};   // ปลดล็อกตามจำนวนวันที่เข้าเล่น (กดปลดล็อกเองได้)
+const phUnlocked=a=>!PH_LOCK[a]||(LSget('streak',{}).days||0)>=PH_LOCK[a]||LSget('unlk',[]).includes(a);
+function phOpenApp(a){ if(!phUnlocked(a)){ const n=PH_LOCK[a], d=LSget('streak',{}).days||0, ap=PH_APPS.find(x=>x[0]===a);
+    pop('<div style="text-align:center"><div style="font-size:44px">🔒</div><h2 style="margin:4px 0 6px">'+ap[1]+' '+ap[2]+'</h2><p style="font-size:14px;color:#4a5368">ปลดล็อกเมื่อเข้าเล่นครบ '+n+' วัน (ตอนนี้ '+d+' วัน)<br><small>ค่อยๆ เปิดทีละอย่าง จะได้ไม่งง · แต่ถ้าอยากลองเลยก็กดได้</small></p></div><div class="acts"><button class="btn" id="unlk"><i>🔓</i>ปลดล็อกเลย</button><button class="btn alt" data-close><i>✕</i>ไว้ก่อน</button></div>');
+    $('#unlk').onclick=()=>{ const u=LSget('unlk',[]); u.push(a); LSset('unlk',u); closeP(); openPhone('home'); }; return; }
+  if(a==='feed') openPhone('feed'); else if(a==='chat') openPhone('chats'); else if(a==='me') openPhone('me'); else openPhone('hub:'+a); }
+function hubHTML(k){ if(k==='intro'){ const my=[...MY_T()], L=(my.length?my.map(t=>DATA.find(d=>d.t===t)):DATA.slice().sort((a,b)=>(b.mc||0)-(a.mc||0)).slice(0,12)).filter(Boolean);
+    return '<div class="hub"><p>เลือกหุ้นที่อยากให้แนะนำตัว'+(my.length?' (หุ้นของคุณ)':' (บริษัทใหญ่)')+'</p>'+L.map(d=>'<button type="button" class="hubi" data-intro="'+d.t+'">'+socAv(d,40)+'<span><b>'+roleOf(d)+'</b><small>'+d.t+' · '+newsEsc(d.n||'')+'</small></span><em>▶</em></button>').join('')+'</div>'; }
+  const H=HUBS[k]; if(!H) return ''; return '<div class="hub">'+(H[1]?'<p>'+H[1]+'</p>':'')+H[2].map(x=>'<button type="button" class="hubi" data-a="'+x[0]+'"><i>'+x[1]+'</i><span><b>'+x[2]+'</b>'+(x[3]?'<small>'+x[3]+'</small>':'')+'</span><em>›</em></button>').join('')+'</div>'; }
+const PH_DOCK=[['ledger','📒','บัญชีบ้าน'],['table','📊','ตาราง'],['settings','⚙️','ตั้งค่า']];
 let PH_STACK=[], PH_SCROLL={};
 /* เปิดแอปจากมือถือ → ปิดแอปแล้วกลับมาที่มือถือหน้าเดิม (เหมือนกดสลับแอปในมือถือจริง) */
 let PH_RET=null;
@@ -1627,20 +1640,21 @@ function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Dat
     lk.addEventListener('pointermove',e=>{ if(y0==null) return; const d=Math.min(0,e.clientY-y0); lk.style.transition='none'; lk.style.transform='translateY('+d+'px)'; lk.style.opacity=String(1+d/400); });
     lk.addEventListener('pointerup',e=>{ if(y0==null) return; const d=e.clientY-y0; y0=null; lk.style.transition=''; if(d<-70) unlock(); else { lk.style.transform=''; lk.style.opacity=''; } });
   } else if(page==='home'){ const N=phoneNotes().length;
-    const ico=a=>'<button type="button" class="pha" data-a="'+a[0]+'"><span>'+a[1]+(a[0]==='deck'&&N?'':'')+'</span><small>'+a[2]+'</small></button>';
+    const ico=a=>'<button type="button" class="pha'+(phUnlocked(a[0])?'':' lock')+'" data-a="'+a[0]+'"><span>'+a[1]+'</span><small>'+a[2]+'</small></button>';
     scr.innerHTML=bar+'<div class="phhome">'
       +'<button type="button" class="phwid" id="phwid"><b>'+(mk.t||'')+'</b><small>'+(mk.sub||'')+'</small><span>🔔 '+N+' แจ้งเตือน ›</span></button>'
       +'<div class="phapps">'+PH_APPS.filter(a=>!PH_DOCK.some(d=>d[0]===a[0])).map(ico).join('')+'</div>'
       +'<div class="phdock">'+PH_DOCK.map(ico).join('')+'</div></div>';
     scr.querySelector('#phwid').onclick=()=>openPhone('lock');
-    scr.querySelectorAll('.pha').forEach(b=>b.onclick=()=>{ const a=b.dataset.a; if(a==='settings') openPhone('set'); else if(a==='feed') openPhone('feed'); else if(a==='chat') openPhone('chats'); else if(a==='me'||a==='doctor'||a==='rival') openPhone(a); else if(a==='story') openStories(0); else { b.classList.add('tap'); phLaunch(()=>menuAct(a),!['ledger','cards','table'].includes(a)); } });
-  } else if(/^(feed|feedmine|prof:|post:|likes:|tag:|chats|chat:|doctor|me|user:|rival)/.test(page)){
+    scr.querySelectorAll('.pha').forEach(b=>b.onclick=()=>{ const a=b.dataset.a; if(a==='settings') openPhone('set'); else if(PH_APPS.some(x=>x[0]===a)) phOpenApp(a); else { b.classList.add('tap'); phLaunch(()=>menuAct(a),!['ledger','cards','table'].includes(a)); } });
+  } else if(/^(feed|feedmine|prof:|post:|likes:|tag:|chats|chat:|doctor|me|user:|rival|hub:)/.test(page)){
     const [kind,arg,tab]=page.split(':'), back=PH_STACK.length>1?PH_STACK[PH_STACK.length-2]:'home';
     let title='🐦 ฟีดเมือง', html='';
     if(kind==='feed'||kind==='feedmine') html=feedHTML(kind==='feedmine');
     else if(kind==='chats'){ title='💬 แชท'; html=chatsHTML(); }
-    else if(kind==='doctor'){ title='🩺 หมอพอร์ต'; html=doctorHTML(); }
-    else if(kind==='me'){ title='🏆 โปรไฟล์'; html=profileHTML(myProfileData(),LSget('myName','')||(window.SBAPI&&window.SBAPI.name)||'ฉัน',1); }
+    else if(kind==='hub'){ title=arg==='intro'?'🎙️ หุ้นแนะนำตัว':(HUBS[arg]||[''])[0]; html=hubHTML(arg); }
+    else if(kind==='doctor'){ title='🩺 หมอพอร์ต'; html=doctorHTML(DATA,(J.macro&&J.macro.num)||{}); }
+    else if(kind==='me'){ title='🏆 โปรไฟล์'; html='<div class="hubrow">'+[['quest','🎯','ภารกิจ'],['friend','👥','เพื่อน'],['rival','⚔️','ศึกเดือนนี้']].map(x=>'<button type="button" class="hubi sm" data-a="'+x[0]+'"><i>'+x[1]+'</i><b>'+x[2]+'</b></button>').join('')+'</div>'+profileHTML(myProfileData(),LSget('myName','')||(window.SBAPI&&window.SBAPI.name)||'ฉัน',1); }
     else if(kind==='user'){ title='🏆 โปรไฟล์เพื่อน'; html='<div class="phempty">⏳ กำลังโหลด…</div>'; const uid=arg; (async()=>{ const o=window.SBAPI&&await window.SBAPI.friend(uid); const sc=document.querySelector('#phone .sfscroll'); if(sc&&PH_STACK[PH_STACK.length-1]===page){ sc.innerHTML=o&&o.raw?profileHTML(o.raw,o.name,0):'<div class="phempty">🔒 เพื่อนยังไม่ได้เปิดแชร์</div>'; sc.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>openPhone('prof:'+x.dataset.u)); } })(); }
     else if(kind==='rival'){ title='⚔️ ศึกคู่แข่งเดือนนี้'; html=rivalHTML(window.RIVAL_C||null); if(!window.RIVAL_C) rivalMonth().then(R=>{ window.RIVAL_C=R; if(PH_STACK[PH_STACK.length-1]==='rival'){ PH_STACK.pop(); openPhone('rival'); } }); }
     else if(kind==='chat'){ const r=chatRooms().find(x=>x.id===page.slice(5)); title=r?(r.kind==='g'?r.emo+' '+r.name:'💬 '+r.name):'แชท'; html=chatRoomHTML(page.slice(5)); }
@@ -1654,6 +1668,8 @@ function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Dat
     const nav=pg=>openPhone(pg);
     scr.querySelectorAll('.chrow').forEach(b=>b.onclick=()=>nav('chat:'+b.dataset.c));
     scr.querySelectorAll('.rvfight').forEach(b=>b.onclick=()=>openFight(b.dataset.a,b.dataset.b));
+    scr.querySelectorAll('.hubi[data-intro]').forEach(b=>b.onclick=()=>openIntro(b.dataset.intro));
+    scr.querySelectorAll('.hubi[data-a]').forEach(b=>b.onclick=()=>{ const a=b.dataset.a; if(a==='doctor'||a==='rival') nav(a); else if(a==='intro') nav('hub:intro'); else if(a==='mail') phLaunch(()=>goMailbox(),false); else phLaunch(()=>menuAct(a),!['ledger','cards','table'].includes(a)); });
     scr.querySelectorAll('.spintro').forEach(b=>b.onclick=()=>openIntro(b.dataset.t));
     scr.querySelectorAll('.spfight').forEach(b=>b.onclick=()=>{ const t=b.dataset.t, r=relsFor(t).find(x=>x.type==='r'&&DATA.some(d=>d.t===x.other)), d=DATA.find(x=>x.t===t), o=r?r.other:(DATA.filter(x=>x.sec===d.sec&&x.t!==t).sort((a,b)=>(b.mc||0)-(a.mc||0))[0]||{}).t; if(o) openFight(t,o); });
     if(kind==='chat'){ const sc=scr.querySelector('.sfscroll'); if(sc&&!PH_SCROLL[page]) sc.scrollTop=sc.scrollHeight; }
@@ -1721,7 +1737,7 @@ function openOnb(){ const o=onbState(); LSset('onb',Object.assign(o,{seen:1}));
     house:()=>location.href='portfolio.html?doll=1', school:()=>openSchool(0) })[k](),200); }); }
 function onbStart(n){ if(window.VIEW) return; const o=onbState(); LSset('onb',o); onbPill(); if(o.done||o.seen||!localStorage.getItem('tour1')) return; if($('#modal').classList.contains('on')){ if((n||0)<20) setTimeout(()=>onbStart((n||0)+1),1500); return; } openOnb(); }
 /* ---------- ทัวร์แนะนำ (ครั้งแรก) ---------- */
-const TOUR=[['🏙️','ยินดีต้อนรับสู่เมืองหุ้น!','ตัวละครแต่ละตัวคือ <b>บริษัทจริงในอเมริกา</b> เช่น บริษัททำชิป บัตรเครดิต หรือน้ำมัน หน้าตาของแต่ละตัวมาจากสิ่งที่บริษัทนั้นทำ'],
+const TOUR=[['🏙️','ยินดีต้อนรับสู่เมืองหุ้น!','เมืองนี้ช่วยให้คุณ<b>เข้าใจว่าหุ้นอเมริกาที่ถือหรือสนใจ เกิดอะไรขึ้นวันนี้</b> แบบสนุก<br>ตัวละครแต่ละตัวคือ <b>บริษัทจริงในอเมริกา</b> เช่น บริษัททำชิป บัตรเครดิต หรือน้ำมัน หน้าตาของแต่ละตัวมาจากสิ่งที่บริษัทนั้นทำ'],
  ['📍','ทุกอย่างเกิดจากเรื่องจริง','ตัวละครไปไหน รู้สึกยังไง มาจาก<b>ผลงานจริงของบริษัทเมื่อวาน</b> เช่น ราคาหุ้นพุ่งก็ไปปาร์ตี้ ราคาตกก็ไปกินไอติมทำใจ ข้อมูลอัปเดตทุกเช้า'],
  ['👆','แตะตัวละครเพื่อทำความรู้จัก','จะเห็นว่าบริษัททำธุรกิจอะไร วันนี้เป็นยังไง และ<b>สุขภาพบริษัท 4 ด้าน</b> 💰 เงิน ❤️ สุขภาพ 🎓 การเติบโต 😊 ความสุข'],
  ['🔑','บ้านของคุณ = หุ้นที่ซื้อจริง','บ้านเริ่มจาก<b>บ้านว่าง</b> · ซื้อหุ้นจริงแล้วจดใน <b>📒 บัญชีบ้าน</b> ตัวนั้นจะได้กุญแจย้ายเข้ามา บ้านโตตามจำนวนหุ้นและมูลค่าพอร์ต · ยังไม่ได้ซื้อ กด ☆ ติดดาวไว้ (ตึกบริษัทจะเปิดในเมือง) หรือลอง 🎮 พอร์ตซ้อม · ล็อกอิน Google เพื่อเก็บไว้ทุกเครื่อง']];
@@ -1750,33 +1766,7 @@ predResolve();
    ===================================================================== */
 const pctS=v=>(v>=0?'+':'')+(+v).toFixed(1)+'%';
 const escH=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-/* ---------- 🩺 หมอตรวจพอร์ต ---------- */
-const DEFENSIVE=['สินค้าจำเป็น','สาธารณูปโภค','เฮลท์แคร์'];
-function doctorCheck(){ let S; try{ S=PF.summary(PF.realLots(),DATA,window.PF_DATE); }catch(e){ return null; }
-  const pos=S.pos.filter(p=>p.q>1e-9&&p.d&&p.val>0).sort((a,b)=>b.val-a.val); if(!pos.length) return {empty:1};
-  const tot=pos.reduce((s,p)=>s+p.val,0), w=p=>p.val/tot*100, R=[]; const add=(lv,ic,h,txt,ex)=>R.push({lv,ic,h,txt,ex});
-  const n=pos.length; n<=2?add(2,'🥚','ลูกบ้านน้อยมาก ('+n+' ตัว)','เหมือนใส่ไข่ไว้ตะกร้าเดียว ถ้าตัวใดตัวหนึ่งมีข่าวร้าย พอร์ตทั้งพอร์ตจะสะเทือนแรง','การกระจายหลายบริษัท ช่วยให้ความเสี่ยงของแต่ละบริษัทเฉลี่ยกันไป'):n<=5?add(1,'🧺','ลูกบ้าน '+n+' ตัว ยังค่อนข้างน้อย','ตัวใหญ่สุดยังมีผลกับพอร์ตมาก','ไม่มีตัวเลขที่ถูกเสมอ แต่มือใหม่ส่วนใหญ่สบายใจขึ้นเมื่อมีหลายบริษัทหลายย่าน'):add(0,'👍','ลูกบ้าน '+n+' ตัว','จำนวนบริษัทกระจายพอสมควร','');
-  const top=pos[0], tw=w(top); tw>40?add(2,'⚖️',''+top.t+' หนักถึง '+tw.toFixed(0)+'% ของพอร์ต','ถ้า '+top.t+' ลง 20% พอร์ตทั้งหมดจะลงราว '+(tw*0.2).toFixed(1)+'% จากตัวเดียว','เรียกว่า "กระจุกตัว" ยิ่งน้ำหนักตัวเดียวสูง ผลของตัวนั้นยิ่งกลายเป็นผลของทั้งพอร์ต'):tw>25?add(1,'⚖️',''+top.t+' หนัก '+tw.toFixed(0)+'%','ตัวใหญ่สุดมีอิทธิพลกับพอร์ตพอสมควร',''):add(0,'⚖️','ไม่มีตัวไหนหนักเกิน 25%','น้ำหนักแต่ละตัวเฉลี่ยกันดี','');
-  const sec={}; pos.forEach(p=>sec[p.d.sec]=(sec[p.d.sec]||0)+w(p)); const SE=Object.entries(sec).sort((a,b)=>b[1]-a[1]);
-  SE[0][1]>60?add(2,'🏘️','ย่าน'+SE[0][0]+' '+SE[0][1].toFixed(0)+'%','หุ้นในย่านเดียวกันมักขึ้นลงพร้อมกัน วันที่ย่านนี้แย่ พอร์ตจะแย่ทั้งก้อน','ดูวันที่ทั้งย่านแดงในแชทกลุ่มได้ จะเห็นว่าขยับไปพร้อมกันจริง'):SE[0][1]>40?add(1,'🏘️','ย่าน'+SE[0][0]+' '+SE[0][1].toFixed(0)+'%','ค่อนข้างเอียงไปทางย่านเดียว',''):add(0,'🏘️','กระจาย '+SE.length+' ย่าน','ไม่มีย่านไหนเกิน 40%','');
-  const df=DEFENSIVE.reduce((s,k)=>s+(sec[k]||0),0); df<1?add(1,'🛡️','ไม่มีย่านกันชนเลย','ย่านสินค้าจำเป็น สาธารณูปโภค และเฮลท์แคร์ มักนิ่งกว่าเวลาตลาดผันผวน เพราะคนยังต้องกินต้องใช้ไฟต้องหาหมอ','ไม่ได้แปลว่าต้องมี แค่ให้รู้ว่าพอร์ตอาจแกว่งแรงในวันที่ตลาดตกใจ'):add(0,'🛡️','มีย่านกันชน '+df.toFixed(0)+'%','','');
-  const hot=pos.filter(p=>p.d.tech&&Math.abs(p.d.tech.r3m||0)>=40).reduce((s,p)=>s+w(p),0); hot>50?add(1,'🎢','หุ้นซิ่ง '+hot.toFixed(0)+'%','ครึ่งพอร์ตเป็นตัวที่ 3 เดือนขยับเกิน 40% (ขึ้นหรือลง) ใจต้องแข็งหน่อย','ตัวที่ขึ้นเร็วมักลงเร็วได้เหมือนกัน'):add(0,'🎢','ความซิ่งปานกลาง','ส่วนที่แกว่งแรงไม่เกินครึ่งพอร์ต','');
-  const peL=pos.filter(p=>p.d.pe>0), pe=peL.length?peL.reduce((s,p)=>s+p.d.pe*w(p),0)/peL.reduce((s,p)=>s+w(p),0):null, mkt=(()=>{ const a=DATA.map(d=>d.pe).filter(v=>v>0).sort((a,b)=>a-b); return a[a.length>>1]; })();
-  if(pe) add(pe>mkt*1.6?1:0,'🏷️','P/E เฉลี่ยพอร์ต '+pe.toFixed(0)+' (ตลาดกลางๆ '+mkt.toFixed(0)+')',pe>mkt*1.6?'ตลาดให้ราคาหุ้นในพอร์ตไว้สูง เพราะคาดหวังการเติบโต ถ้าผลงานไม่ตามคาด ราคาอาจปรับแรง':'ระดับราคาเทียบกำไรไม่ต่างจากตลาดมาก','P/E = ราคาหุ้นเป็นกี่เท่าของกำไร 1 ปี');
-  const deep=pos.filter(p=>p.cost>0&&p.gain/p.cost<=-.3); if(deep.length) add(1,'🩹','ติดลบเกิน 30%: '+deep.map(p=>p.t).join(', '),'ลองกลับไปอ่านเหตุผลที่ซื้อ ว่ายังเป็นจริงอยู่ไหม (ราคาลงอย่างเดียวไม่ได้บอกว่าควรทำอะไร)','');
-  const dv=pos.reduce((s,p)=>s+(p.d.div||0)*w(p),0)/100; add(0,'💌','ปันผลเฉลี่ยราว '+dv.toFixed(2)+'% ต่อปี',dv<.3?'พอร์ตเน้นบริษัทที่เอาเงินไปลงทุนต่อมากกว่าจ่ายปันผล':'มีกระแสเงินปันผลไหลเข้าบ้าง','');
-  const tb=(J.macro&&J.macro.num&&J.macro.num.thb)||null; add(0,'💱','ทั้งพอร์ตเป็นเงินดอลลาร์',tb&&tb.d5!=null?'สัปดาห์นี้ค่าเงินบาท/ดอลลาร์ขยับ '+pctS(tb.d5)+' ตรงนี้ก็มีผลกับกำไรเป็นเงินบาทด้วย':'ค่าเงินบาทเปลี่ยน กำไรเป็นเงินบาทก็เปลี่ยนตาม แม้ราคาหุ้นจะเท่าเดิม','');
-  const sc=Math.max(5,100-R.filter(x=>x.lv===2).length*18-R.filter(x=>x.lv===1).length*8);
-  return {sc,R,SE,n,tot}; }
-function doctorHTML(){ const C=doctorCheck(); if(!C) return '<div class="phempty">หมอยังเปิดแฟ้มไม่ได้</div>';
-  if(C.empty) return '<div class="dochead"><div class="docdoc">🩺</div><div><b>หมอพอร์ต</b><small>ยังไม่มีหุ้นในบัญชีบ้าน</small></div></div><div class="phempty">จดหุ้นที่ซื้อใน 📒 บัญชีบ้านก่อน แล้วหมอจะตรวจให้</div>';
-  const v=C.sc>=85?['😄','แข็งแรงดี','#2fbf6a']:C.sc>=65?['🙂','มีจุดให้ระวังนิดหน่อย','#ffb02e']:['😷','ควรใส่ใจเป็นพิเศษ','#ef4b5f'];
-  const SC=['#5fd3ff','#a06bff','#ff8a3d','#3fd07a','#ff5fa2','#ffd23f','#7d8bd6','#4fae5a','#c98f5a','#ef4b5f','#8a93a6'];
-  return '<div class="dochead"><div class="docdoc">🩺</div><div><b>หมอพอร์ต</b><small>ตรวจจากหุ้น '+C.n+' ตัวในบัญชีบ้าน</small></div><div class="docsc" style="--c:'+v[2]+'"><b>'+C.sc+'</b><small>/100</small></div></div>'
-   +'<div class="docv" style="border-color:'+v[2]+'">'+v[0]+' ผลตรวจ: <b>'+v[1]+'</b></div>'
-   +'<div class="docbar">'+C.SE.map(([k,p],i)=>'<i style="width:'+p.toFixed(1)+'%;background:'+SC[i%SC.length]+'" title="'+k+' '+p.toFixed(0)+'%"></i>').join('')+'</div><div class="doclg">'+C.SE.map(([k,p],i)=>'<span><i style="background:'+SC[i%SC.length]+'"></i>'+k+' '+p.toFixed(0)+'%</span>').join('')+'</div>'
-   +C.R.sort((a,b)=>b.lv-a.lv).map(x=>'<details class="docr l'+x.lv+'"'+(x.lv?' open':'')+'><summary><span>'+x.ic+'</span><b>'+escH(x.h)+'</b><em>'+['ปกติ','ระวัง','ใส่ใจ'][x.lv]+'</em></summary>'+(x.txt?'<p>'+escH(x.txt)+'</p>':'')+(x.ex?'<p class="docex">💡 '+escH(x.ex)+'</p>':'')+'</details>').join('')
-   +'<div class="snote">หมอดูแค่ "โครงสร้าง" ของพอร์ตจากตัวเลขจริง ไม่ใช่คำแนะนำให้ซื้อหรือขาย · ตรวจบนเครื่องคุณเท่านั้น ไม่ส่งข้อมูลไปไหน</div>'; }
+/* 🩺 หมอตรวจพอร์ต ย้ายไป doctor.js (ใช้ร่วมกับหน้าบัญชีบ้าน) */
 /* ---------- 🏆 โปรไฟล์ความสำเร็จ (แบบหน้าโปรไฟล์เกม) ---------- */
 const jget=(o,k,d)=>{ try{ const v=o[k]; if(v==null) return d; return typeof v==='string'?(v[0]==='{'||v[0]==='['?JSON.parse(v):v):v; }catch(e){ return d; } };
 function profStats(o){ const st=jget(o,'streak',{}), sc=jget(o,'school',{}), qz=jget(o,'quiz',{}), pr=jget(o,'pred',{}), pf=jget(o,'pfPct',null)||{}, fr=jget(o,'friends',[]), wl=jget(o,'wl',[]), yd=jget(o,'yard',{}), dc=jget(o,'decor',[]);

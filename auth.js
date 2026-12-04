@@ -2,7 +2,7 @@
    ไม่ล็อกอินก็ใช้เว็บได้ตามปกติ (เก็บในเบราว์เซอร์เหมือนเดิม) */
 (function(){
   const SB_URL='https://wccklznlpjrnrwlcmhoh.supabase.co', SB_KEY='sb_publishable_kD4CzODC9P6vCI1ehdIWWQ_AjBDHfar';
-  const SYNC=['wl','hqSeen2','lmSeen','trophy','quest','tour1','share','cityName','pred','friends','pfPct','coins','streak','quiz','school','decor','yard','cups','leagueSave','dramaDay','onb','fcode'];
+  const SYNC=['wl','hqSeen2','lmSeen','trophy','quest','tour1','share','cityName','pred','friends','pfPct','coins','streak','quiz','school','decor','yard','unlk','cups','leagueSave','dramaDay','onb','fcode'];
   const PRIV=['pf','pfHide','alerts'];   // พอร์ตจริง (จำนวนเงิน) เก็บแยกตาราง user_private ที่อ่านได้เฉพาะเจ้าของ เพื่อนอ่านไม่ได้            // คีย์ที่เก็บขึ้นบัญชี
   if(!window.supabase||!window.supabase.createClient) return;
   const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
