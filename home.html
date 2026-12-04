@@ -409,6 +409,30 @@ body.haspeek .dpad{right:130px!important}body.haspeek #citynav{right:130px!impor
 .mailhot .doorsign{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);white-space:nowrap}
 .mailhot.ping{animation:mping .6s ease}@keyframes mping{30%{scale:1.25}60%{scale:.95}}
 
+/* ===== ฟีดรวม: รูปฉากในโพสต์ · แท็ก · ปักหมุด · อ้างโพสต์เดิม ===== */
+.spimg{display:block;position:relative;width:100%;aspect-ratio:3/4;overflow:hidden;border-radius:14px;border:0;padding:0;margin:8px 0 4px;cursor:zoom-in;background:#ddd;content-visibility:auto;contain-intrinsic-size:auto 340px}
+.spv{position:absolute;left:0;top:0;width:360px;height:480px;transform:scale(var(--spv,.72));transform-origin:0 0;overflow:hidden;text-align:left}
+.spv *{animation:none!important}.spv .mtop{top:16px;font-size:27px}.spv .mbot{bottom:18px;font-size:25px}.spv .cityname{bottom:70px}.spv .s-night{padding:58px 8px 58px}.spv .s-night ~ .mbot{bottom:20px}.spv .s-selfie .camui{inset:10px 10px 30px}
+.sco{font-style:normal;color:#8a93a6;font-size:12px}.schips{display:flex;flex-wrap:wrap;gap:5px}.schips .schip{margin:0}
+.squote{display:flex;gap:7px;margin:7px 0;padding:8px 10px;border:1px solid #e3e7ef;border-radius:12px;background:#f7f8fb;font-size:12.5px;line-height:1.45}.squote b{font-size:12px}.squote span{color:#8a93a6;font-size:11px}.squote .sav{flex:0 0 auto}
+.stags{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 2px}.stag{border:0;background:none;color:#3a6fd8;font-weight:700;font-size:12.5px;padding:0 2px;cursor:pointer}
+.strend{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 8px;scrollbar-width:none;align-items:center}.strend::-webkit-scrollbar{display:none}.strend>span{font-size:12px;font-weight:800;white-space:nowrap;color:#5a6378}
+.strend .stag{white-space:nowrap;background:#eef3ff;border-radius:999px;padding:5px 10px}.strend .stag small{color:#8a93a6;font-weight:600}.strend .stag.on{background:#3a6fd8;color:#fff}.strend .stag.on small{color:#dfe8ff}
+.spin{background:linear-gradient(135deg,#fff8e1,#ffeef4)}.pinav{display:grid;place-items:center;font-size:22px;background:#fff;border-radius:50%;width:40px;height:40px;flex:0 0 40px}.spinh{font-weight:900;font-size:16px;margin:2px 0 4px}
+/* ฉากวันหยุด (มุกไซไฟเพี้ยนๆ ตัวละครของเราเอง) */
+.s-space .stars,.s-void .stars{inset:0;background-image:radial-gradient(#fff 1px,transparent 1.5px),radial-gradient(#cfd8ff 1px,transparent 1.5px);background-size:46px 46px,73px 73px;background-position:0 0,20px 30px;opacity:.8}
+.s-space .planet{font-size:70px}.s-space .p1{right:6%;top:18%}.s-space .p2{left:6%;top:36%;font-size:46px}.s-space .comet{left:30%;top:14%;font-size:36px;animation:cdrift 9s linear infinite}
+.s-space .ufo{left:12%;right:12%;bottom:18%;font-size:200px;text-align:center;line-height:1}.s-space .alien{right:10%;bottom:44%;font-size:38px;animation:scbob 1.6s infinite}.scc.pride{left:28%;width:44%;bottom:36%;animation:scbob 2s ease-in-out infinite}
+.s-void .chunk{font-size:40px;animation:scbob 3s ease-in-out infinite}.s-void .c1{left:8%;top:22%}.s-void .c2{right:12%;top:30%;animation-delay:-1s}.s-void .c3{left:40%;top:48%;animation-delay:-2s}
+.scc.pfl{left:4%;width:46%;bottom:22%;transform:rotate(-24deg);filter:saturate(.5) drop-shadow(0 10px 14px rgba(0,0,0,.5))}.scc.pgh{right:2%;width:40%;bottom:40%;opacity:.55;filter:hue-rotate(80deg) drop-shadow(0 0 18px #6dffb0)}
+.s-void .vlab{right:4%;bottom:36%;color:#b9ffd8;font-weight:800;font-size:13px}
+.s-beach .bsun{right:8%;top:16%;font-size:64px}.s-beach .waves{left:0;right:0;top:50%;height:10%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 20px,transparent 20px 44px);opacity:.6}
+.s-beach .palm{left:-8%;bottom:30%;font-size:150px}.s-beach .umb2{right:2%;bottom:28%;font-size:120px}.s-beach .crab{left:30%;bottom:8%;font-size:34px}.s-beach .ice2{left:62%;bottom:44%;font-size:48px;transform:rotate(14deg)}.scc.pbeach{left:24%;width:50%;bottom:16%}
+.s-couch .tv{left:14%;top:18%;width:42%;height:26%;background:#2b2f3a;border-radius:10px;border:6px solid #444a5a}.s-couch .tv i{position:absolute;inset:8px;background:repeating-linear-gradient(#5b6a86 0 3px,#7d8cab 3px 6px);border-radius:4px}
+.s-couch .lamp2{display:none}.s-couch .sofa{left:4%;right:4%;bottom:12%;height:22%;background:#c0504d;border-radius:30px 30px 14px 14px;box-shadow:inset 0 -18px 0 #a3403e}.s-couch .pop2{right:10%;bottom:30%;font-size:44px}.s-couch .cat{left:6%;bottom:31%;font-size:40px}.s-couch .zz2{right:24%;top:46%;font-weight:900;font-size:26px;color:#5a4a3a}
+.scc.psofa{left:30%;width:42%;bottom:22%;transform:rotate(-10deg)}
+.s-fish .reeds{left:-2%;bottom:46%;font-size:50px}.s-fish .dock{left:0;width:62%;bottom:24%;height:6%;background:repeating-linear-gradient(90deg,#7a5534 0 26px,#5e4026 26px 30px)}.s-fish .rod{left:46%;bottom:40%;font-size:80px}
+.s-fish .boot{right:12%;bottom:40%;font-size:46px;transform:rotate(20deg)}.s-fish .ripple{right:8%;bottom:30%;width:30%;height:5%;border:3px solid rgba(255,255,255,.5);border-radius:50%}.scc.pfish{left:8%;width:42%;bottom:28%}
 /* ===== ฉากสตอรี่ (เต็มจอ ไม่ทิ้งที่ว่าง) ===== */
 .scene{position:absolute;inset:0;overflow:hidden}.scene .sp{position:absolute;pointer-events:none}
 .scc{position:absolute;filter:drop-shadow(0 14px 18px rgba(0,0,0,.3))}.scc svg{width:100%;height:auto;display:block}

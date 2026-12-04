@@ -3,6 +3,7 @@
 const J0 = await (await fetch('data.json',{cache:'no-cache'})).json(); if(document.readyState==='loading') await new Promise(r=>addEventListener('DOMContentLoaded',r,{once:true}));   // รอสคริปต์อื่น (newsui.js) โหลดครบก่อน
 const J = typeof newsLocData==='function'?newsLocData(J0):J0;
 const DATA = J.stocks.filter(d=>d.px!=null);
+window.FEEDLOG=null; fetch('feedlog.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(o=>{ window.FEEDLOG=o; SOC_CACHE=null; }).catch(()=>{});
 window.EVENTS=await Promise.race([fetch('events.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(o=>(o&&o.ev)||{}).catch(()=>({})),new Promise(r=>setTimeout(()=>r({}),1500))]);
 window.US_DAY=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date());
 window.MARKET_OFF=(()=>{ const H={'2026-01-01':'ปีใหม่','2026-01-19':'วันมาร์ติน ลูเธอร์ คิง','2026-02-16':'วันประธานาธิบดี','2026-04-03':'Good Friday','2026-05-25':'Memorial Day','2026-06-19':'Juneteenth','2026-07-03':'วันชาติอเมริกา (ชดเชย)','2026-09-07':'Labor Day','2026-11-26':'Thanksgiving','2026-12-25':'คริสต์มาส','2027-01-01':'ปีใหม่','2027-01-18':'วันมาร์ติน ลูเธอร์ คิง','2027-02-15':'วันประธานาธิบดี','2027-03-26':'Good Friday','2027-05-31':'Memorial Day','2027-06-18':'Juneteenth (ชดเชย)','2027-07-05':'วันชาติอเมริกา (ชดเชย)','2027-09-06':'Labor Day','2027-11-25':'Thanksgiving','2027-12-24':'คริสต์มาส (ชดเชย)'}; const d=window.US_DAY, wd=new Date(d+'T12:00:00Z').getUTCDay(); return H[d]?'วันหยุด '+H[d]:(wd===0||wd===6)?'เสาร์-อาทิตย์':null; })();
@@ -1189,7 +1190,7 @@ function openMenu(){ const t=menuTodo(), c=COIN.get(), s=LSget('streak',{n:0}), 
     +sec('ตั้งค่า',[tile('sound',snd==='off'?'🔇':snd==='all'?'🎵':'🔉','เสียง',snd==='off'?'ปิด':snd==='all'?'เสียง+เพลง':'เสียงกดเท่านั้น',0),tile('lang','🌐','ภาษาข่าว',(typeof NEWS_LANG!=='undefined'&&NEWS_LANG==='en')?'English':'ไทย (แปลอัตโนมัติ)',0),tile('app','📲','ติดตั้งแอป',window.PWA&&PWA.standalone()?'ติดตั้งแล้ว':'',0),tile('notify','🔔','แจ้งเตือนมือถือ',window.PWA&&PWA.notifyOn()?'เปิดอยู่':'',0),tile('cards','🎴','โหมดการ์ด','',0),tile('table','📊','ตาราง','',0)])
     +'<div class="acts"><button class="btn alt" data-close><i>✕</i>ปิด</button></div>');
   document.querySelectorAll('.mt').forEach(b=>b.onclick=async()=>{ const id=b.dataset.id; closeP(); menuAct(id); }); }
-function menuAct(id){ return ({feed:()=>openPhone('feed'),story:()=>openStories(0),quiz:openQuiz,drama:()=>playNews(),deck:()=>$('#deckBtn').click(),morn:()=>{ const m=$('#mornBtn'); if(m) m.click(); },paper:()=>openPaper(),quest:openQuest,school:()=>openSchool(),time:()=>openTime(),market:()=>{ const it=macroBannerItems(J.macro); pop('<h2 style="margin:0 0 8px">📈 ภาพรวมตลาด</h2>'+(it.length?it.map(x=>'<div style="display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid #eef0f6;font-size:14px"><b>'+x.lab+'</b><span class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</span></div>').join(''):'<p>ยังไม่มีข้อมูล</p>')+'<p style="font-size:12px;color:#7a8396">ข้อมูลอัปเดต '+new Date(J.updated_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})+'</p><div class="acts"><button class="btn alt" data-close><i>✕</i>ปิด</button></div>'); },tour:()=>openTour(0),shop:openShop,friend:openFriends,
+function menuAct(id){ return ({feed:()=>openPhone('feed'),story:()=>openPhone('feed'),quiz:openQuiz,drama:()=>playNews(),deck:()=>$('#deckBtn').click(),morn:()=>{ const m=$('#mornBtn'); if(m) m.click(); },paper:()=>openPaper(),quest:openQuest,school:()=>openSchool(),time:()=>openTime(),market:()=>{ const it=macroBannerItems(J.macro); pop('<h2 style="margin:0 0 8px">📈 ภาพรวมตลาด</h2>'+(it.length?it.map(x=>'<div style="display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid #eef0f6;font-size:14px"><b>'+x.lab+'</b><span class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</span></div>').join(''):'<p>ยังไม่มีข้อมูล</p>')+'<p style="font-size:12px;color:#7a8396">ข้อมูลอัปเดต '+new Date(J.updated_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})+'</p><div class="acts"><button class="btn alt" data-close><i>✕</i>ปิด</button></div>'); },tour:()=>openTour(0),shop:openShop,friend:openFriends,
       ledger:()=>location.href='portfolio.html',cards:()=>location.href='cards.html',table:()=>location.href='./',
       lang:()=>{ if(typeof setNewsLang==='function') setNewsLang(NEWS_LANG==='en'?'th':'en'); },sound:()=>{ const nx={off:'sfx',sfx:'all',all:'off'}[SND.mode]; sndSetMode(nx); sndScene(map); xToast({off:'🔇 ปิดเสียง',sfx:'🔉 เสียงกดอย่างเดียว',all:'🎵 เปิดเสียงและเพลง'}[nx]); },
       app:async()=>{ if(PWA.standalone()){ xToast('📲 ติดตั้งเป็นแอปอยู่แล้ว'); return; } const r=await PWA.install(); if(r==='ios') pop('<h2 style="margin:0 0 6px">📲 ติดตั้งบน iPhone/iPad</h2><p style="font-size:14px;line-height:1.7">1. กดปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ใน Safari<br>2. เลือก <b>เพิ่มไปยังหน้าจอโฮม</b><br>3. กด <b>เพิ่ม</b> · ไอคอนหมู่บ้านหุ้นจะอยู่บนหน้าจอเหมือนแอป</p><div class="acts"><button class="btn" data-close><i>👍</i>เข้าใจแล้ว</button></div>'); else if(r==='none') xToast('เบราว์เซอร์นี้ติดตั้งไม่ได้ ลองเปิดด้วย Chrome หรือ Safari'); else if(r==='ok') xToast('📲 ติดตั้งแล้ว!'); },
@@ -1207,6 +1208,8 @@ function phoneNotes(all){ const N=[], t=menuTodo(), o=onbState();
   const un=mailUnread(); if(un) N.push({id:'mail:'+un+':'+((MAIL[0]||{}).id||''),e:'📬',t:'จดหมายใหม่ '+un+' ฉบับ',s:'ไปเปิดที่ตู้จดหมายหน้าบ้าน',go:goMailbox,urg:1});
   try{ const C=morningCards().filter(c=>c.d), tk=[...new Set(C.map(c=>c.d.t))]; if(C.length) N.push({id:'cards:'+TODAY+':'+tk.join(','),e:'🃏',t:'การ์ดของฉัน '+C.length+' ใบ',s:tk.slice(0,4).join(', ')+(tk.length>4?' …':''),go:()=>{ if(!openMorning()) myCardsEmpty(); }}); }catch(e){}
   try{ const W=getW(), fp=socPosts().filter(p=>W.has(p.d.t)); if(fp.length) N.push({id:'follow:'+TODAY+':'+fp.length,e:'📣',t:'หุ้นที่คุณติดตามโพสต์ใหม่ '+fp.length+' โพสต์',s:[...new Set(fp.map(p=>p.d.t))].slice(0,4).join(', '),go:()=>openPhone('feedmine')}); }catch(e){}
+  try{ const my=MY_T(), tz=socPosts().filter(p=>my.has(p.d.t)).map(p=>({p,r:(p.rp||[]).find(r=>relType(p.d.t,r.d.t)==='r')})).filter(x=>x.r);
+    if(tz.length){ const x=tz[0]; N.push({id:'tease:'+TODAY+':'+tz.map(x=>x.p.k).join(','),e:'😏',t:x.r.d.t+' แซว '+x.p.d.t+' ของคุณ'+(tz.length>1?' (และอีก '+(tz.length-1)+')':''),s:'“'+x.r.t+'”',go:()=>openPhone('post:'+x.p.k)}); } }catch(e){}
   if(t.drama) N.push({id:'drama:'+TODAY,e:'📺',t:'ข่าวเช้าวันนี้ยังไม่ได้ดู',s:'รายการข่าวการ์ตูน 1 นาที',go:()=>playNews()});
   if(t.quiz) N.push({id:'quiz:'+TODAY,e:'❓',t:'ทายใจเมืองวันนี้',s:'ตอบ 1 ข้อ ได้เหรียญ',go:openQuiz});
   try{ const q=qState(), Q=questDefs(), n=Q.filter(x=>q.done[x.id]).length; if(n<Q.length) N.push({id:'quest:'+TODAY,e:'🎯',t:'ภารกิจวันนี้ '+n+'/'+Q.length,s:'ทำครบรับรางวัล',go:openQuest}); }catch(e){}
@@ -1259,13 +1262,14 @@ function socMood(d){ const c=d.chg; if(c==null) return {k:'calm',e:'😐',t:'เ
 const pk=(arr,k)=>arr[Math.abs(hqSeed(k+TODAY))%arr.length];
 /* คอมเมนต์ของตัวละคร: ใครตอบ ขึ้นกับความสัมพันธ์ + อารมณ์จริงของทั้งสองฝั่ง */
 function socThread(p){ const N=socNet(), d=p.d, up=(p.v!=null?p.v:(d.chg||0))>=0, out=[], P=v=>(v>=0?'+':'')+v.toFixed(1)+'%';
+  const oc=o=>p.wk?((o.tech&&o.tech.r5)||0):o.chg;   // วันหยุด: เทียบกันด้วยผลทั้งสัปดาห์
   const fans=[...N.fan[d.t]].map(t=>N.BY[t]).filter(o=>o&&o.chg!=null).sort((a,b)=>(b.mc||0)-(a.mc||0));
-  fans.forEach(o=>{ const rt=relType(d.t,o.t), oup=o.chg>=0;
+  fans.forEach(o=>{ const rt=relType(d.t,o.t), oup=oc(o)>=0;
     if(rt==='r'){ if(!up) out.push({d:o,t:pk(['ว่าแล้วว่าต้องเป็นแบบนี้','วันนี้ขอยิ้มก่อนนะ','ใจเย็นๆ เดี๋ยวก็ชินเอง'],o.t+d.t),s:pk(['smug','pop','fine'],d.t+o.t),back:pk(['ไว้รอดูวันที่คุณลงบ้างนะ 😤','ขอบคุณที่เป็นห่วง (ไม่ได้ขอ)','จำไว้เลย!'],d.t)});
-      else if(!oup) out.push({d:o,t:pk(['ฟลุ๊กมั้ง','เดี๋ยวก็ลง','อืม... ก็ดี'],o.t+d.t),s:pk(['fine','flex'],o.t),back:'วันนี้คุณ '+P(o.chg)+' นะ ดูตัวเองก่อนไหม 😏'}); }
+      else if(!oup) out.push({d:o,t:pk(['ฟลุ๊กมั้ง','เดี๋ยวก็ลง','อืม... ก็ดี'],o.t+d.t),s:pk(['fine','flex'],o.t),back:(p.wk?'สัปดาห์นี้':'วันนี้')+'คุณ '+P(oc(o))+' นะ ดูตัวเองก่อนไหม 😏'}); }
     else if(rt==='f'){ out.push(up?{d:o,t:pk(['ยินดีด้วยเพื่อน!','เก่งมาก ภูมิใจในตัวนาย','ฉลองกันเย็นนี้!'],o.t+d.t),s:pk(['clap','moon'],o.t)}:{d:o,t:pk(['สู้ๆ นะ เดี๋ยวก็ฟื้น','อยู่ข้างๆ เสมอ','พรุ่งนี้เอาใหม่'],o.t+d.t),s:'hug'}); }
-    else if(o.sec===d.sec&&up&&oup&&o.chg>=1) out.push({d:o,t:'กลุ่ม'+d.sec+'เราขึ้นยกแผงวันนี้ 🚀',s:pk(['moon','gem'],o.t)});
-    else if(o.sec===d.sec&&!up&&!oup&&o.chg<=-1) out.push({d:o,t:'เจ็บเหมือนกัน ทั้งกลุ่มแดงเลย',s:pk(['cry','ice'],o.t)}); });
+    else if(o.sec===d.sec&&up&&oup&&oc(o)>=1) out.push({d:o,t:'กลุ่ม'+d.sec+'เราขึ้นยกแผง'+(p.wk?'ทั้งสัปดาห์':'วันนี้')+' 🚀',s:pk(['moon','gem'],o.t)});
+    else if(o.sec===d.sec&&!up&&!oup&&oc(o)<=-1) out.push({d:o,t:'เจ็บเหมือนกัน ทั้งกลุ่มแดงเลย',s:pk(['cry','ice'],o.t)}); });
   return out.slice(0,6); }
 /* ใครกดใจ: ผู้ติดตามที่อารมณ์ตรงกับโพสต์ (คู่หูกดเสมอ · คู่แข่งกดเฉพาะตอนเราลง 😏) */
 function socLikers(p){ const N=socNet(), d=p.d, up=(p.v!=null?p.v:(d.chg||0))>=0;
@@ -1278,25 +1282,98 @@ function socPosts(){ if(SOC_CACHE) return SOC_CACHE; const out=[], my=MY_T(), E=
     if(d.chg!=null&&(Math.abs(d.chg)>=3||(mine&&Math.abs(d.chg)>=1))){ const up=d.chg>=0; out.push({k:d.t+':m:'+TODAY,d,ts:now-3600*(4+Math.abs(hqSeed(d.t))%8),mine,v:d.chg,w:Math.abs(d.chg)+(mine?20:0),txt:pk(up?SOC_UP:SOC_DN,d.t).replace('{p}',P(d.chg)),likes:likes(d)}); }
     const e=E[d.t]; if(e&&e.e){ const n=Math.round((new Date(e.e+'T12:00:00')-new Date(TODAY+'T12:00:00'))/864e5); if(n>=0&&n<=3&&(mine||(d.mc||0)>200)) out.push({k:d.t+':e:'+e.e,d,ts:now-1800,mine,v:null,w:(mine?15:3)+(3-n),txt:(n===0?'วันนี้':n===1?'พรุ่งนี้':'อีก '+n+' วัน')+'ผมประกาศงบ 📊 ลุ้นไปด้วยกันนะ',likes:likes(d,.6)}); } });
   (J.idx||[]).filter(x=>x.a==='in'&&PF.days(x.d,TODAY)<=5&&N.BY[x.t]).forEach(x=>out.push({k:x.t+':i:'+x.d,d:N.BY[x.t],ts:now-7200,mine:my.has(x.t),v:1,w:12,txt:'เพิ่งย้ายเข้าดัชนีใหญ่ 🎉 ฝากเนื้อฝากตัวด้วยนะชาวเมือง',likes:likes(N.BY[x.t],1.5)}));
+  const tg=v=>'#'+String(v).replace(/[\/\s]/g,'');
+  out.forEach(p=>{ const kk=p.k.split(':')[1]; p.tags=kk==='n'?(p.link&&p.link.tp&&p.link.tp!=='gen'&&TOPIC_TH[p.link.tp]?[tg(TOPIC_TH[p.link.tp])]:['#ข่าวใหม่']):kk==='m'?[Math.abs(p.v)>=3?(p.v>=0?'#พุ่งแรง':'#ร่วงแรง'):(p.v>=0?'#วันดีๆ':'#วันแย่ๆ')]:kk==='e'?['#งบการเงิน']:kk==='i'?['#เข้าดัชนี']:[]; });
+  const WK=feedWeekend();
+  if(WK){ for(let i=out.length-1;i>=0;i--) if(out[i].k.split(':')[1]==='m') out.splice(i,1); weekendPosts(my).forEach(o=>out.push(o)); }
+  else feedScenes(out,my);
+  feedFollowups(out,my);
+  out.forEach(p=>{ if(p.sc&&!p.tags.includes(SCN_TAG[p.sc.k])&&SCN_TAG[p.sc.k]) p.tags.push(SCN_TAG[p.sc.k]); });
   out.sort((a,b)=>b.w-a.w); const L=out.slice(0,40); L.forEach(p=>{ p.rp=socThread(p); }); return SOC_CACHE=L; }
+const SCN_TAG={deal:'#ดีลธุรกิจ',bench:'#คู่หู',tug:'#ศึกคู่แข่ง',selfie:'#ขึ้นยกแผง',flex:'#เขียวคนเดียว',night:'#คิดถึงราคาเก่า',stage:'#งบการเงิน',truck:'#เข้าดัชนี',mail:'#ปันผล',party:'#พุ่งแรง',rain:'#ร่วงแรง',laptop:'#ข่าวใหม่',space:'#วันหยุด',beach:'#วันหยุด',couch:'#วันหยุด',fish:'#วันหยุด',void:'#วันหยุด'};
+/* เสาร์-อาทิตย์ (เวลาอเมริกา) ตลาดปิด · ทดสอบได้ด้วย ?wkend=1 */
+function feedWeekend(){ if(/[?&]wkend=1/.test(location.search)) return true; if(/[?&]wkend=0/.test(location.search)) return false; try{ const w=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short'}).format(new Date()); return w==='Sat'||w==='Sun'; }catch(e){ return false; } }
+/* วันที่ของราคาปิดล่าสุด (เหมือนบอท) */
+function feedSession(){ try{ const f=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'numeric',hour12:false}).formatToParts(new Date()), g=k=>(f.find(x=>x.type===k)||{}).value;
+    const d=new Date(g('year')+'-'+g('month')+'-'+g('day')+'T12:00:00Z'); if(+g('hour')%24<16) d.setUTCDate(d.getUTCDate()-1); while(d.getUTCDay()===0||d.getUTCDay()===6) d.setUTCDate(d.getUTCDate()-1); return d.toISOString().slice(0,10); }catch(e){ return US_DAY; } }
+const fdd=(a,b)=>Math.round((new Date(b+'T12:00:00Z')-new Date(a+'T12:00:00Z'))/864e5);
+/* 🏖️ วันหยุด: หุ้นไปพักผ่อนตามผลงานจริงทั้งสัปดาห์ (r5) · มุกแนวไซไฟเพี้ยนๆ ตัวละครของเราเอง */
+function weekendPosts(my){ const P=v=>(v>=0?'+':'')+v.toFixed(1)+'%', now=Date.now()/1000, res=[], r5=d=>d.tech.r5;
+  const C=DATA.filter(d=>d.tech&&d.tech.r5!=null&&d.px), big=(a,b)=>(b.mc||0)-(a.mc||0);
+  const G=C.filter(d=>r5(d)>=2&&!my.has(d.t)).sort((a,b)=>r5(b)-r5(a)).slice(0,5), Lo=C.filter(d=>r5(d)<=-2&&!my.has(d.t)).sort((a,b)=>r5(a)-r5(b)).slice(0,4), F=C.filter(d=>Math.abs(r5(d))<2&&!my.has(d.t)).sort(big).slice(0,2);
+  const mix=[], gi=[...G], li=[...Lo], fi=[...F]; C.filter(d=>my.has(d.t)).forEach(d=>mix.push(d));
+  for(let i=0;i<8;i++){ [gi,li,gi,fi][i%4].length&&mix.push([gi,li,gi,fi][i%4].shift()); } [...gi,...li,...fi].forEach(d=>mix.push(d));
+  const UPK=['space','beach','party','beach','space'], DNK=['void','fish','rain','fish']; let ui=0, di=0;
+  const TX={space:['ทั้งสัปดาห์ {p} 🚀 ตลาดปิดแล้ว ขอขับยานไปเที่ยวดาวข้างๆ จันทร์เจอกัน','สัปดาห์นี้ {p} 🛸 ขอฉลองนอกโลกหน่อย ใครจะไปด้วยยกมือ'],
+    beach:['สัปดาห์นี้ {p} 🍦 กำลังดี ขอไปนั่งกินไอติมริมทะเล','ทั้งสัปดาห์ {p} ☀️ เหนื่อยมาทั้งอาทิตย์ ขอพักร้อนแป๊บ'],
+    party:['ปิดสัปดาห์ {p} 🎉 คืนนี้เลี้ยงทั้งซอย','สัปดาห์นี้ {p} 🪩 เปิดเพลงดังๆ ได้เลย'],
+    couch:['สัปดาห์นี้ {p} ไม่ขึ้นไม่ลง 😴 ขอนอนดูทีวีทั้งวัน','ทั้งสัปดาห์ {p} … เงียบๆ แบบนี้ก็ดี ขอนอนก่อน'],
+    fish:['สัปดาห์นี้ {p} 🎣 ไปตกปลาทำใจ ได้รองเท้ามาข้างนึง','ทั้งสัปดาห์ {p} ขอไปนั่งริมบึงเงียบๆ'],
+    rain:['สัปดาห์นี้ {p} 🌧️ ฝนตกทั้งอาทิตย์ ขอไอติมสักโคน','ทั้งสัปดาห์ {p} … กอดหมอนรอวันจันทร์'],
+    void:['สัปดาห์นี้ {p} … ขอลอยไปไกลๆ สักพัก 🌌','ทั้งสัปดาห์ {p} … ในจักรวาลคู่ขนาน ผมคงเขียวอยู่']};
+  const MM={space:['สัปดาห์นี้ {p}','ขอขับยานไปเที่ยวดาวข้างๆ 🛸'],beach:['สัปดาห์นี้ {p} 🍦','เสาร์นี้ขอไปทะเล'],party:['ปิดสัปดาห์ {p}','คืนนี้เลี้ยงทั้งซอย 🎉'],couch:['สัปดาห์นี้ {p}','ไม่ขึ้นไม่ลง… ขอนอนดูทีวี'],
+    fish:['สัปดาห์นี้ {p}','ไปตกปลา ได้รองเท้ามา 1 ข้าง'],rain:['สัปดาห์นี้ {p}','ฝนตกทั้งอาทิตย์ 🍦'],void:['สัปดาห์นี้ {p} …','ในจักรวาลคู่ขนาน ผมคงเขียวอยู่']};
+  mix.slice(0,14).forEach((d,i)=>{ const r=r5(d), k=r>=2?UPK[ui++%UPK.length]:r<=-2?(r<=-8&&di===0?(di++,'void'):DNK[di++%DNK.length]):'couch', f=x=>x.replace('{p}',P(r)), mine=my.has(d.t);
+    res.push({k:d.t+':w:'+TODAY,d,ts:now-3600*(1+i%9),mine,v:r,wk:1,w:(mine?80:60)-i,txt:f(pk(TX[k],d.t)),tags:['#วันหยุด'],likes:Math.round((Math.log10(Math.max(1,(d.mc||1)*10))*120+Math.abs(r)*60)),
+      sc:{k,a:d,top:f(MM[k][0]),bot:f(MM[k][1]),cap:d.t+' ทั้งสัปดาห์ '+P(r)+' · ราคาปิดล่าสุด $'+d.px.toFixed(2),st:''}}); });
+  return res; }
+/* รวมฉาก (เดิมคือสตอรี่) เข้าไปในโพสต์: ฉากของหุ้นตัวเดียวติดเป็นรูปในโพสต์ของตัวนั้น · ฉากคู่/กลุ่มเป็นโพสต์ร่วม */
+function feedScenes(out,my){ const L=storyList(), P=v=>(v>=0?'+':'')+v.toFixed(1)+'%', now=Date.now()/1000, DUO=['deal','bench','tug','selfie'];
+  L.forEach((o,i)=>{ const mine=my.has(o.a.t)||(o.b&&my.has(o.b.t)), cap=String(o.cap||''), isNews=cap.indexOf('📰')===0, x=newsOf(o.a);
+    if(!DUO.includes(o.k)){ const p=out.find(q=>q.d.t===o.a.t&&!q.sc&&!q.co); if(p){ p.sc=o; p.w+=6; return; } }
+    out.push({k:'sc:'+o.k+':'+o.a.t+(o.b?':'+o.b.t:''),d:o.a,co:[o.b,o.c].filter(Boolean),ts:now-3600*(2+i%7),mine,v:o.a.chg,w:(mine?24:9)+Math.abs(o.a.chg||0)+(DUO.includes(o.k)?3:0),
+      txt:'<b>'+o.top+' '+o.bot+'</b>'+(isNews?'':'<br>'+cap)+(o.st&&DUO.includes(o.k)?'<br><small>'+o.st+'</small>':''),link:isNews&&x?x:null,sc:o,tags:[],likes:Math.round(Math.log10(Math.max(1,(o.a.mc||1)*10))*140+Math.abs(o.a.chg||0)*90)}); }); }
+/* 🔁 ภาคต่อ: อ้างถึงโพสต์เดิม (จากบันทึกของบอท feedlog.json เก็บ 45 วัน) */
+function feedFollowups(out,my){ const LOG=(window.FEEDLOG&&FEEDLOG.log)||[], S=feedSession(), P=v=>(v>=0?'+':'')+v.toFixed(1)+'%', now=Date.now()/1000, BY=socNet().BY, seen=new Set();
+  const ago=d=>{ const n=fdd(d,S); return n<=0?'วันนี้':n===1?'เมื่อวาน':n+' วันก่อน'; };
+  const qts=d=>new Date(d+'T20:00:00Z').getTime()/1000;
+  LOG.filter(x=>x.k==='e'&&x.e<S&&fdd(x.e,S)<=3).sort((a,b)=>a.d<b.d?-1:1).forEach(x=>{ const d=BY[x.t]; if(!d||!d.px||seen.has('e'+x.t)) return; if(!(my.has(d.t)||(d.mc||0)>200)) return; seen.add('e'+x.t);
+    const ch=(d.px/x.px-1)*100, n=fdd(x.d,x.e), mine=my.has(d.t);
+    out.push({k:d.t+':fe:'+x.e,d,ts:now-1200,mine,v:ch,w:(mine?26:12)+Math.abs(ch),txt:'ประกาศงบไปแล้ว! ตั้งแต่โพสต์ลุ้น'+ago(x.d)+' ราคา '+P(ch)+(ch>=0?' 🎉 ขอบคุณที่ลุ้นไปด้วยกัน':' 😅 ไม่เป็นไร ไตรมาสหน้าเอาใหม่'),
+      quote:{d,ts:qts(x.d),txt:(n<=0?'วันนี้':n===1?'พรุ่งนี้':'อีก '+n+' วัน')+'ผมประกาศงบ 📊 ลุ้นไปด้วยกันนะ'},tags:['#งบการเงิน','#ภาคต่อ'],likes:Math.round(Math.log10(Math.max(1,(d.mc||1)*10))*130+Math.abs(ch)*90)}); });
+  const TD=feedWeekend()?'วันศุกร์':'วันนี้';
+  LOG.filter(x=>x.k==='m'&&x.d<S&&fdd(x.d,S)<=3).sort((a,b)=>a.d>b.d?-1:1).forEach(x=>{ const d=BY[x.t]; if(!d||!d.px||d.chg==null||seen.has('m'+x.t)) return; seen.add('m'+x.t);
+    if(Math.abs(d.chg)<2) return; const up=d.chg>=0, same=(x.chg>=0)===up, tot=(d.px/x.px-1)*100, mine=my.has(d.t);
+    const i=out.findIndex(q=>q.k===d.t+':m:'+TODAY); if(i>=0) out.splice(i,1);
+    const arr=x.chg>=0?SOC_UP:SOC_DN, q=arr[Math.abs(hqSeed(x.t+x.d))%arr.length].replace('{p}',P(x.chg));
+    out.push({k:d.t+':fm:'+x.d,d,ts:now-2400,mine,v:d.chg,w:(mine?24:6)+Math.abs(d.chg)+4,txt:(same?(up?'ต่อเนื่องอีกวัน! '+TD+' '+P(d.chg)+' 🚀':'ยังไม่จบ… '+TD+'อีก '+P(d.chg)+' 😵'):(up?'ฟื้นแล้ว! '+TD+' '+P(d.chg)+' 💪':'ย่อลงมาบ้าง '+TD+' '+P(d.chg)+' 😮‍💨'))+' · รวมตั้งแต่'+ago(x.d)+' '+P(tot),
+      quote:{d,ts:qts(x.d),txt:q},tags:[up?'#พุ่งแรง':'#ร่วงแรง','#ภาคต่อ'],likes:Math.round(Math.log10(Math.max(1,(d.mc||1)*10))*120+Math.abs(d.chg)*90)}); }); }
+/* 🏛️ โพสต์ปักหมุดจากเทศบาล: สรุปตลาดสั้นๆ จากตัวเลขจริง */
+function cityPinHTML(){ const M=(J.macro&&J.macro.num)||{}, spx=M.spx, ndx=M.ndx, WK=feedWeekend(), P=v=>(v>=0?'+':'')+(+v).toFixed(1)+'%', E=window.EVENTS||{};
+  const key=WK?(d=>d.tech&&d.tech.r5):(d=>d.chg), sec={}; DATA.forEach(d=>{ const v=key(d); if(v==null) return; (sec[d.sec]=sec[d.sec]||[]).push(v); });
+  const avg=Object.entries(sec).filter(([k,a])=>a.length>=5).map(([k,a])=>[k,a.reduce((s,v)=>s+v,0)/a.length]).sort((a,b)=>b[1]-a[1]);
+  const mv=spx?(WK?spx.d5:spx.d1):null; if(mv==null&&!avg.length) return '';
+  const head=WK?'🏖️ ตลาดปิด ชาวเมืองไปพักผ่อน':mv>=1?'🚀 วันนี้ทั้งเมืองยิ้ม':mv<=-1?'🔥 ทุกอย่างปกติดี (มั้ง)':mv>=0?'🌤️ วันนี้ชิลๆ':'🌥️ วันนี้ซึมๆ';
+  let nx=0, nxd=''; if(WK){ const d0=new Date(US_DAY+'T12:00:00Z'); while(d0.getUTCDay()!==1) d0.setUTCDate(d0.getUTCDate()+1); nxd=d0.toISOString().slice(0,10); } else nxd=US_DAY; Object.values(E).forEach(e=>{ if(e.e===nxd) nx++; });
+  const L=[]; if(spx) L.push('S&P 500 '+P(mv)+(ndx?' · Nasdaq '+P(WK?ndx.d5:ndx.d1):'')+(WK?' (ทั้งสัปดาห์)':''));
+  if(avg.length) L.push('กลุ่มที่ขึ้นมากสุด <b class="up">'+avg[0][0]+' '+P(avg[0][1])+'</b> · แย่สุด <b class="dn">'+avg[avg.length-1][0]+' '+P(avg[avg.length-1][1])+'</b>');
+  if(nx) L.push((WK?'จันทร์นี้':'คืนนี้')+'ประกาศงบ '+nx+' บริษัท 📊');
+  return '<article class="spost spin"><span class="sav pinav">🏛️</span><div class="sbody"><div class="shead"><b>เทศบาลเมืองหุ้น</b> <span>📌 ปักหมุด</span></div><div class="spinh">'+head+'</div><div class="stxt">'+L.join('<br>')+'</div></div></article>'; }
 let SOC_CACHE=null;
 const socAgo=ts=>{ const s=Date.now()/1000-ts; return s<3600?Math.max(1,Math.round(s/60))+' นาที':s<86400?Math.round(s/3600)+' ชม.':Math.round(s/86400)+' วัน'; };
 const socAv=(d,k,tap)=>'<span class="sav'+(tap?' tap':'')+'" data-u="'+d.t+'" style="width:'+k+'px;height:'+k+'px">'+charSVG(d)+'</span>';
 const socName=d=>'<b class="tap" data-u="'+d.t+'">'+roleOf(d)+'</b>';
 function socLiked(){ try{ return JSON.parse(localStorage.getItem('socLike')||'[]'); }catch(e){ return []; } }
 function postHTML(p,full){ const L=socLiked(), on=L.includes(p.k), lk=socLikers(p), nm=lk.slice(0,2).map(o=>o.t).join(', ');
-  return '<article class="spost'+(p.mine?' mine':'')+'" data-k="'+p.k+'">'+socAv(p.d,40,1)+'<div class="sbody"><div class="shead">'+socName(p.d)+' <span>@'+p.d.t.toLowerCase()+' · '+socAgo(p.ts)+'</span></div><div class="stxt">'+p.txt+'</div>'
+  const co=p.co&&p.co.length?p.co:null;
+  return '<article class="spost'+(p.mine?' mine':'')+'" data-k="'+p.k+'">'+socAv(p.d,40,1)+'<div class="sbody"><div class="shead">'+socName(p.d)+(co?' <i class="sco">กับ</i> '+co.map(o=>'<b class="tap" data-u="'+o.t+'">@'+o.t.toLowerCase()+'</b>').join(' '):'')+' <span>'+(co?'':'@'+p.d.t.toLowerCase()+' · ')+socAgo(p.ts)+'</span></div><div class="stxt">'+p.txt+'</div>'
+    +(p.quote?'<div class="squote">'+socAv(p.quote.d,20)+'<div><b>@'+p.quote.d.t.toLowerCase()+'</b> <span>· '+socAgo(p.quote.ts)+'</span><div>'+p.quote.txt+'</div></div></div>':'')
+    +(p.sc&&(full||p._img)?'<button type="button" class="spimg" data-k="'+p.k+'" aria-label="ดูภาพเต็มจอ"><div class="spv" style="background:'+(SCN_BG[p.sc.k]||SCN_BG.plain)+'">'+sceneHTML(p.sc)+'<div class="mtop">'+p.sc.top+'</div><div class="mbot">'+p.sc.bot+'</div></div></button>':'')
+    +(p.tags&&p.tags.length?'<div class="stags">'+p.tags.map(t=>'<button type="button" class="stag" data-g="'+t.slice(1)+'">'+t+'</button>').join('')+'</div>':'')
     +(p.link?'<a class="slink" href="'+newsEsc(p.link.u||'#')+'" target="_blank" rel="noopener noreferrer"><b>'+newsEsc(p.link.t)+'</b><small>'+newsEsc(p.link.p||'')+' ↗</small></a>':'')
-    +(p.d.chg!=null?'<div class="schip '+(p.d.chg>=0?'up':'dn')+'">$'+(p.d.px||0).toFixed(2)+' · '+sgn(p.d.chg)+'</div>':'')
+    +(p.d.chg!=null?'<div class="schips">'+[p.d].concat(co||[]).map(o=>'<div class="schip '+((p.wk?o.tech.r5:o.chg)>=0?'up':'dn')+'">'+(co?o.t+' ':'')+'$'+(o.px||0).toFixed(2)+' · '+(p.wk?sgn(o.tech.r5)+' สัปดาห์นี้':sgn(o.chg))+'</div>').join('')+'</div>':'')
     +(lk.length?'<button type="button" class="slikers" data-k="'+p.k+'">❤️ ถูกใจโดย <b>'+nm+'</b>'+(lk.length>2||p.likes>2?' และอีก '+(p.likes+lk.length-2).toLocaleString('en-US'):'')+'</button>':'')
     +(full?(p.rp.length?'<div class="sreps full">'+p.rp.map(r=>'<div class="srep">'+socAv(r.d,30,1)+'<div class="srb"><div>'+socName(r.d)+' <span>@'+r.d.t.toLowerCase()+'</span></div><div>'+r.t+'</div>'+stkHTML(r.s)+'</div></div>'+(r.back?'<div class="srep sub">'+socAv(p.d,26,1)+'<div class="srb"><div>'+socName(p.d)+' <span>ตอบกลับ @'+r.d.t.toLowerCase()+'</span></div><div>'+r.back+'</div></div></div>':'')).join('')+'</div>':'<div class="snote">ยังไม่มีใครคอมเมนต์</div>')
       :(p.rp.length?'<div class="sreps">'+p.rp.slice(0,1).map(r=>'<div class="srep">'+socAv(r.d,24,1)+'<span><b>@'+r.d.t.toLowerCase()+'</b> '+r.t+' '+(STK[r.s]?STK[r.s][0]:'')+'</span></div>').join('')+(p.rp.length>1?'<button type="button" class="smore" data-k="'+p.k+'">ดูคอมเมนต์ทั้งหมด '+p.rp.length+' รายการ</button>':'')+'</div>':''))
     +'<div class="sact"><button type="button" class="scm" data-k="'+p.k+'">💬 '+p.rp.length+'</button><button type="button" class="slike'+(on?' on':'')+'" data-k="'+p.k+'" data-l="'+p.likes+'">'+(on?'❤️':'🤍')+' '+(p.likes+lk.length+(on?1:0)).toLocaleString('en-US')+'</button></div></div></article>'; }
-function feedHTML(mineOnly){ const P=socPosts().filter(p=>!mineOnly||p.mine), st=storyList(), sv=storySeen();
-  return '<div class="sstories">'+st.map((x,i)=>'<button type="button" class="sring'+(sv.includes(x.a.t)?' seen':'')+(x.b?' duo':'')+'" data-i="'+i+'">'+socAv(x.a,52)+(x.b?socAv(x.b,26):'')+'<small>'+x.a.t+(x.b?'+'+x.b.t:'')+'</small></button>').join('')+'</div>'
-   +'<div class="sseg"><button type="button" data-f="all" aria-pressed="'+!mineOnly+'">ทั้งเมือง</button><button type="button" data-f="mine" aria-pressed="'+!!mineOnly+'">⭐ ที่ติดตาม</button></div>'
+function feedHTML(mineOnly,tag){ let P=socPosts().filter(p=>!mineOnly||p.mine); if(tag) P=P.filter(p=>p.tags&&p.tags.includes('#'+tag));
+  let n=0, last=null; P.forEach(p=>{ p._img=p.sc&&n<10&&p.sc.k!==last?(n++,1):0; last=p._img?p.sc.k:null; });   // รูปฉากไม่เกิน 10 โพสต์ (กันหน่วง) · ฉากแบบเดียวกันไม่ติดกัน
+  const cnt={}; socPosts().forEach(p=>(p.tags||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1)); const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  return (tag?'':'<div class="sseg"><button type="button" data-f="all" aria-pressed="'+!mineOnly+'">ทั้งเมือง</button><button type="button" data-f="mine" aria-pressed="'+!!mineOnly+'">⭐ ที่ติดตาม</button></div>')
+   +(top.length?'<div class="strend">'+(tag?'':'<span>🔥 กำลังมา</span>')+top.map(([t,c])=>'<button type="button" class="stag'+(tag&&t==='#'+tag?' on':'')+'" data-g="'+t.slice(1)+'">'+t+' <small>'+c+'</small></button>').join('')+'</div>':'')
+   +(!mineOnly&&!tag?cityPinHTML():'')
    +(P.length?P.map(p=>postHTML(p,false)).join(''):'<div class="phempty" style="color:#8a93a6">'+(mineOnly?'ยังไม่มีโพสต์จากหุ้นที่คุณติดตาม<br><small>กดติดตาม (= ติดดาว) ในโปรไฟล์หุ้นได้เลย</small>':'ยังไม่มีโพสต์')+'</div>')
-   +'<div class="snote">โพสต์ คอมเมนต์ และการกดใจของตัวละคร สร้างจากราคา/ข่าวจริงและความสัมพันธ์จริงของบริษัท (คู่แข่ง/คู่ค้า) เขียนเป็นคำพูดตัวการ์ตูน ไม่ใช่คำพูดของบริษัทหรือผู้บริหาร</div>'; }
+   +'<div class="snote">โพสต์ รูปการ์ตูน คอมเมนต์ และการกดใจของตัวละคร สร้างจากราคา/ข่าวจริงและความสัมพันธ์จริงของบริษัท (คู่แข่ง/คู่ค้า) เขียนเป็นคำพูดตัวการ์ตูน ไม่ใช่คำพูดของบริษัทหรือผู้บริหาร</div>'; }
 /* โปรไฟล์หุ้น (ในมือถือ) · ติดตาม = ติดดาว */
 function profHTML(t,tab){ const N=socNet(), d=N.BY[t]; if(!d) return '<div class="phempty">ไม่พบ</div>'; const m=socMood(d), W=getW(), fol=[...N.fol[t]].map(x=>N.BY[x]).filter(Boolean), fan=[...N.fan[t]].map(x=>N.BY[x]).filter(Boolean), me=W.has(t);
   const mutual=fan.filter(o=>W.has(o.t)), H=HQ_AT[t], city=H&&CITIES[H.c.city], posts=socPosts().filter(p=>p.d.t===t);
@@ -1354,7 +1431,7 @@ let STORY_CACHE=null;
 function storySeen(){ try{ const g=JSON.parse(localStorage.getItem('storySeen')||'null'); return g&&g.day===TODAY?g.t:[]; }catch(e){ return []; } }
 const SCN_BG={bench:'linear-gradient(#7fc8ff,#c9ecff 58%,#7cc96b 58%)',deal:'linear-gradient(#efe6d8 0 64%,#8a5a3a 64%)',tug:'linear-gradient(#6fbfff,#cdeeff 60%,#8fd16a 60%)',stage:'radial-gradient(ellipse at 50% 30%,#ffe9a8 0,#5a3d7a 38%,#1d1530 72%)',
   rain:'linear-gradient(#4b5566,#6b7a8f 55%,#3d4757)',party:'linear-gradient(160deg,#ff6fb5,#7a4bff 55%,#2b1d5c)',selfie:'linear-gradient(160deg,#ffd36b,#ff8a5c)',truck:'linear-gradient(#7fc8ff,#cdeeff 60%,#9aa3b5 60% 68%,#8fd16a 68%)',mail:'linear-gradient(160deg,#ffe0ec,#ffb3cf)',
-  flex:'linear-gradient(#ffcf6b,#ff9a4a 60%,#d9773a 60%)',night:'#1a1d33',laptop:'linear-gradient(#c9b8e8 0 66%,#7d6bb0 66%)',plain:'linear-gradient(160deg,#5c8dd6,#9b7bff)'};
+  flex:'linear-gradient(#ffcf6b,#ff9a4a 60%,#d9773a 60%)',night:'#1a1d33',space:'radial-gradient(circle at 75% 18%,#5a3fa0 0,#24164f 35%,#0c0820 75%)',void:'radial-gradient(circle at 30% 70%,#3a2466 0,#140d2e 45%,#05030d 80%)',beach:'linear-gradient(#6fcfff,#d4f2ff 50%,#3fa9e0 50% 60%,#f1d896 60%)',couch:'linear-gradient(#f3dcc0 0 62%,#b5835a 62%)',fish:'linear-gradient(#5d6b80,#8d9bb0 48%,#4a6584 48%)',laptop:'linear-gradient(#c9b8e8 0 66%,#7d6bb0 66%)',plain:'linear-gradient(160deg,#5c8dd6,#9b7bff)'};
 const ARM_SVG='<svg viewBox="0 0 200 220" class="arm"><path d="M10 150 C40 150 70 150 92 140 C96 100 80 70 98 44 C108 30 136 26 150 40 C166 56 160 82 150 96 C176 92 196 110 190 140 C182 178 140 196 100 190 C70 186 40 182 10 180 Z" fill="#fff" stroke="#1d2230" stroke-width="7" stroke-linejoin="round"/><path d="M104 150 C120 130 150 128 168 140" fill="none" stroke="#1d2230" stroke-width="5" stroke-linecap="round" opacity=".6"/><path d="M118 52 C126 60 132 70 130 84" fill="none" stroke="#1d2230" stroke-width="4" stroke-linecap="round" opacity=".5"/></svg>';
 function sceneHTML(o){ const ch=(d,cls)=>'<div class="scc '+(cls||'')+'">'+charSVG(d)+'</div>', k=o.k, H=HQ_AT[o.a.t], city=H&&CITIES[H.c.city];
   const outdoor=['bench','tug','truck','flex','selfie'].includes(k);
@@ -1367,16 +1444,21 @@ function sceneHTML(o){ const ch=(d,cls)=>'<div class="scc '+(cls||'')+'">'+charS
     party:'<div class="sp conf"></div><div class="sp ball">🪩</div><div class="sp balloons">🎈🎉🎈</div><div class="sp cork">🍾</div>',
     selfie:'<div class="sp camui"><i>● REC</i><b></b></div><div class="sp flash"></div>',truck:'<div class="sp truck">🚚</div><div class="sp box">📦📦</div><div class="sp house">🏠</div>',mail:'<div class="sp env e1">💌</div><div class="sp env e2">💌</div><div class="sp env e3">💌</div><div class="sp env e4">💸</div>',
     flex:'<div class="sp sweat">💦</div><div class="sp spark">✨</div>',
+    space:'<div class="sp stars"></div><div class="sp planet p1">🪐</div><div class="sp planet p2">🌍</div><div class="sp comet">☄️</div><div class="sp ufo">🛸</div><div class="sp alien">👽</div>',
+    void:'<div class="sp stars"></div><div class="sp chunk c1">📉</div><div class="sp chunk c2">🧾</div><div class="sp chunk c3">💸</div><div class="sp vlab">จักรวาลคู่ขนาน ✨</div>',
+    beach:'<div class="sp bsun">☀️</div><div class="sp waves"></div><div class="sp palm">🌴</div><div class="sp umb2">⛱️</div><div class="sp crab">🦀</div><div class="sp ice2">🍦</div>',
+    couch:'<div class="sp tv"><i></i></div><div class="sp lamp2">🛋️</div><div class="sp sofa"></div><div class="sp pop2">🍿</div><div class="sp cat">🐈</div><div class="sp zz2">Zz</div>',
+    fish:'<div class="sp drops"></div><div class="sp reeds">🌾🌾</div><div class="sp dock"></div><div class="sp rod">🎣</div><div class="sp boot">👢</div><div class="sp ripple"></div>',
     laptop:'<div class="sp poster">📈</div><div class="sp shelf">📚 🏆</div><div class="sp bed"></div><div class="sp lap"><div class="scr"><small>🔎 '+o.a.t+'</small><b>'+newsEsc(o.news||'')+'</b></div><div class="kb"></div></div>'}[k]||'';
   if(k==='night'){ const mini='<svg viewBox="0 0 100 50" class="mchart"><polyline points="2,46 18,38 30,40 44,24 58,28 72,10 86,6 98,4" fill="none" stroke="#3fd07a" stroke-width="4" stroke-linejoin="round"/></svg>';
     return '<div class="scene s-night"><div class="panel p1"><div class="lamp">💡</div>'+ch(o.a,'lie')+'<div class="frame sm">'+mini+'</div></div><div class="panel p2"><div class="frame big">'+mini+'<b>$'+o.old.toFixed(0)+'</b><small>3 เดือนก่อน</small></div><div class="tear">💧</div></div><div class="panel p3"><div class="lamp">💡</div>'+ch(o.a,'lie sad')+'<div class="zz">… $'+o.a.px.toFixed(0)+'</div></div></div>'; }
-  const cast=k==='bench'?ch(o.a,'pl sit')+ch(o.b,'pr sit'):k==='deal'?ch(o.a,'pl face')+ch(o.b,'pr face'):k==='tug'?ch(o.a,'pl pull')+ch(o.b,'pr slip'):k==='selfie'?ch(o.a,'pm')+ch(o.b,'pl2')+(o.c?ch(o.c,'pr2'):''):k==='rain'?ch(o.a,'pc sad'):k==='party'?ch(o.a,'pc jump'):k==='flex'?'<div class="flexwrap">'+ch(o.a,'pfx')+ARM_SVG+'</div>':k==='laptop'?ch(o.a,'plap'):ch(o.a,'pc');
+  const cast=k==='bench'?ch(o.a,'pl sit')+ch(o.b,'pr sit'):k==='deal'?ch(o.a,'pl face')+ch(o.b,'pr face'):k==='tug'?ch(o.a,'pl pull')+ch(o.b,'pr slip'):k==='selfie'?ch(o.a,'pm')+ch(o.b,'pl2')+(o.c?ch(o.c,'pr2'):''):k==='rain'?ch(o.a,'pc sad'):k==='party'?ch(o.a,'pc jump'):k==='flex'?'<div class="flexwrap">'+ch(o.a,'pfx')+ARM_SVG+'</div>':k==='laptop'?ch(o.a,'plap'):k==='void'?ch(o.a,'pfl')+ch(o.a,'pgh'):k==='space'?ch(o.a,'pride'):k==='couch'?ch(o.a,'psofa'):k==='fish'?ch(o.a,'pfish sad'):k==='beach'?ch(o.a,'pbeach'):ch(o.a,'pc');
   return '<div class="scene s-'+k+(outdoor?' out':'')+'">'+sky+props+cast+(city&&outdoor?'<div class="sp cityname">📍 '+city.n+'</div>':'')+'</div>'; }
-function openStories(start){ const L=storyList(); if(!L.length) return; let i=start||0, T=null, t0=0; const DUR=5500;
+function openStories(start,L0){ const L=L0||storyList(); if(!L.length) return; let i=start||0, T=null, t0=0; const DUR=5500;
   document.getElementById('story')&&document.getElementById('story').remove();
   const el=document.createElement('div'); el.id='story'; document.body.appendChild(el);
   const mark=t=>{ const s=storySeen(); if(!s.includes(t)) try{ localStorage.setItem('storySeen',JSON.stringify({day:TODAY,t:s.concat([t])})); }catch(e){} };
-  const close=()=>{ clearInterval(T); el.classList.add('out'); setTimeout(()=>el.remove(),200); const fr=document.querySelector('.phscr .sstories'); if(fr){ PH_STACK.pop(); openPhone(PH_STACK.pop()||'feed'); } };
+  const close=()=>{ clearInterval(T); el.classList.add('out'); setTimeout(()=>el.remove(),200); };
   const show=()=>{ if(i<0) i=0; if(i>=L.length){ close(); return; } const o=L[i], d=o.a, H=HQ_AT[d.t], city=H&&CITIES[H.c.city]; mark(d.t);
     el.innerHTML='<div class="stwrap" style="background:'+(SCN_BG[o.k]||SCN_BG.plain)+'"><div class="stbars">'+L.map((_,j)=>'<i><b style="width:'+(j<i?100:0)+'%"></b></i>').join('')+'</div>'
       +'<div class="sthead">'+socAv(d,34)+'<b>'+roleOf(d)+(o.b?' & '+o.b.t:'')+'</b><span>@'+d.t.toLowerCase()+(city?' · 📍 '+city.n:'')+'</span><button type="button" class="stx" aria-label="ปิด">✕</button></div>'
@@ -1385,7 +1467,7 @@ function openStories(start){ const L=storyList(); if(!L.length) return; let i=st
     el.querySelector('.sttap.l').onclick=()=>{ i--; show(); }; el.querySelector('.sttap.r').onclick=()=>{ i++; show(); };
     clearInterval(T); t0=Date.now(); const bar=el.querySelectorAll('.stbars b')[i]; T=setInterval(()=>{ const p=Math.min(1,(Date.now()-t0)/DUR); if(bar) bar.style.width=(p*100)+'%'; if(p>=1){ i++; show(); } },50); };
   requestAnimationFrame(()=>el.classList.add('on')); show(); }
-const PH_APPS=[['feed','🐦','ฟีดเมือง'],['story','📸','สตอรี่'],['drama','📺','ข่าวเช้า'],['deck','🃏','การ์ดของฉัน'],['paper','🗞️','หนังสือพิมพ์'],['quest','🎯','ภารกิจ'],['quiz','❓','ทายใจ'],['school','🏫','โรงเรียน'],['time','⏳','ย้อนเวลา'],['market','📈','ตลาด'],
+const PH_APPS=[['feed','🐦','ฟีดเมือง'],['drama','📺','ข่าวเช้า'],['deck','🃏','การ์ดของฉัน'],['paper','🗞️','หนังสือพิมพ์'],['quest','🎯','ภารกิจ'],['quiz','❓','ทายใจ'],['school','🏫','โรงเรียน'],['time','⏳','ย้อนเวลา'],['market','📈','ตลาด'],
   ['shop','🛍️','ร้านแต่งบ้าน'],['friend','👥','เพื่อน'],['cards','🎴','การ์ดหุ้น'],['table','📊','ตาราง'],['tour','💡','วิธีเล่น'],['settings','⚙️','ตั้งค่า']];
 const PH_DOCK=[['ledger','📒','บัญชีบ้าน'],['deck','🃏','การ์ด'],['drama','📺','ข่าว'],['settings','⚙️','ตั้งค่า']];
 let PH_STACK=[];
@@ -1427,17 +1509,20 @@ function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Dat
       +'<div class="phdock">'+PH_DOCK.map(ico).join('')+'</div></div>';
     scr.querySelector('#phwid').onclick=()=>openPhone('lock');
     scr.querySelectorAll('.pha').forEach(b=>b.onclick=()=>{ const a=b.dataset.a; if(a==='settings') openPhone('set'); else if(a==='feed') openPhone('feed'); else if(a==='story') openStories(0); else { b.classList.add('tap'); phLaunch(()=>menuAct(a),!['ledger','cards','table'].includes(a)); } });
-  } else if(/^(feed|feedmine|prof:|post:|likes:)/.test(page)){
+  } else if(/^(feed|feedmine|prof:|post:|likes:|tag:)/.test(page)){
     const [kind,arg,tab]=page.split(':'), back=PH_STACK.length>1?PH_STACK[PH_STACK.length-2]:'home';
     let title='🐦 ฟีดเมือง', html='';
     if(kind==='feed'||kind==='feedmine') html=feedHTML(kind==='feedmine');
+    else if(kind==='tag'){ title='#'+arg; html=feedHTML(false,arg); }
     else if(kind==='prof'){ const d=socNet().BY[arg]; title=d?roleOf(d):''; html=profHTML(arg,tab||'posts'); }
     else if(kind==='post'){ const p=socPosts().find(x=>x.k===page.slice(5)); title='โพสต์'; html=p?postHTML(p,true):'<div class="phempty">โพสต์หายไปแล้ว</div>'; }
     else if(kind==='likes'){ const p=socPosts().find(x=>x.k===page.slice(6)); title='ถูกใจ'; const lk=p?socLikers(p):[]; html='<div class="sptab"><h4>❤️ ตัวละครที่กดใจ ('+lk.length+')</h4>'+lk.map(o=>{ const rt=p?relType(p.d.t,o.t):null; return '<div class="srow tap" data-u="'+o.t+'">'+socAv(o,40)+'<div><b>'+roleOf(o)+'</b><small>@'+o.t.toLowerCase()+(rt==='f'?' · 🤝 คู่หู':rt==='r'?' · ⚔️ คู่แข่ง (กดใจตอนคุณลง 😏)':'')+'</small></div><span>'+socMood(o).e+'</span></div>'; }).join('')+(p?'<div class="snote">และชาวเมืองอีก '+p.likes.toLocaleString('en-US')+' (ตัวเลขในเกม)</div>':'')+'</div>'; }
     scr.innerHTML=bar+'<div class="phfeed"><div class="sfhead"><button type="button" class="phback">‹</button><b>'+title+'</b><span></span></div><div class="sfscroll">'+html+'</div></div>';
     scr.querySelector('.phback').onclick=()=>{ PH_STACK.pop(); openPhone(PH_STACK.pop()||'home'); };
     const nav=pg=>openPhone(pg);
-    scr.querySelectorAll('.sring').forEach(b=>b.onclick=()=>openStories(+b.dataset.i));
+    scr.querySelectorAll('.stag').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const g=b.dataset.g; if(kind==='tag'){ PH_STACK.pop(); if(g===arg){ nav('feed'); return; } } nav('tag:'+g); });
+    { const imgs=[...scr.querySelectorAll('.spimg')], LS=imgs.map(b=>{ const p=socPosts().find(x=>x.k===b.dataset.k); return p&&p.sc; }).filter(Boolean);
+      imgs.forEach((b,i)=>b.onclick=()=>openStories(i,LS)); const fit=()=>{ const w=imgs[0]&&imgs[0].clientWidth; if(w) scr.style.setProperty('--spv',(w/360).toFixed(4)); }; fit(); requestAnimationFrame(fit); }
     scr.querySelectorAll('.sseg button').forEach(b=>b.onclick=()=>{ PH_STACK.pop(); nav(b.dataset.f==='mine'?'feedmine':'feed'); });
     scr.querySelectorAll('.tap[data-u]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); nav('prof:'+b.dataset.u); });
     scr.querySelectorAll('.scm,.smore').forEach(b=>b.onclick=()=>nav('post:'+b.dataset.k));
