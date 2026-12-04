@@ -1369,7 +1369,10 @@ function postHTML(p,full){ const L=socLiked(), on=L.includes(p.k), lk=socLikers(
 function feedHTML(mineOnly,tag){ let P=socPosts().filter(p=>!mineOnly||p.mine); if(tag) P=P.filter(p=>p.tags&&p.tags.includes('#'+tag));
   let n=0, last=null; P.forEach(p=>{ p._img=p.sc&&n<10&&p.sc.k!==last?(n++,1):0; last=p._img?p.sc.k:null; });   // รูปฉากไม่เกิน 10 โพสต์ (กันหน่วง) · ฉากแบบเดียวกันไม่ติดกัน
   const cnt={}; socPosts().forEach(p=>(p.tags||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1)); const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,10);
-  return (tag?'':'<div class="sseg"><button type="button" data-f="all" aria-pressed="'+!mineOnly+'">ทั้งเมือง</button><button type="button" data-f="mine" aria-pressed="'+!!mineOnly+'">⭐ ที่ติดตาม</button></div>')
+  const sv=storySeen(), SR=P.filter(p=>p.sc).slice(0,20).map(p=>{ p.sc._k=p.k; p.sc._co=p.co; return p.sc; }), seenK=o=>sv.includes(o._k);
+  FEED_ST=SR.filter(o=>!seenK(o)).concat(SR.filter(seenK));   // ยังไม่อ่านขึ้นก่อน
+  const ring=FEED_ST.length?'<div class="sstories">'+FEED_ST.map((o,i)=>{ const b=o._co&&o._co[0]; return '<button type="button" class="sring'+(seenK(o)?' seen':'')+(b?' duo':'')+'" data-i="'+i+'" data-k="'+o._k+'">'+socAv(o.a,52)+(b?socAv(b,26):'')+'<small>'+o.a.t+(b?'+'+b.t:'')+'</small></button>'; }).join('')+'</div>':'';
+  return ring+(tag?'':'<div class="sseg"><button type="button" data-f="all" aria-pressed="'+!mineOnly+'">ทั้งเมือง</button><button type="button" data-f="mine" aria-pressed="'+!!mineOnly+'">⭐ ที่ติดตาม</button></div>')
    +(top.length?'<div class="strend">'+(tag?'':'<span>🔥 กำลังมา</span>')+top.map(([t,c])=>'<button type="button" class="stag'+(tag&&t==='#'+tag?' on':'')+'" data-g="'+t.slice(1)+'">'+t+' <small>'+c+'</small></button>').join('')+'</div>':'')
    +(!mineOnly&&!tag?cityPinHTML():'')
    +(P.length?P.map(p=>postHTML(p,false)).join(''):'<div class="phempty" style="color:#8a93a6">'+(mineOnly?'ยังไม่มีโพสต์จากหุ้นที่คุณติดตาม<br><small>กดติดตาม (= ติดดาว) ในโปรไฟล์หุ้นได้เลย</small>':'ยังไม่มีโพสต์')+'</div>')
@@ -1427,7 +1430,7 @@ function storyList(){ if(STORY_CACHE) return STORY_CACHE; const my=MY_T(), N=soc
     pool.forEach((o,i)=>{ const u=kUse[o.k]||0; if(u>=3) return; const sc=u*10+(rec.includes(o.k)?100:0)+(mine(o)?0:1)+i*.001; if(sc<bs){bs=sc;best=i;} });
     if(best<0) break; const o=pool.splice(best,1)[0]; kUse[o.k]=(kUse[o.k]||0)+1; res.push(o); }
   return STORY_CACHE=res; }
-let STORY_CACHE=null;
+let STORY_CACHE=null, FEED_ST=[];
 function storySeen(){ try{ const g=JSON.parse(localStorage.getItem('storySeen')||'null'); return g&&g.day===TODAY?g.t:[]; }catch(e){ return []; } }
 const SCN_BG={bench:'linear-gradient(#7fc8ff,#c9ecff 58%,#7cc96b 58%)',deal:'linear-gradient(#efe6d8 0 64%,#8a5a3a 64%)',tug:'linear-gradient(#6fbfff,#cdeeff 60%,#8fd16a 60%)',stage:'radial-gradient(ellipse at 50% 30%,#ffe9a8 0,#5a3d7a 38%,#1d1530 72%)',
   rain:'linear-gradient(#4b5566,#6b7a8f 55%,#3d4757)',party:'linear-gradient(160deg,#ff6fb5,#7a4bff 55%,#2b1d5c)',selfie:'linear-gradient(160deg,#ffd36b,#ff8a5c)',truck:'linear-gradient(#7fc8ff,#cdeeff 60%,#9aa3b5 60% 68%,#8fd16a 68%)',mail:'linear-gradient(160deg,#ffe0ec,#ffb3cf)',
@@ -1458,8 +1461,8 @@ function openStories(start,L0){ const L=L0||storyList(); if(!L.length) return; l
   document.getElementById('story')&&document.getElementById('story').remove();
   const el=document.createElement('div'); el.id='story'; document.body.appendChild(el);
   const mark=t=>{ const s=storySeen(); if(!s.includes(t)) try{ localStorage.setItem('storySeen',JSON.stringify({day:TODAY,t:s.concat([t])})); }catch(e){} };
-  const close=()=>{ clearInterval(T); el.classList.add('out'); setTimeout(()=>el.remove(),200); };
-  const show=()=>{ if(i<0) i=0; if(i>=L.length){ close(); return; } const o=L[i], d=o.a, H=HQ_AT[d.t], city=H&&CITIES[H.c.city]; mark(d.t);
+  const close=()=>{ clearInterval(T); el.classList.add('out'); setTimeout(()=>el.remove(),200); const sv=storySeen(); document.querySelectorAll('.phscr .sring[data-k]').forEach(b=>b.classList.toggle('seen',sv.includes(b.dataset.k))); };
+  const show=()=>{ if(i<0) i=0; if(i>=L.length){ close(); return; } const o=L[i], d=o.a, H=HQ_AT[d.t], city=H&&CITIES[H.c.city]; mark(o._k||d.t);
     el.innerHTML='<div class="stwrap" style="background:'+(SCN_BG[o.k]||SCN_BG.plain)+'"><div class="stbars">'+L.map((_,j)=>'<i><b style="width:'+(j<i?100:0)+'%"></b></i>').join('')+'</div>'
       +'<div class="sthead">'+socAv(d,34)+'<b>'+roleOf(d)+(o.b?' & '+o.b.t:'')+'</b><span>@'+d.t.toLowerCase()+(city?' · 📍 '+city.n:'')+'</span><button type="button" class="stx" aria-label="ปิด">✕</button></div>'
       +sceneHTML(o)+(o.top?'<div class="mtop">'+o.top+'</div>':'')+(o.bot?'<div class="mbot">'+o.bot+'</div>':'')+(o.st?'<div class="ststk2">'+o.st+'</div>':'')+'<div class="stcap">'+o.cap+'</div><div class="sttap l"></div><div class="sttap r"></div></div>';
@@ -1522,7 +1525,8 @@ function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Dat
     const nav=pg=>openPhone(pg);
     scr.querySelectorAll('.stag').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const g=b.dataset.g; if(kind==='tag'){ PH_STACK.pop(); if(g===arg){ nav('feed'); return; } } nav('tag:'+g); });
     { const imgs=[...scr.querySelectorAll('.spimg')], LS=imgs.map(b=>{ const p=socPosts().find(x=>x.k===b.dataset.k); return p&&p.sc; }).filter(Boolean);
-      imgs.forEach((b,i)=>b.onclick=()=>openStories(i,LS)); const fit=()=>{ const w=imgs[0]&&imgs[0].clientWidth; if(w) scr.style.setProperty('--spv',(w/360).toFixed(4)); }; fit(); requestAnimationFrame(fit); }
+      imgs.forEach(b=>b.onclick=()=>{ const i=FEED_ST.findIndex(o=>o._k===b.dataset.k); if(i>=0) openStories(i,FEED_ST); else openStories(0,LS.filter(o=>o._k===b.dataset.k)); });
+      scr.querySelectorAll('.sring').forEach(b=>b.onclick=()=>openStories(+b.dataset.i,FEED_ST)); const fit=()=>{ const w=imgs[0]&&imgs[0].clientWidth; if(w) scr.style.setProperty('--spv',(w/360).toFixed(4)); }; fit(); requestAnimationFrame(fit); }
     scr.querySelectorAll('.sseg button').forEach(b=>b.onclick=()=>{ PH_STACK.pop(); nav(b.dataset.f==='mine'?'feedmine':'feed'); });
     scr.querySelectorAll('.tap[data-u]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); nav('prof:'+b.dataset.u); });
     scr.querySelectorAll('.scm,.smore').forEach(b=>b.onclick=()=>nav('post:'+b.dataset.k));
