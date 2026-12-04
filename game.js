@@ -407,22 +407,35 @@ async function diaryHTML(d){ const k=d.t.replace('.','-'), H=await bundleGet('hb
   return rows.reverse().join(''); }
 /* ----- หนังสือพิมพ์เมืองหุ้นประจำวัน ----- */
 function openPaper(){ const W=weatherOf(J.macro), M=cityMood(), cs=Object.entries(M).filter(([,m])=>m.n>=3).sort((a,b)=>b[1].avg-a[1].avg);
-  const all=DATA.filter(d=>d.chg!=null), top=all.slice().sort((a,b)=>b.chg-a.chg)[0], low=all.slice().sort((a,b)=>a.chg-b.chg)[0], nw=DATA.filter(d=>d.nwx&&d.nwx.imp!=null).sort((a,b)=>Math.abs(b.nwx.imp)-Math.abs(a.nwx.imp))[0];
+  if(!document.getElementById('npfont')){ const l=document.createElement('link'); l.id='npfont'; l.rel='stylesheet'; l.href='https://fonts.googleapis.com/css2?family=Itim&display=swap'; document.head.appendChild(l); }   // ฟอนต์ลายมือ (โหลดเฉพาะตอนเปิดหนังสือพิมพ์)
+  const all=DATA.filter(d=>d.chg!=null), top=all.slice().sort((a,b)=>b.chg-a.chg)[0], low=all.slice().sort((a,b)=>a.chg-b.chg)[0], nw=DATA.filter(d=>d.nwx&&d.nwx.imp!=null&&d!==top&&d!==low).sort((a,b)=>Math.abs(b.nwx.imp)-Math.abs(a.nwx.imp))[0];   // ไม่ซ้ำกับดาวเด่น/วันซวย
   const pairs=[]; DATA.forEach(d=>relsFor(d.t).forEach(r=>{ if(d.t<r.other){ const o=DATA.find(x=>x.t===r.other); if(o&&o.chg!=null&&d.chg!=null) pairs.push({a:d,b:o,r}); } }));
   const buddy=pairs.filter(p=>p.r.type==='f'&&p.a.chg>=1&&p.b.chg>=1).sort((x,y)=>(y.a.chg+y.b.chg)-(x.a.chg+x.b.chg))[0], fight=pairs.filter(p=>p.r.type==='r'&&p.a.chg*p.b.chg<0).sort((x,y)=>Math.abs(y.a.chg-y.b.chg)-Math.abs(x.a.chg-x.b.chg))[0];
   const P0=LSget('pred',{list:[]}), mk=P0.list.find(p=>p.t==='^MKT'), dt=new Date(J.updated_at).toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  const sec=(e,t,b)=>'<div style="border-top:2px solid #1d2230;padding:8px 0"><b style="font-size:15px">'+e+' '+t+'</b><div style="font-size:13.5px;line-height:1.6">'+b+'</div></div>';
-  $('#modal').innerHTML='<div class="glass pop" style="background:#fffaf0"><div style="text-align:center;border-bottom:4px double #1d2230;padding-bottom:6px;margin-bottom:6px"><div style="font-family:Georgia,serif;font-size:24px;font-weight:900">🗞️ '+cityName()+'รายวัน</div><small>'+dt+'</small></div>'
-   +sec('','พาดหัว: '+W.t.replace(/^\S+\s/,''),'วันนี้'+cityName()+'อากาศ '+W.t.split(' ')[0]+' เพราะตลาดหุ้นใหญ่ของอเมริกา (S&P 500) เมื่อวาน'+(J.macro.num.spx.d1>=0?'ขึ้น':'ลง')+' '+Math.abs(J.macro.num.spx.d1).toFixed(1)+'%')
-   +(cs.length?sec('🏙️','เมืองไหนคึกคัก',cs[0][0]&&CITIES[cs[0][0]]?'<b>'+CITIES[cs[0][0]].n+'</b> ฉลองใหญ่ เฉลี่ย '+sgn(cs[0][1].avg)+(cs.length>1?' · ส่วน <b>'+CITIES[cs[cs.length-1][0]].n+'</b> เงียบเหงาสุด '+sgn(cs[cs.length-1][1].avg):''):''):'')
-   +(top?sec('🚀','ดาวเด่น','<b>'+roleOf(top)+'</b> ('+top.n+') พุ่ง '+sgn(top.chg)+' แรงที่สุดในเมือง'):'')
-   +(low?sec('😢','วันซวย','<b>'+roleOf(low)+'</b> ('+low.n+') ร่วง '+sgn(low.chg)+' ต้องไปกินไอติมทำใจ'):'')
-   +(nw?sec('📰','ข่าวใหญ่','<b>'+roleOf(nw)+'</b> มีข่าวเรื่อง'+((typeof TOPIC_TH!=='undefined'&&TOPIC_TH[nw.nwx.tp])||'ทั่วไป')+' ราคา'+(nw.nwx.imp>=0?'ขึ้น ':'ลง ')+Math.abs(nw.nwx.imp).toFixed(1)+'%'):'')
-   +(buddy?sec('🤝','คู่หูวันนี้','<b>'+roleOf(buddy.a)+' ('+buddy.a.t+')</b> กับ <b>'+roleOf(buddy.b)+' ('+buddy.b.t+')</b> ขึ้นพร้อมกัน ('+sgn(buddy.a.chg)+' / '+sgn(buddy.b.chg)+') เพราะ'+buddy.r.note):'')
-   +(fight?sec('⚔️','ศึกคู่แข่ง','<b>'+roleOf(fight.a)+' ('+fight.a.t+')</b> '+sgn(fight.a.chg)+' ปะทะ <b>'+roleOf(fight.b)+' ('+fight.b.t+')</b> '+sgn(fight.b.chg)+' · '+fight.r.note):'')
-   +sec('🔮','ทายอากาศพรุ่งนี้',(mk?'คุณทายไว้ว่า '+(mk.dir==='up'?'☀️ ตลาดขึ้น':'🌧️ ตลาดลง')+' · ':'')+'<button class="btn alt" id="pmk" style="margin-top:4px">'+(mk?'เปลี่ยนคำทาย':'ทายเลย')+'</button>')
-   +'<div class="acts"><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
-  $('#modal').classList.add('on'); $('#px').onclick=closeP; $('#pmk').onclick=()=>predict('^MKT','ตลาดหุ้นอเมริกา (อากาศเมือง)',J.macro.num.spx.v); }
+  const pc=v=>'<span class="'+(v>=0?'up':'dn')+'">'+sgn(v)+'</span>';
+  // เส้นยึกยือแทนตัวหนังสือ (เหมือนข่าวที่อ่านไม่ออก)
+  const scr=(n,seed)=>{ const r=rng('np'+seed+TODAY); let s='<svg class="npscr" viewBox="0 0 300 '+(n*26)+'" aria-hidden="true">'; for(let i=0;i<n;i++){ const y=14+i*26, w=i===n-1?120+r()*90:250+r()*45; let d='M'+(4+r()*6).toFixed(0)+' '+y, x=8; while(x<w){ const st=6+r()*8, k=r(); if(k<.35) d+=' c'+(st*.2).toFixed(1)+' -'+(7+r()*6).toFixed(1)+' '+(st*.9).toFixed(1)+' -'+(7+r()*6).toFixed(1)+' '+st.toFixed(1)+' 0'; else if(k<.55) d+=' c'+(st*.6).toFixed(1)+' -9 '+(-st*.3).toFixed(1)+' -9 '+st.toFixed(1)+' 0'; else d+=' q'+(st/2).toFixed(1)+' '+((r()-.3)*12).toFixed(1)+' '+st.toFixed(1)+' '+((r()-.5)*3).toFixed(1); x+=st; if(r()<.1){ x+=10; d+=' m10 0'; } } s+='<path d="'+d+'" fill="none" stroke="#1d2230" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'; } return s+'</svg>'; };
+  const panel=(bg,inner,ico)=>'<div class="nppanel" style="background:'+bg+'">'+(ico?'<span class="ico">'+ico+'</span>':'')+inner+'</div>';
+  const col=(pnl,cap,extra)=>'<div class="npcol">'+pnl+'<div class="npcap">'+cap+'</div>'+(extra||'')+'</div>';
+  const C=d=>charSVG(d);
+  const cityT=cs.length&&CITIES[cs[0][0]]?'<b>'+CITIES[cs[0][0]].n+'</b> ฉลองใหญ่ เฉลี่ย '+pc(cs[0][1].avg)+(cs.length>1?' ส่วน <b>'+CITIES[cs[cs.length-1][0]].n+'</b> เงียบเหงาสุด '+pc(cs[cs.length-1][1].avg):''):'';
+  const topRow='<div class="npgrid">'
+    +col(panel('#5161b5',top?C(top):'','⭐'),top?'#1: ดาวเด่น<br><b>'+roleOf(top)+'</b> ('+top.t+') พุ่ง '+pc(top.chg):'#1: วันนี้ยังไม่มีดาวเด่น')
+    +col(panel('#a8714e',low?C(low):'','🌧️'),low?'#2: วันซวย<br><b>'+roleOf(low)+'</b> ('+low.t+') ร่วง '+pc(low.chg):'#2: วันนี้ไม่มีใครซวย')
+    +col(panel('#e2a93a',nw?C(nw):'','📰'),nw?'#3: ข่าวใหญ่<br><b>'+roleOf(nw)+'</b> ข่าวเรื่อง'+((typeof TOPIC_TH!=='undefined'&&TOPIC_TH[nw.nwx.tp])||'ทั่วไป')+' '+pc(nw.nwx.imp):'#3: วันนี้ข่าวเงียบ')
+    +'</div>';
+  const botRow='<div class="npgrid npgray">'
+    +col(panel('#ddd',buddy?'<div class="two">'+C(buddy.a)+C(buddy.b)+'</div>':'','🤝'),buddy?'คู่หูวันนี้':'คู่หูวันนี้: ยังไม่มี',(buddy?'<div class="nptxt"><b>'+buddy.a.t+'</b> '+pc(buddy.a.chg)+' กับ <b>'+buddy.b.t+'</b> '+pc(buddy.b.chg)+' ขึ้นพร้อมกัน เพราะ'+buddy.r.note+'</div>':'')+scr(3,'a'))
+    +'<div class="npcol"><div class="npcap" style="margin-top:2px">พาดหัว: '+W.t.replace(/^\S+\s/,'')+'</div><div class="nptxt">วันนี้'+cityName()+'อากาศ '+W.t.split(' ')[0]+' เพราะตลาดหุ้นใหญ่ของอเมริกา (S&P 500) เมื่อวาน'+(J.macro.num.spx.d1>=0?'ขึ้น':'ลง')+' '+Math.abs(J.macro.num.spx.d1).toFixed(1)+'%'+(cityT?' · '+cityT:'')+'</div>'+scr(6,'b')+'</div>'
+    +col(panel('#ddd',fight?'<div class="two">'+C(fight.a)+C(fight.b)+'</div>':'','⚔️'),fight?'ศึกคู่แข่ง':'ศึกคู่แข่ง: วันนี้สงบ',(fight?'<div class="nptxt"><b>'+fight.a.t+'</b> '+pc(fight.a.chg)+' ปะทะ <b>'+fight.b.t+'</b> '+pc(fight.b.chg)+' · '+fight.r.note+'</div>':'')+scr(3,'c'))
+    +'</div>';
+  $('#modal').innerHTML='<div class="npwrap"><div class="npaper" role="document"><button class="npx" id="px" type="button" aria-label="ปิด">✕</button>'
+    +'<div class="npmast"><span class="nptick l">||||</span><div class="npseal" aria-hidden="true">🦉</div><span class="nptick r">||||</span></div>'
+    +'<div class="npttl">'+cityName()+'รายวัน</div><div class="npdate">'+dt+' · โดยคุณฮูก</div><div class="nprule"></div>'
+    +topRow+'<div class="nprule"></div>'+botRow
+    +'<div class="npacts"><button class="btn" id="pmk" type="button">🔮 '+(mk?'ทายไว้: '+(mk.dir==='up'?'☀️ ขึ้น':'🌧️ ลง')+' · เปลี่ยน':'ทายตลาดพรุ่งนี้')+'</button><button class="btn alt" id="px2" type="button">ปิด</button></div>'
+    +'</div></div>';
+  $('#modal').classList.add('on'); $('#px').onclick=closeP; $('#px2').onclick=closeP; $('#pmk').onclick=()=>predict('^MKT','ตลาดหุ้นอเมริกา (อากาศเมือง)',J.macro.num.spx.v); }
 /* ----- ฤดูกาล: ธ.ค.–ก.พ. มีหิมะ ----- */
 const WINTER=[11,0,1].includes(new Date().getMonth());
 /* ----- เพื่อน: แชร์บ้าน / ดูบ้านเพื่อน / ลีก / ของขวัญ ----- */

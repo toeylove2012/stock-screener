@@ -269,6 +269,34 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
   .portraits{top:110px!important}
   #emptyBox .empty{margin-bottom:80px}
 }
+
+/* ===== หนังสือพิมพ์ (สไตล์การ์ตูนวาดมือ) ===== */
+.modal:has(.npwrap){background:rgba(120,160,190,.35);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);padding:10px}
+.npwrap{perspective:1400px;width:min(980px,100%);max-height:calc(100vh - 20px);display:flex}
+.npaper{position:relative;flex:1;overflow:auto;max-height:calc(100vh - 20px);background:#f1ece2;color:#1d2230;border:4px solid #1d2230;border-radius:22px 34px 16px 28px/26px 18px 30px 20px;box-shadow:10px 14px 0 rgba(29,34,48,.18),0 30px 60px rgba(0,0,0,.25);
+  transform:rotateX(4deg) rotate(-1.2deg);transform-origin:50% 0;padding:14px 22px 18px;font-family:"Itim","Mali","IBM Plex Sans Thai",system-ui,sans-serif;scrollbar-width:thin}
+.npaper::after{content:"";position:absolute;right:-4px;top:-4px;width:46px;height:46px;background:linear-gradient(225deg,#9fd8ff 0 50%,#ddd6c8 50%);border-left:4px solid #1d2230;border-bottom:4px solid #1d2230;border-radius:0 30px 0 14px}
+.npmast{position:relative;margin:26px 6px 4px;height:58px;border:3.5px solid #1d2230;border-radius:12px 20px 10px 16px;background:#fff}
+.npmast:after{content:"";position:absolute;left:10px;right:10px;bottom:-12px;border-bottom:3px solid #1d2230}
+.npseal{position:absolute;left:50%;top:-34px;transform:translateX(-50%);width:92px;height:92px;border-radius:50%;background:#f7c948;border:4px solid #6b2b1f;box-shadow:0 0 0 5px #f1ece2,0 0 0 8px #6b2b1f;display:grid;place-items:center;font-size:50px;line-height:1}
+.nptick{position:absolute;bottom:-11px;font-size:11px;letter-spacing:1px;font-weight:900;line-height:1}.nptick.l{left:22%}.nptick.r{right:12%}
+.npmast:before{content:"";position:absolute;left:12px;right:12px;top:10px;border-top:2px solid #1d2230;border-radius:40px}
+.npttl{text-align:center;margin:20px 0 0;font-size:22px;letter-spacing:.5px}.npdate{text-align:center;font-size:13px;color:#5b6477;margin-bottom:6px}
+.nprule{border-top:2.5px solid #1d2230;margin:6px 4px 12px;position:relative}.nprule:before{content:"";position:absolute;left:0;right:0;top:3px;border-top:1.5px solid #1d2230}
+.npgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+.npcol{padding:0 14px;border-left:2.5px solid #1d2230}.npcol:first-child{border-left:0}
+.nppanel{border:4px solid #1d2230;border-radius:6px 10px 4px 8px;height:150px;display:grid;place-items:center;position:relative;overflow:hidden;transform:rotate(-.6deg)}
+.npcol:nth-child(2) .nppanel{transform:rotate(.5deg)}.npcol:nth-child(3) .nppanel{transform:rotate(-.3deg)}
+.nppanel .ch{width:120px;height:120px}.nppanel .two{display:flex;gap:0}.nppanel .two .ch{width:96px;height:96px}
+.nppanel .ico{position:absolute;font-size:34px;top:8px}
+.npcap{font-size:19px;line-height:1.25;margin:10px 2px 14px;min-height:52px}.npcap b{font-weight:400}.npcap .up{color:#13824e}.npcap .dn{color:#c2303f}
+.npgray .nppanel{background:#e9e6df repeating-radial-gradient(circle at 0 0,rgba(0,0,0,.07) 0 1px,transparent 1px 4px);filter:grayscale(1) contrast(1.05);height:130px}
+.npscr{display:block;width:100%;height:auto;margin:4px 0}
+.nptxt{font-size:15.5px;line-height:1.45;margin:2px 2px 6px}
+.npacts{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}.npacts .btn{font-family:inherit;font-size:16px}
+.npx{position:absolute;right:52px;top:10px;z-index:2;width:36px;height:36px;border-radius:50%;border:3px solid #1d2230;background:#fff;font-size:17px;cursor:pointer;font-family:inherit}
+@media (max-width:640px){.npaper{padding:10px 12px 14px;transform:rotate(-.8deg)}.npcol{padding:0 6px}.nppanel{height:96px}.nppanel .ch{width:82px;height:82px}.nppanel .two .ch{width:58px;height:58px}.nppanel .ico{font-size:22px;top:4px}
+  .npcap{font-size:14px;min-height:0;margin:6px 0 10px}.npgrid.npgray{grid-template-columns:1fr}.npgray .npcol{border-left:0;border-top:2px dashed #1d2230;padding:8px 0}.npgray .npcol:first-child{border-top:0}.npgray .nppanel{height:100px}.npttl{font-size:18px}.npseal{width:74px;height:74px;font-size:40px;top:-28px}}
 </style>
 </head>
 <body>
