@@ -1,8 +1,15 @@
 name: อัปเดตข้อมูลหุ้นรายวัน
 on:
   schedule:
-    - cron: "30 22 * * 1-5"   # 05:30 น. เวลาไทย วันอังคาร-เสาร์ (หลังตลาดสหรัฐปิด)
-  workflow_dispatch: {}
+    - cron: "30 22 * * 1-5"   # รอบใหญ่ 05:30 น. เวลาไทย วันอังคาร-เสาร์ (หลังตลาดสหรัฐปิด)
+    - cron: "5 14-21 * * 1-5"  # รอบเบาทุกชั่วโมงช่วงตลาดสหรัฐเปิด (ราว 21:00-04:00 น. เวลาไทย): ราคาล่าสุด + ข่าว
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "full = รอบใหญ่ทั้งหมด · light = ราคาล่าสุด + ข่าว"
+        default: full
+        type: choice
+        options: [full, light]
 permissions:
   contents: write
   pages: write
@@ -24,17 +31,40 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt
-      - run: python scripts/update.py
+      - name: เลือกรอบ (ใหญ่/เบา)
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" != "30 22 * * 1-5" ]; then echo "MODE=light" >> $GITHUB_ENV;
+          elif [ "${{ inputs.mode }}" = "light" ]; then echo "MODE=light" >> $GITHUB_ENV; else echo "MODE=full" >> $GITHUB_ENV; fi
+      - name: ดึงราคาย้อนหลังจากแคชของรอบใหญ่
+        uses: actions/cache/restore@v4
+        with:
+          path: history
+          key: hist-${{ github.run_id }}
+          restore-keys: hist-
+      - name: รอบเบา (ราคาล่าสุด + ข่าว + มหภาค)
+        if: env.MODE == 'light'
+        run: python scripts/light.py
+      - if: env.MODE == 'full'
+        run: python scripts/update.py
+      - name: เก็บราคาย้อนหลังไว้ให้รอบเบา
+        if: env.MODE == 'full'
+        uses: actions/cache/save@v4
+        with:
+          path: history
+          key: hist-${{ github.run_id }}
       - name: ปฏิทินงบ/ปันผล
+        if: env.MODE == 'full'
         continue-on-error: true
         timeout-minutes: 10
         run: python scripts/events.py
       - name: GIF แซวในฟีด (GIPHY · ต้องมี secret GIPHY_KEY)
+        if: env.MODE == 'full'
         continue-on-error: true
         env:
           GIPHY_KEY: ${{ secrets.GIPHY_KEY }}
         run: python scripts/gifs.py
       - name: บันทึกเหตุการณ์ให้ฟีดเล่าต่อ (เก็บ 45 วัน)
+        if: env.MODE == 'full'
         continue-on-error: true
         run: python scripts/feedlog.py
       - name: บันทึก data.json (ราคาย้อนหลังไม่เก็บใน git จะส่งขึ้นเว็บโดยตรง)
@@ -42,7 +72,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for f in data.json events.json data/tr_th.json feedlog.json data/gifs.json; do if [ -f "$f" ]; then git add "$f"; fi; done
-          git diff --staged --quiet || git commit -m "อัปเดตข้อมูลหุ้น $(date -u +%F)"
+          git diff --staged --quiet || git commit -m "อัปเดตข้อมูลหุ้น $(date -u +%F) ($MODE)"
           if ! git pull --rebase -q origin main; then git rebase --abort || true; echo "ชนกับรอบอื่น ใช้ข้อมูลใหม่ของรอบนี้ส่งเว็บต่อ"; fi
           git push origin HEAD:main || echo "push ไม่สำเร็จ ข้ามไปส่งเว็บต่อ"
       - name: รวมไฟล์เว็บ

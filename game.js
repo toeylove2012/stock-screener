@@ -1801,7 +1801,7 @@ function profileHTML(o,name,me){ const s=profStats(o), L=lvOf(s), A=ACH.map(a=>{
    +'<div class="stmshow"><h4>🏆 ความสำเร็จทั้งหมด</h4><div class="stmach">'+A.sort((a,b)=>b.ok-a.ok||(b.c/b.need)-(a.c/a.need)).map(a=>'<div class="'+(a.ok?'ok':'')+'"><i>'+a.e+'</i><div><b>'+a.n+'</b><small>'+a.d+'</small>'+(a.ok?'':'<u><s style="width:'+(a.c/a.need*100).toFixed(0)+'%"></s></u><em>'+a.c+'/'+a.need+'</em>')+'</div></div>').join('')+'</div></div></div>'; }
 function myProfileData(){ const o={}; ['streak','school','quiz','pred','pfPct','friends','wl','yard','decor','cups','trophy','coins','cityName'].forEach(k=>{ const v=localStorage.getItem(k); if(v!=null) o[k]=v; }); try{ PF.publish(); o.pfPct=localStorage.getItem('pfPct'); }catch(e){} return o; }
 /* ---------- ⚔️ ศึกคู่แข่งประจำเดือน (หลอดเลือดแบบตีบอส) ---------- */
-const HIST={}; const histOf=t=>HIST[t]||(HIST[t]=fetch('history/'+t.replace('.','-')+'.json').then(r=>r.ok?r.json():null).catch(()=>null));
+const HIST={}; const histOf=t=>HIST[t]||(HIST[t]=(typeof bundleGet==='function'?bundleGet('hb',t.replace('.','-')):Promise.resolve(null)).then(h=>h||fetch('history/'+t.replace('.','-')+'.json').then(r=>r.ok?r.json():null)).catch(()=>null));
 function rivalPairs(){ const my=MY_T(), BY={}, L=[], seen=new Set(); DATA.forEach(d=>BY[d.t]=d);
   DATA.forEach(d=>relsFor(d.t).forEach(r=>{ if(r.type!=='r') return; const o=BY[r.other]; if(!o) return; const k=[d.t,o.t].sort().join('|'); if(seen.has(k)) return; seen.add(k); L.push({a:d,b:o,note:r.note,w:(my.has(d.t)||my.has(o.t)?1e6:0)+(d.mc||0)+(o.mc||0)}); }));
   return L.sort((x,y)=>y.w-x.w).slice(0,10); }
