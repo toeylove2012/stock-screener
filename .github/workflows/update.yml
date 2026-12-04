@@ -29,6 +29,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
         run: python scripts/events.py
+      - name: GIF แซวในฟีด (GIPHY · ต้องมี secret GIPHY_KEY)
+        continue-on-error: true
+        env:
+          GIPHY_KEY: ${{ secrets.GIPHY_KEY }}
+        run: python scripts/gifs.py
       - name: บันทึกเหตุการณ์ให้ฟีดเล่าต่อ (เก็บ 45 วัน)
         continue-on-error: true
         run: python scripts/feedlog.py
@@ -36,7 +41,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json events.json data/tr_th.json feedlog.json 2>/dev/null || git add data.json
+          for f in data.json events.json data/tr_th.json feedlog.json data/gifs.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           git diff --staged --quiet || git commit -m "อัปเดตข้อมูลหุ้น $(date -u +%F)"
           if ! git pull --rebase -q origin main; then git rebase --abort || true; echo "ชนกับรอบอื่น ใช้ข้อมูลใหม่ของรอบนี้ส่งเว็บต่อ"; fi
           git push origin HEAD:main || echo "push ไม่สำเร็จ ข้ามไปส่งเว็บต่อ"
@@ -47,6 +52,7 @@ jobs:
           cp *.html *.js data.json _site/
           [ -f events.json ] && cp events.json _site/
           [ -f feedlog.json ] && cp feedlog.json _site/
+          if [ -f data/gifs.json ]; then mkdir -p _site/data && cp data/gifs.json _site/data/; fi
           cp manifest.webmanifest _site/ && cp -r icons _site/icons && cp og.png _site/
           sed -i -E 's/<script src="([a-z_]+\.js)"/<script src="\1?v='"$GITHUB_RUN_ID"'"/g' _site/*.html
           cp -r vendor _site/vendor

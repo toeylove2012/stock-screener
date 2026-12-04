@@ -1246,7 +1246,11 @@ const SOC_UP=['วันนี้พุ่ง {p} 🚀 ขอบคุณทุ�
 const SOC_DN=['วันนี้ร่วง {p} 😭 ขอกินไอติมทำใจก่อน 🍦','{p}... เป็นวันที่ยาวนาน 🌧️ พรุ่งนี้เอาใหม่','โดนเทขาย {p} ใจเย็นๆ นะทุกคน 🫠','{p} เจ็บแต่ไม่จบ 💪'];
 /* สติกเกอร์ของเมืองเราเอง (ไม่ใช้ GIF/มีมของคนอื่น) */
 const STK={moon:['🚀🌕','To the moon!'],ice:['🍦😭','กินไอติมทำใจ'],fine:['🔥☕','ทุกอย่างโอเค'],smug:['😏💅','ว่าแล้ว'],hug:['🫂💛','กอดๆ'],clap:['👏✨','ปรบมือ'],pop:['🍿👀','ขอนั่งดู'],gem:['💎🙌','ถือยาว'],cry:['😭🌧️','เสียใจด้วย (มั้ง)'],flex:['💪😤','รอดูพรุ่งนี้']};
-const stkHTML=k=>STK[k]?'<span class="sstk"><b>'+STK[k][0]+'</b><small>'+STK[k][1]+'</small></span>':'';
+let GIFS=null; fetch('data/gifs.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{ GIFS=j&&j.gifs||null; }).catch(()=>{});
+/* คอมเมนต์แซว: ถ้ามี GIF จริงจาก GIPHY ใช้ GIF (ต้องแสดง Powered By GIPHY) ไม่งั้นใช้สติกเกอร์อีโมจิ */
+const stkHTML=(k,seed)=>{ const G=GIFS&&GIFS[k]; if(G&&G.length&&seed){ const g=G[Math.abs(hqSeed(seed))%G.length], h=Math.round(120*g.h/Math.max(1,g.w));
+    return '<span class="sgif"><img src="'+g.u+'" width="120" height="'+h+'" alt="'+(STK[k]?STK[k][1]:'GIF')+'" loading="lazy" decoding="async"><small>Powered By GIPHY</small></span>'; }
+  return STK[k]?'<span class="sstk"><b>'+STK[k][0]+'</b><small>'+STK[k][1]+'</small></span>':''; };
 /* เครือข่าย: ใครตามใคร = คู่หู/คู่ค้า + คู่แข่ง (ตามดูเชิงกลยุทธ์) + บริษัทใหญ่ในกลุ่มเดียวกัน */
 let SOC_NET=null;
 function socNet(){ if(SOC_NET) return SOC_NET; const BY={}, fol={}, fan={}; DATA.forEach(d=>{ BY[d.t]=d; fol[d.t]=new Set(); fan[d.t]=new Set(); });
@@ -1363,7 +1367,7 @@ function postHTML(p,full){ const L=socLiked(), on=L.includes(p.k), lk=socLikers(
     +(p.link?'<a class="slink" href="'+newsEsc(p.link.u||'#')+'" target="_blank" rel="noopener noreferrer"><b>'+newsEsc(p.link.t)+'</b><small>'+newsEsc(p.link.p||'')+' ↗</small></a>':'')
     +(p.d.chg!=null?'<div class="schips">'+[p.d].concat(co||[]).map(o=>'<div class="schip '+((p.wk?o.tech.r5:o.chg)>=0?'up':'dn')+'">'+(co?o.t+' ':'')+'$'+(o.px||0).toFixed(2)+' · '+(p.wk?sgn(o.tech.r5)+' สัปดาห์นี้':sgn(o.chg))+'</div>').join('')+'</div>':'')
     +(lk.length?'<button type="button" class="slikers" data-k="'+p.k+'">❤️ ถูกใจโดย <b>'+nm+'</b>'+(lk.length>2||p.likes>2?' และอีก '+(p.likes+lk.length-2).toLocaleString('en-US'):'')+'</button>':'')
-    +(full?(p.rp.length?'<div class="sreps full">'+p.rp.map(r=>'<div class="srep">'+socAv(r.d,30,1)+'<div class="srb"><div>'+socName(r.d)+' <span>@'+r.d.t.toLowerCase()+'</span></div><div>'+r.t+'</div>'+stkHTML(r.s)+'</div></div>'+(r.back?'<div class="srep sub">'+socAv(p.d,26,1)+'<div class="srb"><div>'+socName(p.d)+' <span>ตอบกลับ @'+r.d.t.toLowerCase()+'</span></div><div>'+r.back+'</div></div></div>':'')).join('')+'</div>':'<div class="snote">ยังไม่มีใครคอมเมนต์</div>')
+    +(full?(p.rp.length?'<div class="sreps full">'+p.rp.map(r=>'<div class="srep">'+socAv(r.d,30,1)+'<div class="srb"><div>'+socName(r.d)+' <span>@'+r.d.t.toLowerCase()+'</span></div><div>'+r.t+'</div>'+stkHTML(r.s,p.k+r.d.t)+'</div></div>'+(r.back?'<div class="srep sub">'+socAv(p.d,26,1)+'<div class="srb"><div>'+socName(p.d)+' <span>ตอบกลับ @'+r.d.t.toLowerCase()+'</span></div><div>'+r.back+'</div></div></div>':'')).join('')+'</div>':'<div class="snote">ยังไม่มีใครคอมเมนต์</div>')
       :(p.rp.length?'<div class="sreps">'+p.rp.slice(0,1).map(r=>'<div class="srep">'+socAv(r.d,24,1)+'<span><b>@'+r.d.t.toLowerCase()+'</b> '+r.t+' '+(STK[r.s]?STK[r.s][0]:'')+'</span></div>').join('')+(p.rp.length>1?'<button type="button" class="smore" data-k="'+p.k+'">ดูคอมเมนต์ทั้งหมด '+p.rp.length+' รายการ</button>':'')+'</div>':''))
     +'<div class="sact"><button type="button" class="scm" data-k="'+p.k+'">💬 '+p.rp.length+'</button><button type="button" class="slike'+(on?' on':'')+'" data-k="'+p.k+'" data-l="'+p.likes+'">'+(on?'❤️':'🤍')+' '+(p.likes+lk.length+(on?1:0)).toLocaleString('en-US')+'</button></div></div></article>'; }
 function feedHTML(mineOnly,tag){ let P=socPosts().filter(p=>!mineOnly||p.mine); if(tag) P=P.filter(p=>p.tags&&p.tags.includes('#'+tag));
