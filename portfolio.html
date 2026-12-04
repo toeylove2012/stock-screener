@@ -153,6 +153,9 @@ header small{display:block;font-size:12px;color:var(--mut);font-weight:500}
 .msec button[aria-pressed="true"]{background:var(--ink);color:#fff}body.th-on .msec button[aria-pressed="true"]{background:var(--th1)}
 body[data-msec=sum] #main .card[data-s]:not([data-s=sum]),body[data-msec=hold] #main .card[data-s]:not([data-s=hold]),body[data-msec=div] #main .card[data-s]:not([data-s=div]),body[data-msec=tool] #main .card[data-s]:not([data-s=tool]),body[data-msec=lg] #main .card[data-s]:not([data-s=lg]){display:none}
 header small{display:none}}
+.sug{position:absolute;z-index:50;background:#fff;border:1.5px solid #dde1ea;border-radius:14px;box-shadow:0 12px 30px rgba(20,30,60,.18);overflow:hidden;max-height:min(330px,46vh);overflow-y:auto}
+.sug button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;font:inherit;text-align:left;padding:9px 12px;cursor:pointer;border-bottom:1px solid #f0f2f7;color:var(--ink)}.sug button:last-child{border-bottom:0}
+.sug button:hover,.sug button.hi{background:#f4f1ff}.sug b{min-width:52px;font-size:15px}.sug span{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;flex-direction:column}.sug small{font-size:11px;color:var(--mut)}.sug em{font-style:normal;font-size:12.5px;font-weight:700}
 </style>
 </head>
 <body>
@@ -187,6 +190,26 @@ const FX=((J.macro||{}).num||{}).thb, RATE=FX&&FX.v>0?FX.v:null;
 let DDATE=(J.updated_at||'').slice(0,10);
 window.PF_DATA=DATA; window.PF_DATE=DDATE;
 const role=d=>{ const p=typeof personaOf==='function'&&personaOf(d); return p?p.role:d.n; };
+/* รายชื่อหุ้นแนะนำใต้ช่องพิมพ์ (แทน datalist ที่ Chrome บนมือถือมักไม่แสดง) · ใช้กับทุกช่องที่มี list="tk" */
+(function(){ let box=null, cur=null, hi=-1, items=[];
+  const close=()=>{ if(box) box.remove(); box=null; cur=null; hi=-1; };
+  const match=q=>{ q=q.trim().toUpperCase(); if(!q) return []; const ql=q.toLowerCase(), a=[], b=[], c=[];
+    DATA.forEach(d=>{ if(d.t.startsWith(q)) a.push(d); else if((d.n||'').toLowerCase().includes(ql)) b.push(d); else if(String(role(d)).toLowerCase().includes(ql)) c.push(d); });
+    const bySize=(x,y)=>(y.mc||0)-(x.mc||0); a.sort((x,y)=>(y.t===q)-(x.t===q)||bySize(x,y)); b.sort(bySize); c.sort(bySize); return a.concat(b,c).slice(0,8); };
+  const pick=d=>{ const inp=cur; close(); inp.value=d.t; inp.dispatchEvent(new Event('input',{bubbles:true})); inp.dispatchEvent(new Event('change',{bubbles:true})); };
+  const show=inp=>{ items=match(inp.value); if(!items.length||(items.length===1&&items[0].t===inp.value.trim().toUpperCase())){ if(box) box.remove(); box=null; return; }
+    cur=inp; if(!box){ box=document.createElement('div'); box.className='sug'; box.setAttribute('role','listbox'); }
+    const par=inp.parentElement; if(getComputedStyle(par).position==='static') par.style.position='relative'; if(box.parentElement!==par) par.appendChild(box);
+    box.style.top=(inp.offsetTop+inp.offsetHeight+4)+'px'; box.style.left=inp.offsetLeft+'px'; box.style.width=inp.offsetWidth+'px'; hi=-1;
+    box.innerHTML=items.map((d,i)=>'<button type="button" role="option" data-i="'+i+'"><b>'+d.t+'</b><span>'+esc(d.n||'')+'<small>'+esc(role(d))+'</small></span><em class="'+((d.chg||0)>=0?'up':'dn')+'">$'+(d.px!=null?d.px.toFixed(2):'—')+'</em></button>').join('');
+    box.querySelectorAll('button').forEach(b=>{ b.onpointerdown=e=>{ e.preventDefault(); pick(items[+b.dataset.i]); }; }); };
+  document.addEventListener('focusin',e=>{ const t=e.target; if(t.matches&&t.matches('input[list="tk"],input[data-sug]')){ if(t.getAttribute('list')){ t.removeAttribute('list'); t.dataset.sug='1'; } if(t.value) show(t); } });
+  document.addEventListener('input',e=>{ const t=e.target; if(t.dataset&&t.dataset.sug) show(t); });
+  document.addEventListener('focusout',e=>{ if(e.target===cur) setTimeout(close,150); });
+  document.addEventListener('keydown',e=>{ if(!box||e.target!==cur) return; const bs=box.querySelectorAll('button');
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); hi=(hi+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length; bs.forEach((b,i)=>b.classList.toggle('hi',i===hi)); }
+    else if(e.key==='Enter'&&hi>=0){ e.preventDefault(); pick(items[hi]); } else if(e.key==='Escape') close(); });
+})();
 let MSEC='sum', st=PF.load(), view=st.cur, range='3M', cmp=false, hide=localStorage.getItem('pfHide')==='1', openT=null;
 const port=()=>st.ports.find(p=>p.id===st.cur);
 const save=()=>{ PF.save(st); };
