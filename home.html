@@ -408,6 +408,45 @@ body.haspeek .dpad{right:130px!important}body.haspeek #citynav{right:130px!impor
 .mailhot .mcnt{position:absolute;right:-4px;top:-6px;background:#e2455f;color:#fff;font-size:12px;border-radius:999px;padding:1px 7px;border:2px solid #fff}.mailhot .mcnt:empty{display:none}
 .mailhot .doorsign{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);white-space:nowrap}
 .mailhot.ping{animation:mping .6s ease}@keyframes mping{30%{scale:1.25}60%{scale:.95}}
+
+/* ===== ฉากสตอรี่ ===== */
+.scene{position:absolute;inset:0;overflow:hidden}.scene .sp{position:absolute;pointer-events:none}
+.scc{position:absolute;width:44%;bottom:30%;filter:drop-shadow(0 12px 18px rgba(0,0,0,.28))}.scc svg{width:100%;height:auto;display:block}
+.scc.pc{left:28%;width:46%;bottom:30%;animation:scbob 2.2s ease-in-out infinite}.scc.pl{left:6%}.scc.pr{right:6%}
+.scc.pm{left:30%;width:40%;bottom:34%;z-index:2}.scc.pl2{left:2%;width:36%;bottom:30%;transform:rotate(-8deg)}.scc.pr2{right:2%;width:36%;bottom:30%;transform:rotate(8deg)}
+@keyframes scbob{50%{transform:translateY(-8px)}}
+/* ม้านั่ง: นั่งเอียงเข้าหากัน */
+.s-bench .bench{left:10%;right:10%;bottom:27%;height:9%;background:repeating-linear-gradient(90deg,#a8713e 0 18%,#8a5a2e 18% 20%);border-radius:8px;box-shadow:0 22px 0 -14px #5a3a1e,inset 0 -6px 0 rgba(0,0,0,.15)}
+.s-bench .tree{font-size:90px;bottom:36%}.s-bench .tree.l{left:-6%}.s-bench .tree.r{right:-6%}.s-bench .heart{left:46%;bottom:62%;font-size:40px;animation:sheart 1.6s ease-in-out infinite}
+.s-bench .sit{width:40%;bottom:30%}.s-bench .pl.sit{left:12%;transform:rotate(8deg);transform-origin:bottom right;animation:lean1 2.4s ease-in-out infinite}.s-bench .pr.sit{right:12%;transform:rotate(-8deg);transform-origin:bottom left;animation:lean2 2.4s ease-in-out infinite}
+@keyframes lean1{50%{transform:rotate(12deg)}}@keyframes lean2{50%{transform:rotate(-12deg)}}@keyframes sheart{50%{transform:translateY(-14px) scale(1.15)}}
+/* เซ็นสัญญา */
+.s-deal .window{left:50%;top:14%;transform:translateX(-50%);font-size:70px;opacity:.5}.s-deal .table{left:0;right:0;bottom:22%;height:12%;background:#6b4226;box-shadow:inset 0 8px 0 #8a5a3a}
+.s-deal .paper{left:40%;bottom:30%;font-size:34px}.s-deal .shake{left:41%;bottom:52%;font-size:56px;animation:shake .5s ease-in-out infinite alternate}.s-deal .face{bottom:32%;width:40%}
+@keyframes shake{to{transform:translateY(-6px) rotate(-6deg)}}
+/* ชักเย่อ */
+.s-tug .rope{left:20%;right:20%;bottom:42%;height:6px;background:repeating-linear-gradient(90deg,#c9a66b 0 8px,#a8824a 8px 16px);border-radius:3px;animation:rope 1.2s ease-in-out infinite alternate}
+.s-tug .flag{left:44%;bottom:43%;font-size:34px;animation:flag 1.2s ease-in-out infinite alternate}.s-tug .pull{transform:rotate(-14deg);animation:pull 1.2s ease-in-out infinite alternate}.s-tug .slip{transform:rotate(12deg);animation:slip 1.2s ease-in-out infinite alternate}
+@keyframes rope{to{transform:translateX(-14px)}}@keyframes flag{to{transform:translateX(-26px)}}@keyframes pull{to{transform:rotate(-20deg) translateX(-8px)}}@keyframes slip{to{transform:rotate(18deg) translateX(-14px)}}
+/* เวที */
+.s-stage .spot{left:20%;right:20%;top:0;bottom:22%;background:linear-gradient(rgba(255,240,180,.55),rgba(255,240,180,.05));clip-path:polygon(40% 0,60% 0,100% 100%,0 100%)}.s-stage .floor{left:0;right:0;bottom:0;height:24%;background:#2a1d3d;box-shadow:inset 0 6px 0 #4a3466}
+.s-stage .mic{left:60%;bottom:30%;font-size:48px}.s-stage .crowd{left:0;right:0;bottom:4%;text-align:center;font-size:28px;animation:scbob 1s ease-in-out infinite}
+/* ฝนตก */
+.s-rain .drops{inset:0;background:repeating-linear-gradient(105deg,transparent 0 14px,rgba(220,235,255,.45) 14px 15px);animation:rainf .5s linear infinite;background-size:100% 60px}
+@keyframes rainf{to{background-position:0 60px}}.s-rain .umb{left:30%;bottom:60%;font-size:110px;transform:rotate(-10deg)}.s-rain .ice{left:62%;bottom:38%;font-size:40px}.s-rain .puddle{left:15%;right:15%;bottom:26%;height:5%;border-radius:50%;background:rgba(160,190,230,.45)}.s-rain .sad{filter:saturate(.6) drop-shadow(0 12px 18px rgba(0,0,0,.3))}
+/* ปาร์ตี้ */
+.s-party .conf{inset:0;background-image:radial-gradient(#ffd23f 2px,transparent 3px),radial-gradient(#3fd07a 2px,transparent 3px),radial-gradient(#5fd3ff 2px,transparent 3px);background-size:40px 40px,56px 56px,48px 48px;background-position:0 0,20px 10px,10px 30px;animation:conf 2.4s linear infinite}
+@keyframes conf{to{background-position:0 240px,20px 330px,10px 290px}}.s-party .cork{right:10%;bottom:58%;font-size:56px;animation:shake .4s infinite alternate}.s-party .ball{left:44%;top:12%;font-size:46px;animation:spinb 4s linear infinite}
+@keyframes spinb{to{transform:rotate(360deg)}}.s-party .jump{animation:jump .9s cubic-bezier(.3,1.6,.5,1) infinite}@keyframes jump{50%{transform:translateY(-34px)}}
+/* เซลฟี่ */
+.s-selfie .flash{inset:0;background:#fff;opacity:0;animation:flash 2.6s ease-out infinite}@keyframes flash{0%,8%{opacity:.85}30%,100%{opacity:0}}.s-selfie .cam{right:8%;top:16%;font-size:60px}
+/* ย้ายบ้าน */
+.s-truck .truck{left:-30%;bottom:31%;font-size:96px;animation:truck 3.2s ease-out forwards}.s-truck .box{left:30%;bottom:28%;font-size:40px}.s-truck .house{right:6%;bottom:30%;font-size:110px}
+@keyframes truck{to{transform:translateX(105%)}}
+/* ปันผล */
+.s-mail .env{font-size:44px;animation:envf 3s ease-in-out infinite}.s-mail .e1{left:10%;top:20%}.s-mail .e2{right:12%;top:30%;animation-delay:-1s}.s-mail .e3{left:40%;top:12%;animation-delay:-2s}@keyframes envf{50%{transform:translateY(-20px) rotate(10deg)}}
+.ststk2{position:absolute;left:50%;bottom:19%;transform:translateX(-50%) rotate(-3deg);background:#fff;color:#1d2230;font-weight:900;font-size:19px;padding:7px 14px;border-radius:14px;box-shadow:0 6px 0 rgba(0,0,0,.18);white-space:nowrap;z-index:3}
+.sring.duo{position:relative}.sring.duo .sav+.sav{position:absolute;right:-4px;bottom:16px;border:2px solid #fff}
 </style>
 </head>
 <body>

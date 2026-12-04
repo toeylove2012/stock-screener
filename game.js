@@ -1293,7 +1293,7 @@ function postHTML(p,full){ const L=socLiked(), on=L.includes(p.k), lk=socLikers(
       :(p.rp.length?'<div class="sreps">'+p.rp.slice(0,1).map(r=>'<div class="srep">'+socAv(r.d,24,1)+'<span><b>@'+r.d.t.toLowerCase()+'</b> '+r.t+' '+(STK[r.s]?STK[r.s][0]:'')+'</span></div>').join('')+(p.rp.length>1?'<button type="button" class="smore" data-k="'+p.k+'">ดูคอมเมนต์ทั้งหมด '+p.rp.length+' รายการ</button>':'')+'</div>':''))
     +'<div class="sact"><button type="button" class="scm" data-k="'+p.k+'">💬 '+p.rp.length+'</button><button type="button" class="slike'+(on?' on':'')+'" data-k="'+p.k+'" data-l="'+p.likes+'">'+(on?'❤️':'🤍')+' '+(p.likes+lk.length+(on?1:0)).toLocaleString('en-US')+'</button></div></div></article>'; }
 function feedHTML(mineOnly){ const P=socPosts().filter(p=>!mineOnly||p.mine), st=storyList(), sv=storySeen();
-  return '<div class="sstories">'+st.map((x,i)=>'<button type="button" class="sring'+(sv.includes(x.d.t)?' seen':'')+'" data-i="'+i+'">'+socAv(x.d,52)+'<small>'+x.d.t+'</small></button>').join('')+'</div>'
+  return '<div class="sstories">'+st.map((x,i)=>'<button type="button" class="sring'+(sv.includes(x.a.t)?' seen':'')+(x.b?' duo':'')+'" data-i="'+i+'">'+socAv(x.a,52)+(x.b?socAv(x.b,26):'')+'<small>'+x.a.t+(x.b?'+'+x.b.t:'')+'</small></button>').join('')+'</div>'
    +'<div class="sseg"><button type="button" data-f="all" aria-pressed="'+!mineOnly+'">ทั้งเมือง</button><button type="button" data-f="mine" aria-pressed="'+!!mineOnly+'">⭐ ที่ติดตาม</button></div>'
    +(P.length?P.map(p=>postHTML(p,false)).join(''):'<div class="phempty" style="color:#8a93a6">'+(mineOnly?'ยังไม่มีโพสต์จากหุ้นที่คุณติดตาม<br><small>กดติดตาม (= ติดดาว) ในโปรไฟล์หุ้นได้เลย</small>':'ยังไม่มีโพสต์')+'</div>')
    +'<div class="snote">โพสต์ คอมเมนต์ และการกดใจของตัวละคร สร้างจากราคา/ข่าวจริงและความสัมพันธ์จริงของบริษัท (คู่แข่ง/คู่ค้า) เขียนเป็นคำพูดตัวการ์ตูน ไม่ใช่คำพูดของบริษัทหรือผู้บริหาร</div>'; }
@@ -1308,28 +1308,61 @@ function profHTML(t,tab){ const N=socNet(), d=N.BY[t]; if(!d) return '<div class
     +(mutual.length?'<div class="spmut">ตามโดย '+mutual.slice(0,2).map(o=>o.t).join(', ')+(mutual.length>2?' และอีก '+(mutual.length-2):'')+' ที่คุณติดตาม</div>':'')
     +'<div class="spbtns"><button type="button" class="spfollow'+(me?' on':'')+'" data-t="'+t+'">'+(me?'✓ กำลังติดตาม':'⭐ ติดตาม')+'</button><button type="button" class="spgo" data-t="'+t+'">ดูตัวละคร</button></div>'
     +'<div class="sptab">'+(tab==='fan'?'<h4>ผู้ติดตาม</h4>'+(me?'<div class="srow"><span class="sav" style="width:40px;height:40px;font-size:22px">🙂</span><div><b>คุณ</b><small>ติดดาวไว้</small></div></div>':'')+list(fan):tab==='fol'?'<h4>กำลังติดตาม</h4>'+list(fol):(posts.length?posts.map(p=>postHTML(p,false)).join(''):'<div class="snote">วันนี้ยังไม่ได้โพสต์</div>'))+'</div></div>'; }
-/* สตอรี่: หุ้นของฉันก่อน แล้วตัวที่ขยับแรงสุด */
-function storyList(){ const my=MY_T(), seen=new Set(), out=[]; const add=d=>{ if(!d||seen.has(d.t)) return; seen.add(d.t); out.push({d}); };
-  DATA.filter(d=>my.has(d.t)&&d.chg!=null).sort((a,b)=>Math.abs(b.chg)-Math.abs(a.chg)).forEach(add);
-  DATA.filter(d=>d.chg!=null).sort((a,b)=>Math.abs(b.chg)-Math.abs(a.chg)).slice(0,12).forEach(add);
-  return out.slice(0,14); }
+/* ===== 📸 สตอรี่แบบฉาก: เลือกฉากตามเหตุการณ์จริง (ไม่ใช่แค่ตัวเลข) =====
+   bench=คู่หูขึ้นพร้อมกัน · deal=ข่าวที่เอ่ยถึง 2 บริษัท · tug=คู่แข่งสวนทางกัน · stage=วันประกาศงบ · rain=ร่วงแรง · party=พุ่งแรง
+   selfie=ทั้งกลุ่มขึ้นยกแผง · truck=ย้ายเข้าดัชนี · mail=ใกล้วัน XD ของหุ้นที่ติดตาม · plain=อื่นๆ */
+function coMention(d,x){ const h=' '+((x&&(x.en||x.t))||'')+' '; if(h.length<5) return null; const N=socNet();
+  // ต้องเป็นข่าวความร่วมมือจริง (มีคำว่า partner/deal/acquire/merge/stake/team/joint...) และเอ่ยชื่อเฉพาะของอีกบริษัท (ไม่ใช่คำทั่วไปอย่าง Capital/Home/Energy)
+  if(!/\b(partner|partners|partnership|deal|agreement|agrees|acquire|acquires|acquisition|merger|merge|buys|stake|team|teams|collaborat\w*|joint|alliance|supply|contract)\b/i.test(h)) return null;
+  const COMMON=/^(The|American|General|United|First|National|International|Global|Capital|Home|Energy|Health|Bank|Digital|Micro|Applied|Advanced|Union|Waste|Public|Realty|Booking|Southern|Northern|Western|Eastern|Royal|Equity|Universal|Electronic|Air|Texas|Pacific|Atlantic|Federal|Gilead|Live|Super|Smart|Keystone|Prudential|Progressive|Constellation|Arch|Ross|Dollar|Best|Target|Ball|Fox|News|Match|Corning|Mid|Old|Regency|Essex|Citizens|Fifth|Regions|Truist|State|Cardinal|Quest|Insulet|Moderna|Block|Discover|Copart|Republic|Delta|Sherwin|Carrier|Lennox|Domino|Analog|Marathon|Valero|Phillips|Simon)$/i;
+  const short=o=>{ const w=(o.n||'').replace(/[,.]/g,'').split(' ')[0]; return w.length>=5&&!COMMON.test(w)?w:null; };
+  for(const o of DATA){ if(o.t===d.t) continue; const w=short(o); if((w&&new RegExp('\\b'+w+'\\b').test(h))||new RegExp('\\(\\s*'+o.t+'\\s*\\)').test(h)) return N.BY[o.t]; } return null; }
+function storyList(){ if(STORY_CACHE) return STORY_CACHE; const my=MY_T(), N=socNet(), used=new Set(), out=[], P=v=>(v>=0?'+':'')+v.toFixed(1)+'%', E=window.EVENTS||{};
+  const add=(o)=>{ if(used.has(o.a.t)) return; used.add(o.a.t); if(o.b) used.add(o.b.t); out.push(o); };
+  const movers=DATA.filter(d=>d.chg!=null), rank=d=>(my.has(d.t)?100:0)+Math.abs(d.chg||0);
+  // ดีลจริง: ข่าวประเภทดีลที่พาดหัวเอ่ยถึงอีกบริษัท
+  let nDeal=0; movers.filter(d=>{ const x=newsOf(d); return x&&(x.tp==='deal'||x.tp==='gen'); }).sort((a,b)=>rank(b)-rank(a)).forEach(d=>{ if(nDeal>=3) return; const x=newsOf(d), o=coMention(d,x); if(o&&o.chg!=null&&++nDeal) add({k:'deal',a:d,b:o,cap:'🤝 '+newsEsc(x.t),st:(d.chg>=0&&o.chg>=0)?'เขียวทั้งคู่ '+P(d.chg)+' / '+P(o.chg):P(d.chg)+' / '+P(o.chg)}); });
+  // คู่หูขึ้นพร้อมกัน → นั่งม้านั่งกอดคอ · คู่แข่งสวนทาง → ชักเย่อ
+  const pairs=[]; DATA.forEach(d=>relsFor(d.t).forEach(r=>{ const o=N.BY[r.other]; if(o&&d.t<o.t&&d.chg!=null&&o.chg!=null) pairs.push({a:d,b:o,r}); }));
+  pairs.filter(p=>p.r.type==='f'&&p.a.chg>=1&&p.b.chg>=1).sort((x,y)=>(rank(y.a)+rank(y.b))-(rank(x.a)+rank(x.b))).slice(0,3).forEach(p=>add({k:'bench',a:p.a,b:p.b,cap:'ขึ้นพร้อมกันวันนี้ เพราะ'+p.r.note,st:P(p.a.chg)+' / '+P(p.b.chg)}));
+  pairs.filter(p=>p.r.type==='r'&&p.a.chg*p.b.chg<0&&Math.abs(p.a.chg-p.b.chg)>=3).sort((x,y)=>Math.abs(y.a.chg-y.b.chg)-Math.abs(x.a.chg-x.b.chg)).slice(0,3).forEach(p=>{ const w=p.a.chg>p.b.chg?p.a:p.b, l=w===p.a?p.b:p.a; add({k:'tug',a:w,b:l,cap:'ศึกคู่แข่ง: '+p.r.note,st:w.t+' '+P(w.chg)+' ชนะ '+l.t+' '+P(l.chg)}); });
+  // ทั้งกลุ่มขึ้นยกแผง → เซลฟี่หมู่
+  const sec={}; movers.forEach(d=>{ (sec[d.sec]=sec[d.sec]||[]).push(d); }); Object.entries(sec).forEach(([k,a])=>{ const avg=a.reduce((s,d)=>s+d.chg,0)/a.length; if(a.length>=5&&avg>=1.2){ const top=a.filter(d=>d.chg>0).sort((x,y)=>(y.mc||0)-(x.mc||0)).slice(0,3); if(top.length>=2&&!used.has(top[0].t)) add({k:'selfie',a:top[0],b:top[1],c:top[2],cap:'กลุ่ม'+k+'ขึ้นยกแผง เฉลี่ย '+P(avg),st:'📸 รูปหมู่วันนี้'}); } });
+  // วันประกาศงบ (วันนี้/พรุ่งนี้) ของหุ้นที่ติดตามหรือบริษัทใหญ่
+  movers.forEach(d=>{ const e=E[d.t]; if(!e||!e.e) return; const n=Math.round((new Date(e.e+'T12:00:00')-new Date(TODAY+'T12:00:00'))/864e5); if(n>=0&&n<=1&&(my.has(d.t)||(d.mc||0)>300)) add({k:'stage',a:d,cap:(n?'พรุ่งนี้':'วันนี้')+'ขึ้นเวทีประกาศงบ ลุ้นไปด้วยกันนะ 📊',st:'🎤 วันประกาศงบ'}); });
+  // ย้ายเข้าดัชนี
+  (J.idx||[]).filter(x=>x.a==='in'&&PF.days(x.d,TODAY)<=5&&N.BY[x.t]).forEach(x=>add({k:'truck',a:N.BY[x.t],cap:'ขนของย้ายเข้าดัชนีใหญ่แล้ว ฝากตัวด้วยนะ',st:'🏠 สมาชิกใหม่'}));
+  // XD ของหุ้นที่ติดตาม
+  DATA.filter(d=>my.has(d.t)).forEach(d=>{ const e=E[d.t]; if(!e||!e.xd) return; const n=Math.round((new Date(e.xd+'T12:00:00')-new Date(TODAY+'T12:00:00'))/864e5); if(n>=0&&n<=3) add({k:'mail',a:d,cap:'ใครอยากได้ปันผล ถือก่อนวันที่ '+e.xd+' นะ',st:'💌 ใกล้วัน XD'}); });
+  // พุ่ง/ร่วงแรง (หุ้นที่ติดตามก่อน)
+  movers.slice().sort((a,b)=>rank(b)-rank(a)).forEach(d=>{ if(out.length>=16) return; if(d.chg>=3||(my.has(d.t)&&d.chg>=1)) add({k:'party',a:d,cap:(newsOf(d)&&newsOf(d).t?'📰 '+newsEsc(newsOf(d).t):pk(SOC_UP,d.t).replace('{p}',P(d.chg))),st:'🚀 '+P(d.chg)});
+    else if(d.chg<=-3||(my.has(d.t)&&d.chg<=-1)) add({k:'rain',a:d,cap:(newsOf(d)&&newsOf(d).t?'📰 '+newsEsc(newsOf(d).t):pk(SOC_DN,d.t).replace('{p}',P(d.chg))),st:'🌧️ '+P(d.chg)}); });
+  out.sort((x,y)=>(my.has(y.a.t)||(y.b&&my.has(y.b.t))?1:0)-(my.has(x.a.t)||(x.b&&my.has(x.b.t))?1:0));
+  return STORY_CACHE=out.slice(0,16); }
+let STORY_CACHE=null;
 function storySeen(){ try{ const g=JSON.parse(localStorage.getItem('storySeen')||'null'); return g&&g.day===TODAY?g.t:[]; }catch(e){ return []; } }
-function openStories(start){ const L=storyList(); if(!L.length) return; let i=start||0, T=null, t0=0; const DUR=5000;
+const SCN_BG={bench:'linear-gradient(#9fdcff 0 55%,#7cc96b 55%)',deal:'linear-gradient(#efe6d8 0 62%,#8a5a3a 62%)',tug:'linear-gradient(#bfe7ff 0 58%,#8fd16a 58%)',stage:'radial-gradient(ellipse at 50% 20%,#ffe9a8 0,#5a3d7a 35%,#1d1530 70%)',
+  rain:'linear-gradient(#6b7a8f,#3d4757)',party:'linear-gradient(160deg,#ff6fb5,#7a4bff 55%,#2b1d5c)',selfie:'linear-gradient(160deg,#ffd36b,#ff8a5c)',truck:'linear-gradient(#bfe7ff 0 60%,#9aa3b5 60% 70%,#8fd16a 70%)',mail:'linear-gradient(160deg,#ffe0ec,#ffb3cf)',plain:'linear-gradient(160deg,#5c8dd6,#9b7bff)'};
+function sceneHTML(o){ const ch=(d,cls)=>'<div class="scc '+(cls||'')+'">'+charSVG(d)+'</div>', k=o.k;
+  const props={bench:'<div class="sp bench"></div><div class="sp tree l">🌳</div><div class="sp tree r">🌳</div><div class="sp heart">💛</div>',
+    deal:'<div class="sp window">🏙️</div><div class="sp table"></div><div class="sp paper">📄✍️</div><div class="sp shake">🤝</div>',
+    tug:'<div class="sp rope"></div><div class="sp flag">🚩</div>',stage:'<div class="sp spot"></div><div class="sp mic">🎤</div><div class="sp floor"></div><div class="sp crowd">👏👏👏👏👏</div>',
+    rain:'<div class="sp drops"></div><div class="sp umb">☂️</div><div class="sp ice">🍦</div><div class="sp puddle"></div>',party:'<div class="sp conf"></div><div class="sp cork">🍾</div><div class="sp ball">🪩</div>',
+    selfie:'<div class="sp flash"></div><div class="sp cam">🤳</div>',truck:'<div class="sp truck">🚚</div><div class="sp box">📦📦</div><div class="sp house">🏠</div>',mail:'<div class="sp env e1">💌</div><div class="sp env e2">💌</div><div class="sp env e3">💌</div>'}[k]||'';
+  const cast=k==='bench'?ch(o.a,'pl sit')+ch(o.b,'pr sit'):k==='deal'?ch(o.a,'pl face')+ch(o.b,'pr face flip'):k==='tug'?ch(o.a,'pl pull')+ch(o.b,'pr slip flip'):k==='selfie'?ch(o.a,'pm')+ch(o.b,'pl2')+(o.c?ch(o.c,'pr2'):''):k==='rain'?ch(o.a,'pc sad'):k==='party'?ch(o.a,'pc jump'):ch(o.a,'pc');
+  return '<div class="scene s-'+k+'">'+props+cast+'</div>'; }
+function openStories(start){ const L=storyList(); if(!L.length) return; let i=start||0, T=null, t0=0; const DUR=5500;
   document.getElementById('story')&&document.getElementById('story').remove();
   const el=document.createElement('div'); el.id='story'; document.body.appendChild(el);
   const mark=t=>{ const s=storySeen(); if(!s.includes(t)) try{ localStorage.setItem('storySeen',JSON.stringify({day:TODAY,t:s.concat([t])})); }catch(e){} };
-  const close=()=>{ clearInterval(T); el.classList.add('out'); setTimeout(()=>el.remove(),200); const fr=document.querySelector('.phscr[data-p=feed] .sstories'); if(fr) openPhone('feed'); };
-  const show=()=>{ if(i<0) i=0; if(i>=L.length){ close(); return; } const d=L[i].d, up=(d.chg||0)>=0, x=newsOf(d), H=HQ_AT[d.t], city=H&&CITIES[H.c.city]; mark(d.t);
-    const bg=up?'linear-gradient(170deg,#1fbf75,#0d7a4a 60%,#0a3d2a)':'linear-gradient(170deg,#ff6b7a,#b8273a 60%,#4a0f19)';
-    el.innerHTML='<div class="stwrap" style="background:'+bg+'"><div class="stbars">'+L.map((_,j)=>'<i><b style="width:'+(j<i?100:0)+'%"></b></i>').join('')+'</div>'
-      +'<div class="sthead">'+socAv(d,34)+'<b>'+roleOf(d)+'</b><span>@'+d.t.toLowerCase()+' · '+(city?'📍 '+city.n:'')+'</span><button type="button" class="stx" aria-label="ปิด">✕</button></div>'
-      +'<div class="stbig">'+charSVG(d)+'</div><div class="ststk '+(up?'up':'dn')+'">'+(up?'🚀 ':'🌧️ ')+sgn(d.chg||0)+'<small>วันล่าสุด</small></div>'
-      +'<div class="stcap">'+(x&&x.t?'📰 '+newsEsc(x.t):(up?pick2(SOC_UP,d.t):pick2(SOC_DN,d.t)).replace('{p}',sgn(d.chg||0)))+'</div>'
-      +'<div class="sttap l"></div><div class="sttap r"></div></div>';
+  const close=()=>{ clearInterval(T); el.classList.add('out'); setTimeout(()=>el.remove(),200); const fr=document.querySelector('.phscr .sstories'); if(fr){ PH_STACK.pop(); openPhone(PH_STACK.pop()||'feed'); } };
+  const show=()=>{ if(i<0) i=0; if(i>=L.length){ close(); return; } const o=L[i], d=o.a, H=HQ_AT[d.t], city=H&&CITIES[H.c.city]; mark(d.t);
+    el.innerHTML='<div class="stwrap" style="background:'+(SCN_BG[o.k]||SCN_BG.plain)+'"><div class="stbars">'+L.map((_,j)=>'<i><b style="width:'+(j<i?100:0)+'%"></b></i>').join('')+'</div>'
+      +'<div class="sthead">'+socAv(d,34)+'<b>'+roleOf(d)+(o.b?' & '+o.b.t:'')+'</b><span>@'+d.t.toLowerCase()+(city?' · 📍 '+city.n:'')+'</span><button type="button" class="stx" aria-label="ปิด">✕</button></div>'
+      +sceneHTML(o)+'<div class="ststk2">'+o.st+'</div><div class="stcap">'+o.cap+'</div><div class="sttap l"></div><div class="sttap r"></div></div>';
     el.querySelector('.stx').onclick=e=>{ e.stopPropagation(); close(); };
     el.querySelector('.sttap.l').onclick=()=>{ i--; show(); }; el.querySelector('.sttap.r').onclick=()=>{ i++; show(); };
     clearInterval(T); t0=Date.now(); const bar=el.querySelectorAll('.stbars b')[i]; T=setInterval(()=>{ const p=Math.min(1,(Date.now()-t0)/DUR); if(bar) bar.style.width=(p*100)+'%'; if(p>=1){ i++; show(); } },50); };
-  const pick2=(arr,k)=>arr[Math.abs(hqSeed(k+TODAY))%arr.length];
   requestAnimationFrame(()=>el.classList.add('on')); show(); }
 const PH_APPS=[['feed','🐦','ฟีดเมือง'],['story','📸','สตอรี่'],['drama','📺','ข่าวเช้า'],['deck','🃏','การ์ดของฉัน'],['paper','🗞️','หนังสือพิมพ์'],['quest','🎯','ภารกิจ'],['quiz','❓','ทายใจ'],['school','🏫','โรงเรียน'],['time','⏳','ย้อนเวลา'],['market','📈','ตลาด'],
   ['shop','🛍️','ร้านแต่งบ้าน'],['friend','👥','เพื่อน'],['cards','🎴','การ์ดหุ้น'],['table','📊','ตาราง'],['tour','💡','วิธีเล่น'],['settings','⚙️','ตั้งค่า']];
