@@ -1576,7 +1576,7 @@ function openStories(start,L0){ const L=L0||storyList(); if(!L.length) return; l
 const PH_APPS=[['feed','🐦','ฟีดเมือง'],['yard','✏️','จัดบ้าน'],['drama','📺','ข่าวเช้า'],['deck','🃏','การ์ดของฉัน'],['paper','🗞️','หนังสือพิมพ์'],['quest','🎯','ภารกิจ'],['quiz','❓','ทายใจ'],['school','🏫','โรงเรียน'],['time','⏳','ย้อนเวลา'],['market','📈','ตลาด'],
   ['shop','🛍️','ร้านแต่งบ้าน'],['friend','👥','เพื่อน'],['cards','🎴','การ์ดหุ้น'],['table','📊','ตาราง'],['tour','💡','วิธีเล่น'],['settings','⚙️','ตั้งค่า']];
 const PH_DOCK=[['ledger','📒','บัญชีบ้าน'],['deck','🃏','การ์ด'],['drama','📺','ข่าว'],['settings','⚙️','ตั้งค่า']];
-let PH_STACK=[];
+let PH_STACK=[], PH_SCROLL={};
 /* เปิดแอปจากมือถือ → ปิดแอปแล้วกลับมาที่มือถือหน้าเดิม (เหมือนกดสลับแอปในมือถือจริง) */
 let PH_RET=null;
 const phBusy=()=>!!(document.querySelector('#modal.on')||document.getElementById('story')||document.getElementById('nsv'));
@@ -1587,7 +1587,8 @@ function phLaunch(fn,stay){ const stack=PH_STACK.slice(), id={}; PH_RET=id; clos
 /* page: 'lock' (หน้าจอล็อก + แจ้งเตือน) · 'home' (หน้าแอป) · 'set' (ตั้งค่า) · 'feed' / 'prof:T' / 'post:K' / 'likes:K' */
 function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Date(), mk=mktState(), wp=T?'linear-gradient(165deg,'+(T.c1||'#5c4aa8')+','+(T.c2||'#9b7bff')+')':'linear-gradient(165deg,#4a78c8,#9b7bff)';
   page=page||'lock'; let el=document.getElementById('phone'); const fresh=!el;
-  if(fresh||page==='lock'||page==='home') PH_STACK=[]; if(PH_STACK[PH_STACK.length-1]!==page) PH_STACK.push(page); if(PH_STACK.length>30) PH_STACK.shift();
+  { const sc0=el&&el.querySelector('.phscr .sfscroll'), p0=el&&el.querySelector('.phscr').dataset.p; if(sc0&&p0) PH_SCROLL[p0]=sc0.scrollTop; }   // จำตำแหน่งเลื่อนก่อนเปลี่ยนหน้า
+  if(fresh||page==='lock'||page==='home'){ PH_STACK=[]; PH_SCROLL={}; } if(PH_STACK[PH_STACK.length-1]!==page) PH_STACK.push(page); if(PH_STACK.length>30) PH_STACK.shift();
   if(fresh){ el=document.createElement('div'); el.id='phone'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','มือถือ'); el.innerHTML='<div class="phbg"></div><div class="phdev"><div class="phnotch"></div><div class="phscr"></div></div>'; document.body.appendChild(el);
     el.querySelector('.phbg').onclick=()=>{ PH_RET=null; closePhone(); }; requestAnimationFrame(()=>el.classList.add('on')); if(typeof sfx==='function') sfx('pop'); }
   const scr=el.querySelector('.phscr'); scr.style.background=wp; scr.dataset.p=page;
@@ -1625,6 +1626,7 @@ function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Dat
     else if(kind==='likes'){ const p=socPosts().find(x=>x.k===page.slice(6)); title='ถูกใจ'; const lk=p?socLikers(p):[]; html='<div class="sptab"><h4>❤️ ตัวละครที่กดใจ ('+lk.length+')</h4>'+lk.map(o=>{ const rt=p?relType(p.d.t,o.t):null; return '<div class="srow tap" data-u="'+o.t+'">'+socAv(o,40)+'<div><b>'+roleOf(o)+'</b><small>@'+o.t.toLowerCase()+(rt==='f'?' · 🤝 คู่หู':rt==='r'?' · ⚔️ คู่แข่ง (กดใจตอนคุณลง 😏)':'')+'</small></div><span>'+socMood(o).e+'</span></div>'; }).join('')+(p?'<div class="snote">และชาวเมืองอีก '+p.likes.toLocaleString('en-US')+' (ตัวเลขในเกม)</div>':'')+'</div>'; }
     scr.innerHTML=bar+'<div class="phfeed"><div class="sfhead"><button type="button" class="phback">‹</button><b>'+title+'</b><span></span></div><div class="sfscroll">'+html+'</div></div>';
     scr.querySelector('.phback').onclick=()=>{ PH_STACK.pop(); openPhone(PH_STACK.pop()||'home'); };
+    { const sc=scr.querySelector('.sfscroll'), y=PH_SCROLL[page]; if(sc&&y){ sc.scrollTop=y; requestAnimationFrame(()=>{ sc.scrollTop=y; }); } }   // กลับมาแล้วอยู่ตำแหน่งเดิม
     const nav=pg=>openPhone(pg);
     scr.querySelectorAll('.stag').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const g=b.dataset.g; if(kind==='tag'){ PH_STACK.pop(); if(g===arg){ nav('feed'); return; } } nav('tag:'+g); });
     { const imgs=[...scr.querySelectorAll('.spimg')], LS=imgs.map(b=>{ const p=socPosts().find(x=>x.k===b.dataset.k); return p&&p.sc; }).filter(Boolean);
