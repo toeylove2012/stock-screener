@@ -8,7 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, "data", "tr_th.json")
 URL = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=th&dt=t"
 KEEP_DAYS = 21          # ลบคำแปลที่ไม่ได้ใช้เกิน 21 วัน (ข่าวเก่าเกินที่เว็บเก็บแล้ว)
-MAX_NEW = 1500          # กันพลาด: แปลใหม่ไม่เกินรอบละเท่านี้
+MAX_NEW = 4000          # กันพลาด: แปลใหม่ไม่เกินรอบละเท่านี้
 _cache = None
 
 
