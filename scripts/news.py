@@ -123,44 +123,61 @@ def fetch_one(t, tk_cls):
     return None
 
 
+TR_PER_STOCK = 3   # แปลข่าวล่าสุดกี่ข่าวต่อหุ้น (หน้าต่างหุ้นโชว์ 3 ข่าว · ข่าวที่ 4+ เป็นภาษาอังกฤษ)
+
+
 def write_news(stocks, tk_cls, out_dir, workers=4, now=None, closes=None):
     """เขียน news/<T>.json และคืน dict ticker -> สรุปข่าวล่าสุด สำหรับใส่ใน data.json"""
     os.makedirs(out_dir, exist_ok=True)
     now = now or time.time()
+    closes = closes or {}
     tick = [d["t"] for d in stocks]
     with ThreadPoolExecutor(max_workers=workers) as ex:
         res = list(ex.map(lambda t: fetch_one(t, tk_cls), tick))
-    summ, ok = {}, 0
     res = [None if items is None else [x for x in items if not x["ts"] or now - x["ts"] <= MAX_AGE_D * 86400][:KEEP] for items in res]
-    try:   # แปลพาดหัวเป็นไทย (ฟรี + จำคำแปล) · พังก็ข้าม
-        import translate as trmod
-        TH = trmod.translate([x["t"] for items in res if items for x in items]); trmod.save()
-    except Exception as e:
-        print("ข้ามการแปลข่าว:", e); TH = {}
+    # 1) ติดป้ายข่าว (ประเภท / เกี่ยวข้องตรงไหม / ผลต่อราคา) และหาข่าวเด่น+ข่าวล่าสุดของแต่ละหุ้น
+    picks = {}
     for t, items in zip(tick, res):
-        if items is None:
-            continue
-        ok += 1
-        closes = closes or {}
+        if not items: continue
         nm = next((d.get("n", "") for d in stocks if d["t"] == t), "")
         keys = name_keys(t, nm)
         for x in items:
             x["tp"] = topic(x["t"])
-            if TH.get(x["t"].strip()): x["th"] = TH[x["t"].strip()]
             x["rel"] = 1 if relevant(x["t"], keys) else 0
             imp, day = impact(x["ts"], closes.get(t))
             if imp is not None:
                 mk, _ = impact(x["ts"], closes.get("^MKT"))
                 x["imp"], x["day"], x["mk"] = imp, day, mk
+        relv = [x for x in items if x.get("rel")]
+        rec = [x for x in relv if x.get("imp") is not None and x["ts"] and now - x["ts"] <= 5 * 86400]
+        big = max(rec, key=lambda x: abs(x["imp"] - (x.get("mk") or 0)), default=None)
+        picks[t] = {"last": relv[0] if relv else items[0], "big": big if big and abs(big["imp"]) >= 2 else None, "relv": bool(relv)}
+    # 2) แปลเป็นไทยตามลำดับความสำคัญ (ถ้าถูกบล็อกกลางทาง ข่าวที่คนเห็นเยอะสุดเสร็จก่อนแล้ว)
+    #    ข่าวเด่น (เมือง/ทีวี/หนังสือพิมพ์) → ข่าวล่าสุดของทุกหุ้น → ข่าวล่าสุด 3 ข่าว เรียงหุ้นใหญ่ก่อน
+    order = sorted(range(len(tick)), key=lambda i: -(stocks[i].get("mc") or 0))
+    want = [picks[t]["big"]["t"] for t in tick if t in picks and picks[t]["big"]]
+    want += [picks[tick[i]]["last"]["t"] for i in order if tick[i] in picks]
+    want += [x["t"] for i in order if res[i] for x in res[i][:TR_PER_STOCK]]
+    try:   # ฟรี + จำคำแปล · พังก็ข้าม (หน้าเว็บโชว์อังกฤษแทน)
+        import translate as trmod
+        TH = trmod.translate(want); trmod.save()
+    except Exception as e:
+        print("ข้ามการแปลข่าว:", e); TH = {}
+    # 3) เขียนไฟล์ข่าวรายหุ้น + สรุปลง data.json
+    summ, ok = {}, 0
+    pick = lambda x: {k: x[k] for k in ("t", "th", "p", "u", "ts", "tp", "imp", "mk", "day") if k in x}
+    for t, items in zip(tick, res):
+        if items is None:
+            continue
+        ok += 1
+        for x in items:
+            th = TH.get(x["t"].strip())
+            if th: x["th"] = th
         with open(os.path.join(out_dir, t.replace(".", "-") + ".json"), "w", encoding="utf-8") as f:
             json.dump(items, f, ensure_ascii=False, separators=(",", ":"))
         if items:
             n24 = sum(1 for x in items if x["ts"] and now - x["ts"] <= 86400)
-            pick = lambda x: {k: x[k] for k in ("t", "th", "p", "u", "ts", "tp", "imp", "mk", "day") if k in x}
-            relv = [x for x in items if x.get("rel")]
-            last = dict(pick(relv[0] if relv else items[0]), n24=n24, rel=1 if relv else 0)
-            rec = [x for x in relv if x.get("imp") is not None and x["ts"] and now - x["ts"] <= 5 * 86400]
-            big = max(rec, key=lambda x: abs(x["imp"] - (x.get("mk") or 0)), default=None)
-            summ[t] = {"last": last, "big": pick(big) if big and abs(big["imp"]) >= 2 else None}
+            P = picks[t]
+            summ[t] = {"last": dict(pick(P["last"]), n24=n24, rel=1 if P["relv"] else 0), "big": pick(P["big"]) if P["big"] else None}
     print(f"ข่าว: ดึงสำเร็จ {ok}/{len(tick)} ตัว, มีข่าว {len(summ)} ตัว")
     return summ
