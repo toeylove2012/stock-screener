@@ -265,8 +265,10 @@ function mascotSVG(d,P){
   const leg=(cls,hx,fxx)=>'<g class="'+cls+'" style="transform-origin:'+hx+'px '+BOT+'px"><path d="M'+hx+' '+BOT+' L'+hx+' 104" stroke="'+K+'" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="'+fxx+'" cy="106" rx="7" ry="3.6" fill="'+K+'"/></g>';
   s+=leg('legL',50,47)+leg('legR',70,73);
   // แขน (หมุนที่ไหล่) ท่าพื้นฐานห้อยลง ถ้าอารมณ์ดีจะชูขึ้นด้วย CSS
-  const arm=(cls,sx,dir)=>'<g class="'+cls+'" style="transform-origin:'+sx+'px '+ay+'px"><path d="M'+sx+' '+ay+' q'+(-11*dir)+' 5 '+(-10*dir)+' 17" stroke="'+K+'" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="'+(sx-10*dir)+'" cy="'+(ay+18)+'" r="4.4" fill="#fff" stroke="'+K+'" stroke-width="2"/></g>';
-  s+=arm('armL',sL,1)+arm('armR',sR,-1);
+  // ฉากมีม (CH_POSE): แขนยาวขึ้นและวาดไว้หน้าตัว เพื่อจับของ/ดึงเชือกได้จริง
+  const AF=!!window.CH_POSE, af=AF?1.35:1;
+  const arm=(cls,sx,dir)=>'<g class="'+cls+'" style="transform-origin:'+sx+'px '+ay+'px"><path d="M'+sx+' '+ay+' q'+(-11*dir*af)+' '+(5*af)+' '+(-10*dir*af)+' '+(17*af)+'" stroke="'+K+'" stroke-width="'+(AF?4:3.4)+'" fill="none" stroke-linecap="round"/><circle cx="'+(sx-10*dir*af)+'" cy="'+(ay+18*af)+'" r="'+(AF?5:4.4)+'" fill="#fff" stroke="'+K+'" stroke-width="2"/></g>';
+  if(!AF) s+=arm('armL',sL,1)+arm('armR',sR,-1);
   // ตัว = สิ่งของ
   s+='<g class="torso" style="transform-origin:60px '+BOT+'px"><g transform="translate('+X+' '+Y+') scale('+S+')"'+'>'+(hue?hueSVG(P.svg,hue):P.svg)+'</g>';
   if(['tower','wind','robotarm','compass','pin','microscope','pumpjack','scale','drill','hammer','wrench','tools','laser','cable','dna','grain','syringe','excavator','jet','atom','tree','bulb2','sprout','rocket','pipe','paint','chicken','leaf','copper','plane'].includes(P.prop))
@@ -292,6 +294,7 @@ function mascotSVG(d,P){
   Object.keys(X_).forEach(k=>{ s+='<g class="xp xp-'+k+'">'+X_[k]+'</g>'; });
   s+='<g class="mo"><ellipse cx="'+fx+'" cy="'+(my+2)+'" rx="4.2" ry="3.8" fill="#7a2a3a" stroke="#fff" stroke-width="1.6"/></g>';
   s+='</g>'; // torso
+  if(AF) s+=arm('armL',sL,1)+arm('armR',sR,-1);
   // ของแต่งตัว
   const acc=(rank+Math.floor(r()*3))%6, top=Y;
   if(!crownTier){
