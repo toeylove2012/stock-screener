@@ -156,6 +156,7 @@ header small{display:none}}
 .sug{position:absolute;z-index:50;background:#fff;border:1.5px solid #dde1ea;border-radius:14px;box-shadow:0 12px 30px rgba(20,30,60,.18);overflow:hidden;max-height:min(330px,46vh);overflow-y:auto}
 .sug button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;font:inherit;text-align:left;padding:9px 12px;cursor:pointer;border-bottom:1px solid #f0f2f7;color:var(--ink)}.sug button:last-child{border-bottom:0}
 .sug button:hover,.sug button.hi{background:#f4f1ff}.sug b{min-width:52px;font-size:15px}.sug span{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;flex-direction:column}.sug small{font-size:11px;color:var(--mut)}.sug em{font-style:normal;font-size:12.5px;font-weight:700}
+.nwen{display:block;opacity:.75;font-size:10.5px;margin-top:2px}.nwtr{color:#5c4aa8!important;font-weight:700}
 </style>
 </head>
 <body>
@@ -183,7 +184,7 @@ header small{display:none}}
 (async function(){
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let J; try{ J=await (await fetch('data.json',{cache:'no-cache'})).json(); }catch(e){ $('#main').innerHTML='<div class="card empty">โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชอีกครั้ง</div>'; return; }
+let J; try{ J=await (await fetch('data.json',{cache:'no-cache'})).json(); if(typeof newsLocData==='function') newsLocData(J); }catch(e){ $('#main').innerHTML='<div class="card empty">โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชอีกครั้ง</div>'; return; }
 const DATA=J.stocks.filter(d=>d.px!=null), BY={}; DATA.forEach(d=>BY[d.t]=d);
 try{ computePower(DATA); }catch(e){}
 const FX=((J.macro||{}).num||{}).thb, RATE=FX&&FX.v>0?FX.v:null;
@@ -405,7 +406,7 @@ function render(keepChart){
        +'<td>'+M(usd(p.val))+'<span class="wbar" title="'+p.w.toFixed(1)+'% ของพอร์ต"><i style="width:'+p.w+'%"></i></span></td><td class="'+cls(p.gain)+'">'+M(usd(p.gain,1))+'<br><small>'+pct(g)+'</small></td></tr>'
        +(openT===p.t?'<tr class="lots"><td colspan="7">'+lotsHTML(P,p)+'</td></tr>':''); }).join('')
      +'</tbody></table></div>':'<div class="empty">🔑 ยังไม่มีลูกบ้าน<br>กด <b>＋ เพิ่มหุ้นที่ซื้อ</b> แล้วจดหุ้นที่คุณซื้อจริง<br>หุ้นตัวนั้นจะได้กุญแจ ย้ายเข้าบ้านของฉันทันที (อยากลองก่อน ใช้ 🎮 พอร์ตซ้อม ได้)'+quickPicks()+'</div>')+'</div>'
-   +'<div class="card"><h2>📰 ข่าวหุ้นในพอร์ต<span class="sub">ภาษาอังกฤษ</span></h2><div id="pnews" class="note">'+(open.length?'กำลังโหลด…':'เพิ่มหุ้นก่อน แล้วข่าวของหุ้นในพอร์ตจะมาโชว์ตรงนี้')+'</div></div>'
+   +'<div class="card"><h2>📰 ข่าวหุ้นในพอร์ต<button type="button" class="sub" id="nlang" style="border:0;background:#f1edff;color:var(--pri);border-radius:999px;padding:3px 10px;font:inherit;font-weight:800;cursor:pointer">🌐 '+(NEWS_LANG==='en'?'English':'ไทย')+' · สลับ</button></h2><div id="pnews" class="note">'+(open.length?'กำลังโหลด…':'เพิ่มหุ้นก่อน แล้วข่าวของหุ้นในพอร์ตจะมาโชว์ตรงนี้')+'</div></div>'
    +'</div><div class="col">'
    +'<div class="card"><h2>🧩 กระจายไปกลุ่มไหนบ้าง</h2>'+donut(S)+'</div>'
    +'<div class="card"><h2>📅 ปฏิทินพอร์ต<span class="sub">60 วันข้างหน้า</span></h2><div id="cal" class="note">กำลังโหลด…</div></div>'
@@ -463,7 +464,7 @@ async function loadPNews(open){
   items.sort((a,b)=>(b.ts||0)-(a.ts||0));
   const el=$('#pnews'); if(!el) return;
   if(!items.length){ el.textContent='ยังไม่มีข่าวของหุ้นในพอร์ต'; return; }
-  el.className=''; el.innerHTML='<ul class="nwlist">'+items.slice(0,8).map(x=>'<li><a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer"><b style="font-size:11px;background:#f1edff;color:#5c4aa8;border-radius:6px;padding:1px 6px;margin-right:4px">'+esc(x._t)+'</b>'+(newsMood(x.t||'')>0?'🟢 ':newsMood(x.t||'')<0?'🔴 ':'')+esc(x.t||'')+'<br><small>'+esc(x.p||'')+' · '+newsAgo(x.ts)+'</small></a></li>').join('')+'</ul>';
+  el.className=''; el.innerHTML='<ul class="nwlist">'+items.slice(0,8).map(x=>'<li><a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer"><b style="font-size:11px;background:#f1edff;color:#5c4aa8;border-radius:6px;padding:1px 6px;margin-right:4px">'+esc(x._t)+'</b>'+(newsMood(x)>0?'🟢 ':newsMood(x)<0?'🔴 ':'')+esc(x.t||'')+'<br><small>'+esc(x.p||'')+' · '+newsAgo(x.ts)+'</small></a></li>').join('')+'</ul>';
 }
 let LMODE='m';
 const MK=PF.today().slice(0,7), MSTART=MK+'-01';
@@ -564,6 +565,7 @@ async function extras(P,S,open,part){
   const showB=()=>{ $('#party').innerHTML=banners.slice(0,4).map(t=>'<div class="party">'+esc(t)+'</div>').join(''); };
   showB(); drawAlerts();
   $('#altB').onclick=()=>alertModal(open[0]?open[0].t:'');
+  const nl=$('#nlang'); if(nl) nl.onclick=()=>setNewsLang(NEWS_LANG==='en'?'th':'en');
   // ถ้าซื้อตอนนั้น
   $('#wgo').onclick=whatIf;
   // ปฏิทิน + จดหมายวันเงินเดือน

@@ -68,5 +68,11 @@ def build(yf_mod, tk_cls):
     except Exception as e: print("ข้ามตัวเลขมหภาค:", e)
     try: m["news"] = headlines(tk_cls)
     except Exception as e: print("ข้ามข่าวมหภาค:", e)
+    try:
+        import translate as trmod
+        TH = trmod.translate([x["t"] for x in m["news"]]); trmod.save()
+        for x in m["news"]:
+            if TH.get(x["t"].strip()): x["th"] = TH[x["t"].strip()]
+    except Exception as e: print("ข้ามการแปลข่าวภาพรวม:", e)
     print(f"มหภาค: ตัวเลข {len(m['num'])} ชุด, ข่าว {len(m['news'])} ข่าว")
     return m

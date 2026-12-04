@@ -4,13 +4,20 @@ function bundleGet(dir,k){ const g=dir+'/'+k[0].toUpperCase(); if(!BUNDLES[g]) B
 /* แสดงข่าวล่าสุดต่อหุ้น (ไฟล์ news/<T>.json ที่บอทดึงทุกวัน) ใช้ร่วมกันทุกหน้า */
 const NEWS_POS=/\b(beat|beats|surge|surges|soar|soars|jump|jumps|rall(y|ies)|record|upgrade[sd]?|raises?|boost|wins?|won|strong|profit|growth|bullish|outperform|buy rating|tops|higher|gains?|approval|approved|partnership|deal)\b/i;
 const NEWS_NEG=/\b(miss|misses|fall|falls|drop|drops|plunge|plunges|slump|sink|sinks|tumble|downgrade[sd]?|cut|cuts|lawsuit|sue[sd]?|probe|investigation|recall|loss|losses|weak|bearish|layoffs?|fine[sd]?|warn(s|ing)?|lower|decline[sd]?|crash|fraud|delay(s|ed)?|halt)\b/i;
-function newsMood(title){ const p=NEWS_POS.test(title), n=NEWS_NEG.test(title); return p&&!n?1 : n&&!p?-1 : 0; }
+function newsMood(title){ if(title&&typeof title==='object') title=title.en||title.t; const p=NEWS_POS.test(title), n=NEWS_NEG.test(title); return p&&!n?1 : n&&!p?-1 : 0; }
 function newsAgo(ts){ if(!ts) return ''; const s=Date.now()/1000-ts; if(s<3600) return Math.max(1,Math.round(s/60))+' นาทีที่แล้ว'; if(s<86400) return Math.round(s/3600)+' ชม.ที่แล้ว'; return Math.round(s/86400)+' วันที่แล้ว'; }
 const newsEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ภาษาข่าว: 'th' (ค่าเริ่มต้น ใช้คำแปลที่บอทแปลไว้) หรือ 'en' (ต้นฉบับ)
+   สลับพาดหัวที่ต้นทาง: x.t = ภาษาที่เลือก, x.en = ต้นฉบับเสมอ (ใช้วิเคราะห์ข่าวดี/ร้าย) → ทุกจุดที่แสดงข่าว รวมคำพูดตัวละคร เปลี่ยนตามเอง */
+const NEWS_LANG=(()=>{ try{ return localStorage.getItem('newsLang')||'th'; }catch(e){ return 'th'; } })();
+function newsLoc(x){ if(!x||typeof x!=='object'||x._loc) return x; x._loc=1; if(x.en==null) x.en=x.t; if(NEWS_LANG==='th'&&x.th) x.t=x.th; return x; }
+function newsLocData(J){ try{ (J.stocks||[]).forEach(d=>{ newsLoc(d.nw); newsLoc(d.nwx); }); ((J.macro&&J.macro.news)||[]).forEach(newsLoc); }catch(e){} return J; }
+function setNewsLang(l){ try{ localStorage.setItem('newsLang',l); }catch(e){} location.reload(); }
+const newsTrUrl=u=>'https://translate.google.com/translate?sl=auto&tl=th&u='+encodeURIComponent(u);
 const NEWS_CACHE={};
 async function loadNews(t){
   if(NEWS_CACHE[t]) return NEWS_CACHE[t];
-  try{ const k=t.replace('.','-'), b=await bundleGet('nb',k); if(b) return NEWS_CACHE[t]=b; const r=await fetch('news/'+k+'.json'); if(!r.ok) throw 0; return NEWS_CACHE[t]=await r.json(); }catch(e){ return NEWS_CACHE[t]=null; }
+  try{ const k=t.replace('.','-'), b=await bundleGet('nb',k); if(b){ b.forEach(newsLoc); return NEWS_CACHE[t]=b; } const r=await fetch('news/'+k+'.json'); if(!r.ok) throw 0; const a=await r.json(); (a||[]).forEach(newsLoc); return NEWS_CACHE[t]=a; }catch(e){ return NEWS_CACHE[t]=null; }
 }
 const TOPIC_TH={earn:'งบการเงิน',guide:'ประมาณการ',rate:'นักวิเคราะห์',legal:'คดี/สอบสวน',deal:'ดีลธุรกิจ',exec:'ผู้บริหาร',cash:'ปันผล/ซื้อคืน',china:'จีน/ภาษีนำเข้า',drug:'ยา/FDA',ai:'AI/ชิป',jobs:'ปลดพนักงาน',prod:'สินค้า/บริการ',gen:'ทั่วไป'};
 const fmtP=v=>(v>=0?'+':'')+v.toFixed(2)+'%';
@@ -22,8 +29,8 @@ function impHTML(x){
 function newsListHTML(items,max,compact){
   if(items==null) return '<div class="nwempty">ยังไม่มีไฟล์ข่าวของหุ้นตัวนี้ (จะมีหลังรอบอัปเดตถัดไป)</div>';
   if(!items.length) return '<div class="nwempty">ไม่มีข่าวใน 14 วันที่ผ่านมา</div>';
-  return '<ul class="nwlist">'+items.slice(0,max||8).map(x=>'<li'+(x.rel===0?' class="nwoff"':'')+'><a href="'+newsEsc(x.u)+'" target="_blank" rel="noopener noreferrer">'+(x.rel===0?'<span class="tpc off">ข่าวที่เกี่ยวข้องทางอ้อม</span>':'')+(x.tp&&x.rel!==0?'<span class="tpc">'+(TOPIC_TH[x.tp]||'')+'</span>':'')+newsEsc(x.t)+'</a><small>'+newsEsc(x.p||'')+(x.ts?' · '+newsAgo(x.ts):'')+'</small>'+(compact?'':'<div class="impl">'+impHTML(x)+'</div>')+'</li>').join('')+'</ul>'
-   +'<div class="nwnote">หัวข้อข่าวภาษาอังกฤษจาก Yahoo Finance · ตัวเลขคือราคาปิดวันที่ตลาดรับข่าว เทียบวันก่อนหน้า (ข่าวหลัง 16:00 เวลานิวยอร์กนับเป็นวันถัดไป) · ตลาด = กองทุน SPY · ราคาวันนั้นอาจขยับจากหลายเหตุผล ไม่ใช่จากข่าวนี้ข่าวเดียว · ข่าวสีจาง = Yahoo แปะมาแต่หัวข้อไม่ได้พูดถึงบริษัทนี้ตรงๆ</div>';
+  return '<ul class="nwlist">'+items.slice(0,max||8).map(x=>'<li'+(x.rel===0?' class="nwoff"':'')+'><a href="'+newsEsc(x.u)+'" target="_blank" rel="noopener noreferrer">'+(x.rel===0?'<span class="tpc off">ข่าวที่เกี่ยวข้องทางอ้อม</span>':'')+(x.tp&&x.rel!==0?'<span class="tpc">'+(TOPIC_TH[x.tp]||'')+'</span>':'')+newsEsc(x.t)+'</a><small>'+newsEsc(x.p||'')+(x.ts?' · '+newsAgo(x.ts):'')+(x.u?' · <a class="nwtr" href="'+newsEsc(newsTrUrl(x.u))+'" target="_blank" rel="noopener noreferrer">อ่านทั้งข่าวแปลไทย ↗</a>':'')+(NEWS_LANG==='th'&&x.th&&x.en?'<br><span class="nwen">'+newsEsc(x.en)+'</span>':'')+'</small>'+(compact?'':'<div class="impl">'+impHTML(x)+'</div>')+'</li>').join('')+'</ul>'
+   +'<div class="nwnote">'+(NEWS_LANG==='th'?'หัวข้อข่าวจาก Yahoo Finance แปลไทยอัตโนมัติ (อาจคลาดเคลื่อน ตัวเล็กคือต้นฉบับ)':'หัวข้อข่าวภาษาอังกฤษจาก Yahoo Finance')+' · ตัวเลขคือราคาปิดวันที่ตลาดรับข่าว เทียบวันก่อนหน้า (ข่าวหลัง 16:00 เวลานิวยอร์กนับเป็นวันถัดไป) · ตลาด = กองทุน SPY · ราคาวันนั้นอาจขยับจากหลายเหตุผล ไม่ใช่จากข่าวนี้ข่าวเดียว · ข่าวสีจาง = Yahoo แปะมาแต่หัวข้อไม่ได้พูดถึงบริษัทนี้ตรงๆ</div>';
 }
 /* บทพูดภาษาไทยสั้นๆ สำหรับตัวละคร: สร้างจากประเภทข่าว + % ที่ราคาขยับจริง (ไม่แต่งเนื้อหาข่าวเพิ่ม) */
 const FLAV={earn:['งบออกมาไม่ปังเลย','งบออกมาปังมาก'],guide:['คาดการณ์ปีหน้าออกมาอ่อน','คาดการณ์ปีหน้าสดใส'],rate:['โดนนักวิเคราะห์หั่นมุมมอง','นักวิเคราะห์อวยยศให้'],legal:['เรื่องคดีกับการสอบสวนอีกแล้ว ไม่น่าเลย','เรื่องคดีคลี่คลาย โล่งอก'],deal:['ดีลนี้ตลาดไม่ชอบ','มีดีลใหญ่เข้ามา'],exec:['ดราม่าผู้บริหารอีกแล้ว','เรื่องผู้บริหารเป็นข่าวดี'],cash:['เรื่องปันผลไม่ถูกใจตลาด','แจกปันผลหรือซื้อหุ้นคืน'],china:['เรื่องจีนกับภาษีนำเข้าอีกแล้ว ปวดหัว','เรื่องจีนคลี่คลาย'],drug:['ผลทดลองยาไม่สวย','ยาผ่านฉลุย'],ai:['กระแส AI ไม่ช่วยรอบนี้','กระแส AI พาบิน'],jobs:['ต้องปลดพนักงาน เศร้า','ปรับโครงสร้างแล้วตลาดชอบ'],prod:['สินค้าใหม่ตลาดไม่ปลื้ม','สินค้าใหม่ตลาดชอบ'],gen:['มีข่าวไม่ค่อยดี','มีข่าวดีเข้ามา']};

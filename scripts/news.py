@@ -131,16 +131,22 @@ def write_news(stocks, tk_cls, out_dir, workers=4, now=None, closes=None):
     with ThreadPoolExecutor(max_workers=workers) as ex:
         res = list(ex.map(lambda t: fetch_one(t, tk_cls), tick))
     summ, ok = {}, 0
+    res = [None if items is None else [x for x in items if not x["ts"] or now - x["ts"] <= MAX_AGE_D * 86400][:KEEP] for items in res]
+    try:   # แปลพาดหัวเป็นไทย (ฟรี + จำคำแปล) · พังก็ข้าม
+        import translate as trmod
+        TH = trmod.translate([x["t"] for items in res if items for x in items]); trmod.save()
+    except Exception as e:
+        print("ข้ามการแปลข่าว:", e); TH = {}
     for t, items in zip(tick, res):
         if items is None:
             continue
         ok += 1
-        items = [x for x in items if not x["ts"] or now - x["ts"] <= MAX_AGE_D * 86400][:KEEP]
         closes = closes or {}
         nm = next((d.get("n", "") for d in stocks if d["t"] == t), "")
         keys = name_keys(t, nm)
         for x in items:
             x["tp"] = topic(x["t"])
+            if TH.get(x["t"].strip()): x["th"] = TH[x["t"].strip()]
             x["rel"] = 1 if relevant(x["t"], keys) else 0
             imp, day = impact(x["ts"], closes.get(t))
             if imp is not None:
@@ -150,7 +156,7 @@ def write_news(stocks, tk_cls, out_dir, workers=4, now=None, closes=None):
             json.dump(items, f, ensure_ascii=False, separators=(",", ":"))
         if items:
             n24 = sum(1 for x in items if x["ts"] and now - x["ts"] <= 86400)
-            pick = lambda x: {k: x[k] for k in ("t", "p", "u", "ts", "tp", "imp", "mk", "day") if k in x}
+            pick = lambda x: {k: x[k] for k in ("t", "th", "p", "u", "ts", "tp", "imp", "mk", "day") if k in x}
             relv = [x for x in items if x.get("rel")]
             last = dict(pick(relv[0] if relv else items[0]), n24=n24, rel=1 if relv else 0)
             rec = [x for x in relv if x.get("imp") is not None and x["ts"] and now - x["ts"] <= 5 * 86400]

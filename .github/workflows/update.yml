@@ -33,7 +33,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json events.json 2>/dev/null || git add data.json
+          git add data.json events.json data/tr_th.json 2>/dev/null || git add data.json
           git diff --staged --quiet || git commit -m "อัปเดตข้อมูลหุ้น $(date -u +%F)"
           if ! git pull --rebase -q origin main; then git rebase --abort || true; echo "ชนกับรอบอื่น ใช้ข้อมูลใหม่ของรอบนี้ส่งเว็บต่อ"; fi
           git push origin HEAD:main || echo "push ไม่สำเร็จ ข้ามไปส่งเว็บต่อ"

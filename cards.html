@@ -109,6 +109,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .note{font-size:11px;color:#5b6477;margin-top:10px;line-height:1.5}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.portrait{height:100px}.portrait .ch{width:96px;height:96px}.pod .ch{width:84px;height:84px}.pod.p1 .ch{width:104px;height:104px}}
+.nwen{display:block;opacity:.75;font-size:10.5px;margin-top:2px}.nwtr{color:#5c4aa8!important;font-weight:700}
 </style>
 </head>
 <body>
@@ -144,7 +145,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <script src="relations.js"></script>
 <script>
 (async function(){
-const J = await (await fetch('data.json',{cache:'no-cache'})).json();
+const J0 = await (await fetch('data.json',{cache:'no-cache'})).json(), J = typeof newsLocData==='function'?newsLocData(J0):J0;
 const DATA = J.stocks.filter(d=>d.px!=null);
 const P = computePower(DATA);
 computeLife(DATA);
