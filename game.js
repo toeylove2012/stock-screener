@@ -1203,50 +1203,90 @@ function mktState(){ try{ const f=new Intl.DateTimeFormat('en-US',{timeZone:'Ame
     for(let k=0;k<8;k++){ const d=(wd+k)%7; if(!wk(d)) continue; const left=k*1440+570-mins; if(left>0) return {open:0,t:'🌙 ตลาดปิด',sub:'เปิดอีก '+fmtLeft(left)}; }
     return {open:0,t:'🌙 ตลาดปิด',sub:''}; }catch(e){ return {open:0,t:'',sub:''}; } }
 function fmtLeft(m){ const h=Math.floor(m/60), mm=m%60; return h>=24?Math.floor(h/24)+' วัน '+(h%24)+' ชม.':h?h+' ชม. '+(mm?mm+' นาที':''):mm+' นาที'; }
-function phoneNotes(){ const N=[], t=menuTodo(), o=onbState();
-  const un=mailUnread(); if(un) N.push({e:'📬',t:'จดหมายใหม่ '+un+' ฉบับ',s:'ไปเปิดที่ตู้จดหมายหน้าบ้าน',go:goMailbox,hot:1});
-  try{ const C=morningCards().filter(c=>c.d), tk=[...new Set(C.map(c=>c.d.t))]; if(C.length) N.push({e:'🃏',t:'การ์ดของฉัน '+C.length+' ใบ',s:tk.slice(0,4).join(', ')+(tk.length>4?' …':''),go:()=>{ if(!openMorning()) myCardsEmpty(); }}); }catch(e){}
-  if(t.drama) N.push({e:'📺',t:'ข่าวเช้าวันนี้ยังไม่ได้ดู',s:'รายการข่าวการ์ตูน 1 นาที',go:()=>playNews()});
-  if(t.quiz) N.push({e:'❓',t:'ทายใจเมืองวันนี้',s:'ตอบ 1 ข้อ ได้เหรียญ',go:openQuiz});
-  try{ const q=qState(), Q=questDefs(), n=Q.filter(x=>q.done[x.id]).length; if(n<Q.length) N.push({e:'🎯',t:'ภารกิจวันนี้ '+n+'/'+Q.length,s:'ทำครบรับรางวัล',go:openQuest}); }catch(e){}
-  try{ const wi=paperWeekInfo(); if(wi.full&&!paperArc().some(a=>a.id===wi.fri)) N.push({e:'🗞️',t:'หนังสือพิมพ์ฉบับใหม่มาแล้ว',s:'ฉบับวันเสาร์ · บก.นกพิราบ',go:()=>openPaper()}); }catch(e){}
-  if(t.school) N.push({e:'🏫',t:'บทเรียนใหม่เปิดแล้ว',s:'โรงเรียนหุ้น บทละ 1 นาที',go:()=>openSchool()});
-  if(!o.done&&!window.VIEW) N.push({e:'🧭',t:'เริ่มต้น '+ONB.filter(x=>o.s[x[0]]).length+'/5',s:'ทำครบได้ 🪙 50',go:openOnb});
-  return N; }
-function phoneBadge(){ const b=document.getElementById('phoneBtn'); if(!b) return; let n=0; try{ n=phoneNotes().length; }catch(e){} const c=b.querySelector('.cnt'); if(c){ c.textContent=n; c.hidden=!n; } }
+function phoneNotes(all){ const N=[], t=menuTodo(), o=onbState();
+  const un=mailUnread(); if(un) N.push({id:'mail:'+un+':'+((MAIL[0]||{}).id||''),e:'📬',t:'จดหมายใหม่ '+un+' ฉบับ',s:'ไปเปิดที่ตู้จดหมายหน้าบ้าน',go:goMailbox,urg:1});
+  try{ const C=morningCards().filter(c=>c.d), tk=[...new Set(C.map(c=>c.d.t))]; if(C.length) N.push({id:'cards:'+TODAY+':'+tk.join(','),e:'🃏',t:'การ์ดของฉัน '+C.length+' ใบ',s:tk.slice(0,4).join(', ')+(tk.length>4?' …':''),go:()=>{ if(!openMorning()) myCardsEmpty(); }}); }catch(e){}
+  if(t.drama) N.push({id:'drama:'+TODAY,e:'📺',t:'ข่าวเช้าวันนี้ยังไม่ได้ดู',s:'รายการข่าวการ์ตูน 1 นาที',go:()=>playNews()});
+  if(t.quiz) N.push({id:'quiz:'+TODAY,e:'❓',t:'ทายใจเมืองวันนี้',s:'ตอบ 1 ข้อ ได้เหรียญ',go:openQuiz});
+  try{ const q=qState(), Q=questDefs(), n=Q.filter(x=>q.done[x.id]).length; if(n<Q.length) N.push({id:'quest:'+TODAY,e:'🎯',t:'ภารกิจวันนี้ '+n+'/'+Q.length,s:'ทำครบรับรางวัล',go:openQuest}); }catch(e){}
+  try{ const wi=paperWeekInfo(); if(wi.full&&!paperArc().some(a=>a.id===wi.fri)) N.push({id:'paper:'+wi.fri,e:'🗞️',t:'หนังสือพิมพ์ฉบับใหม่มาแล้ว',s:'ฉบับวันเสาร์ · บก.นกพิราบ',go:()=>openPaper()}); }catch(e){}
+  if(t.school) N.push({id:'school:'+schoolState().read.length,e:'🏫',t:'บทเรียนใหม่เปิดแล้ว',s:'โรงเรียนหุ้น บทละ 1 นาที',go:()=>openSchool()});
+  if(!o.done&&!window.VIEW) N.push({id:'onb:'+ONB.filter(x=>o.s[x[0]]).length,e:'🧭',t:'เริ่มต้น '+ONB.filter(x=>o.s[x[0]]).length+'/5',s:'ทำครบได้ 🪙 50',go:openOnb});
+  if(all) return N; const dis=phDis(); return N.filter(n=>!dis.includes(n.id)); }
+/* แจ้งเตือนที่ปัดทิ้ง: จำไว้ตามรหัส (ถ้าเรื่องเปลี่ยน เช่นจดหมายเพิ่ม รหัสเปลี่ยน ก็เด้งใหม่) */
+function phDis(){ try{ return JSON.parse(localStorage.getItem('phDis')||'[]'); }catch(e){ return []; } }
+function phDismiss(id){ const a=phDis().concat([id]).slice(-60); try{ localStorage.setItem('phDis',JSON.stringify(a)); }catch(e){} }
+function phoneBadge(){ const b=document.getElementById('phoneBtn'); let N=[]; try{ N=phoneNotes(); }catch(e){} if(b){ const c=b.querySelector('.cnt'); if(c){ c.textContent=N.length; c.hidden=!N.length; } }
+  // แจ้งเตือนใหม่ที่ไม่เคยเห็น: เด้งแบนเนอร์จากขอบบน (ไม่เด้งตอนมือถือเปิดอยู่ / มีหน้าต่างอื่นเปิด)
+  let seen=[]; try{ seen=JSON.parse(localStorage.getItem('phSeen')||'[]'); }catch(e){}
+  const fresh=N.filter(n=>!seen.includes(n.id)); if(!fresh.length) return;
+  try{ localStorage.setItem('phSeen',JSON.stringify(seen.concat(fresh.map(n=>n.id)).slice(-80))); }catch(e){}
+  if(!PH_BOOT){ return; }   // ครั้งแรกที่เปิดเว็บ: ไม่เด้งรัวๆ ให้เห็นในตัวเลขแทน
+  fresh.slice(0,2).forEach((n,i)=>setTimeout(()=>phBanner(n),i*4500)); }
+let PH_BOOT=false; setTimeout(()=>{ PH_BOOT=true; },9000);
+function phBanner(n){ if(document.getElementById('phone')||document.querySelector('#modal.on')) return; document.querySelectorAll('.phban').forEach(e=>e.remove());
+  const b=document.createElement('button'); b.type='button'; b.className='phban'; b.innerHTML='<span class="e">'+n.e+'</span><span class="tx"><small>📱 มือถือ · เมื่อสักครู่</small><b>'+n.t+'</b><small>'+n.s+'</small></span>';
+  document.body.appendChild(b); requestAnimationFrame(()=>b.classList.add('on')); if(typeof sfx==='function') sfx('pop'); try{ navigator.vibrate&&navigator.vibrate(25); }catch(e){}
+  const pb=document.getElementById('phoneBtn'); if(pb){ pb.classList.remove('buzz'); void pb.offsetWidth; pb.classList.add('buzz'); }
+  const kill=()=>{ b.classList.remove('on'); setTimeout(()=>b.remove(),300); }; const T=setTimeout(kill,4800);
+  let y0=null; b.onpointerdown=e=>{ y0=e.clientY; }; b.onpointerup=e=>{ if(y0!=null&&y0-e.clientY>25){ clearTimeout(T); kill(); y0=null; return; } y0=null; clearTimeout(T); kill(); n.go(); }; }
+/* ปัดซ้าย/ขวาเพื่อลบ (ใช้กับการ์ดแจ้งเตือน) · แตะเฉยๆ = เปิด */
+function swipeAway(el,onDel,onTap){ let x0=null,y0=null,dx=0,drag=false;
+  el.addEventListener('pointerdown',e=>{ x0=e.clientX; y0=e.clientY; dx=0; drag=false; el.setPointerCapture&&el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove',e=>{ if(x0==null) return; dx=e.clientX-x0; const dy=e.clientY-y0; if(!drag&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)) drag=true; if(drag){ el.style.transition='none'; el.style.transform='translateX('+dx+'px)'; el.style.opacity=String(Math.max(.2,1-Math.abs(dx)/260)); } });
+  const end=()=>{ if(x0==null) return; x0=null; el.style.transition=''; if(drag&&Math.abs(dx)>90){ el.style.transform='translateX('+(dx>0?120:-120)+'%)'; el.style.opacity='0'; el.style.height=el.offsetHeight+'px'; setTimeout(()=>{ el.classList.add('gone'); setTimeout(()=>{ el.remove(); onDel(); },220); },200); }
+    else { el.style.transform=''; el.style.opacity=''; if(!drag) onTap(); } };
+  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',()=>{ x0=null; el.style.transform=''; el.style.opacity=''; }); }
 const PH_APPS=[['drama','📺','ข่าวเช้า'],['deck','🃏','การ์ดของฉัน'],['paper','🗞️','หนังสือพิมพ์'],['quest','🎯','ภารกิจ'],['quiz','❓','ทายใจ'],['school','🏫','โรงเรียน'],['time','⏳','ย้อนเวลา'],['market','📈','ตลาด'],
-  ['shop','🛍️','ร้านแต่งบ้าน'],['friend','👥','เพื่อน'],['ledger','📒','บัญชีบ้าน'],['cards','🎴','การ์ดหุ้น'],['table','📊','ตาราง'],['tour','💡','วิธีเล่น'],['settings','⚙️','ตั้งค่า']];
-function openPhone(page){ closePhone(true); const T=typeof THEME!=='undefined'&&THEME, now=new Date(), mk=mktState(), notes=phoneNotes();
-  page=page||(notes.length?'notes':'apps');
-  const el=document.createElement('div'); el.id='phone'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','มือถือ');
-  const wp=T?'linear-gradient(160deg,'+(T.c1||'#5c4aa8')+','+(T.c2||'#9b7bff')+')':'linear-gradient(160deg,#5c8dd6,#9b7bff)';
-  const coin=COIN.get(), st=LSget('streak',{n:0});
-  const head='<div class="phstat"><b>'+now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+'</b><span>'+(mk.t?mk.t:'')+'</span><span>🪙 '+coin+' · 🔥 '+(st.n||0)+'</span></div>'
-    +'<div class="phwall" style="background:'+wp+'">'+(T?'<button type="button" class="phth" id="phth">'+(T.e||'🎉')+' '+(T.n||'')+'</button>':'')+'<div class="phclock">'+now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+'</div><div class="phdate">'+now.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long'})+'</div>'+(mk.sub?'<div class="phmk">'+mk.t+' · '+mk.sub+' <small>(ไม่รวมวันหยุดตลาด)</small></div>':'')+'</div>';
-  const tabs='<div class="phtabs"><button type="button" data-p="notes" aria-pressed="'+(page==='notes')+'">🔔 แจ้งเตือน'+(notes.length?' <i>'+notes.length+'</i>':'')+'</button><button type="button" data-p="apps" aria-pressed="'+(page==='apps')+'">📱 แอป</button></div>';
-  let body='';
-  if(page==='notes') body=notes.length?'<div class="phnotes">'+notes.map((n,i)=>'<button type="button" class="phn'+(n.hot?' urg':'')+'" data-n="'+i+'"><span class="e">'+n.e+'</span><span class="tx"><b>'+n.t+'</b><small>'+n.s+'</small></span><span class="go">›</span></button>').join('')+'</div>':'<div class="phempty">✨ ไม่มีแจ้งเตือนใหม่<br><small>ทำครบทุกอย่างของวันนี้แล้ว</small></div>';
-  else if(page==='apps') body='<div class="phapps">'+PH_APPS.map(a=>'<button type="button" class="pha" data-a="'+a[0]+'"><span>'+a[1]+'</span><small>'+a[2]+'</small></button>').join('')+'</div>';
-  else { const snd=typeof SND!=='undefined'?SND.mode:'off', ab=document.getElementById('authBtn');
+  ['shop','🛍️','ร้านแต่งบ้าน'],['friend','👥','เพื่อน'],['cards','🎴','การ์ดหุ้น'],['table','📊','ตาราง'],['tour','💡','วิธีเล่น'],['settings','⚙️','ตั้งค่า']];
+const PH_DOCK=[['ledger','📒','บัญชีบ้าน'],['deck','🃏','การ์ด'],['drama','📺','ข่าว'],['settings','⚙️','ตั้งค่า']];
+/* page: 'lock' (หน้าจอล็อก + แจ้งเตือน) · 'home' (หน้าแอป) · 'set' (ตั้งค่า) */
+function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Date(), mk=mktState(), wp=T?'linear-gradient(165deg,'+(T.c1||'#5c4aa8')+','+(T.c2||'#9b7bff')+')':'linear-gradient(165deg,#4a78c8,#9b7bff)';
+  page=page||'lock'; let el=document.getElementById('phone'); const fresh=!el;
+  if(fresh){ el=document.createElement('div'); el.id='phone'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','มือถือ'); el.innerHTML='<div class="phbg"></div><div class="phdev"><div class="phnotch"></div><div class="phscr"></div></div>'; document.body.appendChild(el);
+    el.querySelector('.phbg').onclick=()=>closePhone(); requestAnimationFrame(()=>el.classList.add('on')); if(typeof sfx==='function') sfx('pop'); }
+  const scr=el.querySelector('.phscr'); scr.style.background=wp; scr.dataset.p=page;
+  const tm=now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}), coin=COIN.get(), st=LSget('streak',{n:0});
+  const bar='<div class="phstat"><b>'+tm+'</b><span>🪙 '+coin+' · 🔥 '+(st.n||0)+'</span></div><button type="button" class="phx" aria-label="ปิด">✕</button>';
+  if(page==='lock'){ const N=phoneNotes();
+    scr.innerHTML=bar+'<div class="phlock">'+(T?'<button type="button" class="phth" id="phth">'+(T.e||'🎉')+' '+(T.n||'')+'</button>':'')+'<div class="phclock">'+tm+'</div><div class="phdate">'+now.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long'})+'</div>'
+      +(mk.sub?'<div class="phmk">'+mk.t+' · '+mk.sub+'</div>':'')
+      +'<div class="phnotes">'+(N.length?(N.length>1?'<div class="phnh"><span>การแจ้งเตือน '+N.length+'</span><button type="button" id="phclr">ล้างทั้งหมด</button></div>':'')+N.map((n,i)=>'<div class="phn'+(n.urg?' urg':'')+'" data-n="'+i+'" role="button" tabindex="0"><span class="e">'+n.e+'</span><span class="tx"><b>'+n.t+'</b><small>'+n.s+'</small></span><span class="go">›</span></div>').join('')
+        :'<div class="phempty">✨ ไม่มีการแจ้งเตือน</div>')+'</div>'
+      +'<div class="phswipe" id="phswipe"><span>⌃</span>ปัดขึ้นเพื่อปลดล็อก</div></div>';
+    scr.querySelectorAll('.phn').forEach(c=>{ const n=N[+c.dataset.n]; swipeAway(c,()=>{ phDismiss(n.id); phoneBadge(); const h=scr.querySelector('.phnh span'); const left=scr.querySelectorAll('.phn').length; if(h) h.textContent='การแจ้งเตือน '+left; if(!left) openPhone('lock'); },()=>{ closePhone(); setTimeout(n.go,200); }); });
+    const clr=scr.querySelector('#phclr'); if(clr) clr.onclick=()=>{ N.forEach(n=>phDismiss(n.id)); phoneBadge(); scr.querySelectorAll('.phn').forEach((c,i)=>setTimeout(()=>{ c.style.transform='translateX(110%)'; c.style.opacity='0'; },i*60)); setTimeout(()=>openPhone('lock'),N.length*60+300); };
+    // ปัดขึ้น (หรือแตะ) เพื่อปลดล็อก
+    const sw=scr.querySelector('#phswipe'), lk=scr.querySelector('.phlock'); let y0=null;
+    const unlock=()=>{ lk.classList.add('up'); setTimeout(()=>openPhone('home'),260); };
+    sw.onclick=unlock; lk.addEventListener('pointerdown',e=>{ if(e.target.closest('.phn,button')) return; y0=e.clientY; });
+    lk.addEventListener('pointermove',e=>{ if(y0==null) return; const d=Math.min(0,e.clientY-y0); lk.style.transition='none'; lk.style.transform='translateY('+d+'px)'; lk.style.opacity=String(1+d/400); });
+    lk.addEventListener('pointerup',e=>{ if(y0==null) return; const d=e.clientY-y0; y0=null; lk.style.transition=''; if(d<-70) unlock(); else { lk.style.transform=''; lk.style.opacity=''; } });
+  } else if(page==='home'){ const N=phoneNotes().length;
+    const ico=a=>'<button type="button" class="pha" data-a="'+a[0]+'"><span>'+a[1]+(a[0]==='deck'&&N?'':'')+'</span><small>'+a[2]+'</small></button>';
+    scr.innerHTML=bar+'<div class="phhome">'
+      +'<button type="button" class="phwid" id="phwid"><b>'+(mk.t||'')+'</b><small>'+(mk.sub||'')+'</small><span>🔔 '+N+' แจ้งเตือน ›</span></button>'
+      +'<div class="phapps">'+PH_APPS.filter(a=>!PH_DOCK.some(d=>d[0]===a[0])).map(ico).join('')+'</div>'
+      +'<div class="phdock">'+PH_DOCK.map(ico).join('')+'</div></div>';
+    scr.querySelector('#phwid').onclick=()=>openPhone('lock');
+    scr.querySelectorAll('.pha').forEach(b=>b.onclick=()=>{ const a=b.dataset.a; if(a==='settings') openPhone('set'); else { b.classList.add('tap'); closePhone(); setTimeout(()=>menuAct(a),200); } });
+  } else { const snd=typeof SND!=='undefined'?SND.mode:'off', ab=document.getElementById('authBtn');
     const row=(id,e,t,v)=>'<button type="button" class="phrow" data-s="'+id+'"><span>'+e+'</span><b>'+t+'</b><small>'+v+'</small><i>›</i></button>';
-    body='<div class="phset"><button type="button" class="phback" data-p="apps">‹ แอป</button><h3>⚙️ ตั้งค่า</h3>'
+    scr.innerHTML=bar+'<div class="phset"><button type="button" class="phback">‹ หน้าหลัก</button><h3>⚙️ ตั้งค่า</h3>'
       +row('acct','👤','บัญชี Google',ab?(window.SB_USER?ab.textContent.trim()+' · แตะเพื่อออก':'ยังไม่ได้เข้าสู่ระบบ'):'—')
       +row('sound',snd==='off'?'🔇':snd==='all'?'🎵':'🔉','เสียง',snd==='off'?'ปิด':snd==='all'?'เสียง+เพลง':'เสียงกดเท่านั้น')
       +row('lang','🌐','ภาษาข่าว',(typeof NEWS_LANG!=='undefined'&&NEWS_LANG==='en')?'English':'ไทย (แปลอัตโนมัติ)')
       +row('notify','🔔','แจ้งเตือนนอกแอป',window.PWA&&PWA.notifyOn&&PWA.notifyOn()?'เปิดอยู่':'ปิด')
-      +row('app','📲','ติดตั้งเป็นแอป',window.PWA&&PWA.standalone()?'ติดตั้งแล้ว':'เพิ่มไปหน้าจอหลัก')+'</div>'; }
-  el.innerHTML='<div class="phbg"></div><div class="phdev"><div class="phnotch"></div><button type="button" class="phx" aria-label="ปิด">✕</button>'+head+(page==='set'?'':tabs)+'<div class="phbody">'+body+'</div><div class="phhome"></div></div>';
-  document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add('on')); if(typeof sfx==='function') sfx('pop');
-  const go=fn=>{ closePhone(); setTimeout(fn,200); };
-  el.querySelector('.phbg').onclick=()=>closePhone(); el.querySelector('.phx').onclick=()=>closePhone(); el.querySelector('.phhome').onclick=()=>openPhone('apps');
-  el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openPhone(b.dataset.p));
-  el.querySelectorAll('.phn').forEach(b=>b.onclick=()=>go(notes[+b.dataset.n].go));
-  el.querySelectorAll('.pha').forEach(b=>b.onclick=()=>{ const a=b.dataset.a; if(a==='settings') openPhone('set'); else go(()=>menuAct(a)); });
-  el.querySelectorAll('.phrow').forEach(b=>b.onclick=async()=>{ const k=b.dataset.s;
-    if(k==='acct'){ const ab=document.getElementById('authBtn'); if(!ab) return; if(window.SB_USER&&!b.dataset.sure){ b.dataset.sure='1'; b.querySelector('small').textContent='แตะอีกครั้งเพื่อออกจากระบบ'; return; } if(window.SB_USER){ ab.dataset.sure='1'; } ab.click(); setTimeout(()=>openPhone('set'),400); return; }
-    if(k==='sound'||k==='lang'){ menuAct(k); if(k==='sound') setTimeout(()=>openPhone('set'),50); return; }
-    go(()=>menuAct(k)); });
-  const th=el.querySelector('#phth'); if(th) th.onclick=()=>{ const c=document.querySelector('.th-chip'); if(c) go(()=>c.click()); };
+      +row('app','📲','ติดตั้งเป็นแอป',window.PWA&&PWA.standalone()?'ติดตั้งแล้ว':'เพิ่มไปหน้าจอหลัก')
+      +row('undis','🔁','แสดงแจ้งเตือนที่ล้างไปแล้ว','วันนี้')+'</div>';
+    scr.querySelector('.phback').onclick=()=>openPhone('home');
+    scr.querySelectorAll('.phrow').forEach(b=>b.onclick=()=>{ const k=b.dataset.s;
+      if(k==='acct'){ const ab=document.getElementById('authBtn'); if(!ab) return; if(window.SB_USER&&!b.dataset.sure){ b.dataset.sure='1'; b.querySelector('small').textContent='แตะอีกครั้งเพื่อออกจากระบบ'; return; } if(window.SB_USER) ab.dataset.sure='1'; ab.click(); setTimeout(()=>openPhone('set'),400); return; }
+      if(k==='undis'){ try{ localStorage.removeItem('phDis'); }catch(e){} phoneBadge(); openPhone('lock'); return; }
+      if(k==='sound'){ menuAct(k); setTimeout(()=>openPhone('set'),50); return; } if(k==='lang'){ menuAct(k); return; }
+      closePhone(); setTimeout(()=>menuAct(k),200); }); }
+  scr.querySelector('.phx').onclick=()=>closePhone();
+  const th=scr.querySelector('#phth'); if(th) th.onclick=()=>{ const c=document.querySelector('.th-chip'); if(c){ closePhone(); setTimeout(()=>c.click(),200); } };
   phoneBadge(); }
 function closePhone(now){ const el=document.getElementById('phone'); if(!el) return; if(now){ el.remove(); return; } el.classList.remove('on'); el.classList.add('out'); setTimeout(()=>el.remove(),220); }
 addEventListener('keydown',e=>{ if(e.key==='Escape') closePhone(); });

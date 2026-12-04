@@ -304,33 +304,46 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 
 /* ===== 📱 มือถือในเกม ===== */
 .links>*:not(#roomBtn):not(#phoneBtn){display:none!important}
-#phoneBtn{position:relative}#phoneBtn .cnt[hidden]{display:none}
+#phoneBtn{position:relative}#phoneBtn .cnt[hidden]{display:none}#phoneBtn.buzz{animation:pbuzz .5s ease 2}
+@keyframes pbuzz{20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
 #phone{position:fixed;inset:0;z-index:85;display:flex;align-items:flex-end;justify-content:flex-end;padding:14px}
-#phone .phbg{position:absolute;inset:0;background:rgba(10,15,30,.35);opacity:0;transition:opacity .2s}
-#phone.on .phbg{opacity:1}
-.phdev{position:relative;width:min(380px,100%);height:min(760px,calc(100vh - 28px));background:#0f1320;border-radius:44px;padding:10px;box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 0 0 2px #2b3145;display:flex;flex-direction:column;overflow:hidden;transform:translateY(40px) scale(.96);opacity:0;transition:transform .28s cubic-bezier(.2,1.3,.4,1),opacity .2s}
+#phone .phbg{position:absolute;inset:0;background:rgba(10,15,30,.35);opacity:0;transition:opacity .2s}#phone.on .phbg{opacity:1}
+.phdev{position:relative;width:min(380px,100%);height:min(760px,calc(100vh - 28px));background:#0f1320;border-radius:46px;padding:9px;box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 0 0 2px #2b3145;transform:translateY(40px) scale(.96);opacity:0;transition:transform .28s cubic-bezier(.2,1.3,.4,1),opacity .2s}
 #phone.on .phdev{transform:none;opacity:1}#phone.out .phdev{transform:translateY(60px);opacity:0;transition-duration:.18s}
-.phnotch{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:96px;height:26px;border-radius:20px;background:#000;z-index:3}
-.phx{position:absolute;right:20px;top:52px;z-index:4;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.25);color:#fff;font-size:15px;cursor:pointer;backdrop-filter:blur(4px)}
-.phstat{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:11.5px;padding:6px 22px 0;height:32px;position:relative;z-index:2}.phstat span:nth-child(2){opacity:0}
-.phwall{border-radius:34px 34px 22px 22px;margin-top:-32px;padding:56px 18px 16px;color:#fff;text-align:center;position:relative}
-.phclock{font-size:58px;font-weight:300;line-height:1;letter-spacing:-1px;text-shadow:0 2px 12px rgba(0,0,0,.2)}.phdate{font-size:14px;font-weight:600;opacity:.95;margin-top:4px}
-.phmk{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;background:rgba(0,0,0,.22);padding:5px 10px;border-radius:999px}.phmk small{font-weight:500;opacity:.8}
-.phth{position:absolute;left:14px;top:46px;border:0;background:rgba(255,255,255,.22);color:#fff;font:inherit;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;cursor:pointer}
-.phtabs{display:flex;gap:4px;background:#1b2133;border-radius:14px;padding:3px;margin:10px 4px 6px}.phtabs button{flex:1;border:0;background:none;color:#aab3c8;font:inherit;font-size:13px;font-weight:700;padding:7px;border-radius:11px;cursor:pointer}
-.phtabs button[aria-pressed=true]{background:#fff;color:#1d2230}.phtabs i{font-style:normal;background:#e2455f;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;margin-left:2px}
-.phbody{flex:1;overflow-y:auto;padding:4px 4px 10px;scrollbar-width:none}
-.phnotes{display:flex;flex-direction:column;gap:7px}.phn{display:flex;align-items:center;gap:10px;width:100%;border:0;text-align:left;font:inherit;background:rgba(255,255,255,.94);border-radius:18px;padding:11px 12px;cursor:pointer;color:#1d2230;animation:phin .3s cubic-bezier(.2,1.2,.4,1) both}
-.phn:nth-child(2){animation-delay:.04s}.phn:nth-child(3){animation-delay:.08s}.phn:nth-child(4){animation-delay:.12s}.phn:nth-child(5){animation-delay:.16s}.phn.urg{box-shadow:inset 4px 0 0 #e2455f}
-.phn .e{font-size:24px;width:38px;height:38px;border-radius:11px;background:#f1edff;display:grid;place-items:center;flex:0 0 38px}.phn .tx{flex:1;display:flex;flex-direction:column;min-width:0}.phn b{font-size:14px}.phn small{font-size:12px;color:#6b7488;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.phn .go{font-size:20px;color:#b3bacb}
+.phnotch{position:absolute;left:50%;top:18px;transform:translateX(-50%);width:96px;height:26px;border-radius:20px;background:#000;z-index:5}
+.phscr{position:relative;height:100%;border-radius:38px;overflow:hidden;display:flex;flex-direction:column;color:#fff;touch-action:none}
+.phstat{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:12px 24px 0;height:36px;position:relative;z-index:3;text-shadow:0 1px 3px rgba(0,0,0,.3)}
+.phx{position:absolute;right:16px;top:44px;z-index:6;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.25);color:#fff;font-size:15px;cursor:pointer}
+/* หน้าจอล็อก */
+.phlock{flex:1;display:flex;flex-direction:column;align-items:center;padding:20px 12px 10px;transition:transform .26s ease,opacity .26s;min-height:0}.phlock.up{transform:translateY(-100%);opacity:0}
+.phth{border:0;background:rgba(255,255,255,.2);color:#fff;font:inherit;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;cursor:pointer;margin-bottom:6px}
+.phclock{font-size:64px;font-weight:300;line-height:1;letter-spacing:-1px;text-shadow:0 2px 14px rgba(0,0,0,.2)}.phdate{font-size:14.5px;font-weight:600;margin-top:4px}
+.phmk{margin-top:10px;font-size:12px;font-weight:700;background:rgba(0,0,0,.22);padding:5px 11px;border-radius:999px}
+.phnotes{width:100%;flex:1;overflow-y:auto;margin-top:16px;display:flex;flex-direction:column;gap:7px;scrollbar-width:none;padding:2px}
+.phnh{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;padding:0 6px;opacity:.95}.phnh button{border:0;background:rgba(0,0,0,.25);color:#fff;font:inherit;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;cursor:pointer}
+.phn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:20px;padding:11px 12px;cursor:pointer;color:#1d2230;transition:transform .2s,opacity .2s,height .22s,padding .22s,margin .22s;animation:phin .3s cubic-bezier(.2,1.2,.4,1) both;touch-action:pan-y;user-select:none}
+.phn.gone{height:0!important;padding-top:0;padding-bottom:0;margin:-3.5px 0;overflow:hidden}
+.phn:nth-child(3){animation-delay:.04s}.phn:nth-child(4){animation-delay:.08s}.phn:nth-child(5){animation-delay:.12s}.phn:nth-child(6){animation-delay:.16s}.phn.urg{box-shadow:inset 4px 0 0 #e2455f}
+.phn .e{font-size:22px;width:38px;height:38px;border-radius:11px;background:#f1edff;display:grid;place-items:center;flex:0 0 38px}.phn .tx{flex:1;display:flex;flex-direction:column;min-width:0}.phn b{font-size:14px}.phn small{font-size:12px;color:#6b7488;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.phn .go{font-size:20px;color:#b3bacb}
 @keyframes phin{from{opacity:0;transform:translateY(10px)}}
-.phempty{color:#cfd5e3;text-align:center;padding:40px 10px;font-size:15px}.phempty small{color:#8a93a6}
-.phapps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px;padding:10px 4px}.pha{border:0;background:none;font:inherit;color:#fff;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer}
-.pha span{width:56px;height:56px;border-radius:16px;background:linear-gradient(160deg,#ffffff,#e6e9f5);display:grid;place-items:center;font-size:28px;box-shadow:0 4px 10px rgba(0,0,0,.25)}.pha:active span{transform:scale(.92)}.pha small{font-size:11px;text-align:center;line-height:1.2}
-.phset{color:#fff;padding:4px}.phset h3{margin:4px 0 10px;font-size:18px}.phback{border:0;background:none;color:#9fc1ff;font:inherit;font-size:14px;cursor:pointer;padding:0}
+.phempty{text-align:center;padding:30px 10px;font-size:14px;opacity:.85}
+.phswipe{margin-top:8px;font-size:12.5px;font-weight:700;opacity:.9;cursor:pointer;display:flex;flex-direction:column;align-items:center;animation:phsw 1.8s ease-in-out infinite}.phswipe span{font-size:18px;line-height:.8}
+.phswipe:after{content:"";width:120px;height:5px;border-radius:9px;background:#fff;margin-top:8px}
+@keyframes phsw{50%{transform:translateY(-4px)}}
+/* หน้าหลัก (แอป) */
+.phhome{flex:1;display:flex;flex-direction:column;padding:16px 12px 10px;min-height:0;animation:phup .3s cubic-bezier(.2,1.2,.4,1)}@keyframes phup{from{transform:translateY(30px) scale(.97);opacity:0}}
+.phwid{border:0;font:inherit;color:#fff;text-align:left;background:rgba(0,0,0,.22);border-radius:20px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;cursor:pointer;margin:18px 4px 6px}.phwid b{font-size:15px}.phwid small{font-size:12px;opacity:.85}.phwid span{font-size:12px;font-weight:700;margin-top:4px}
+.phapps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;padding:12px 2px;flex:1;align-content:start;overflow-y:auto}
+.pha{border:0;background:none;font:inherit;color:#fff;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;padding:0}
+.pha span{width:56px;height:56px;border-radius:16px;background:linear-gradient(160deg,#ffffff,#e6e9f5);display:grid;place-items:center;font-size:28px;box-shadow:0 4px 10px rgba(0,0,0,.25);transition:transform .12s}.pha:active span,.pha.tap span{transform:scale(.88)}.pha small{font-size:11px;text-align:center;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.phdock{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(255,255,255,.22);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:26px;padding:10px 6px}.phdock .pha small{display:none}
+/* ตั้งค่า */
+.phset{flex:1;overflow-y:auto;padding:14px 12px;background:rgba(10,14,25,.82)}.phset h3{margin:4px 0 12px;font-size:19px}.phback{border:0;background:none;color:#9fc1ff;font:inherit;font-size:14px;cursor:pointer;padding:0}
 .phrow{display:flex;align-items:center;gap:10px;width:100%;border:0;background:#1b2133;color:#fff;font:inherit;text-align:left;padding:12px;border-radius:14px;margin-bottom:6px;cursor:pointer}.phrow span{font-size:20px}.phrow b{flex:1;font-size:14px}.phrow small{font-size:12px;color:#aab3c8;max-width:45%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.phrow i{font-style:normal;color:#6b7488}
-.phhome{width:120px;height:5px;border-radius:9px;background:#fff;opacity:.7;margin:6px auto 2px;cursor:pointer}
-@media (max-width:600px){#phone{padding:0;align-items:flex-end;justify-content:center}.phdev{width:100%;height:calc(100% - 40px);border-radius:28px 28px 0 0}.phnotch{display:none}.phwall{border-radius:22px;margin-top:-32px}.phclock{font-size:46px}}
+/* แบนเนอร์แจ้งเตือนเด้งจากขอบบน */
+.phban{position:fixed;left:50%;top:10px;z-index:90;width:min(400px,calc(100% - 20px));transform:translate(-50%,-140%);transition:transform .35s cubic-bezier(.2,1.3,.4,1);display:flex;align-items:center;gap:10px;text-align:left;border:0;font:inherit;color:#1d2230;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:22px;padding:11px 14px;box-shadow:0 12px 34px rgba(0,0,0,.25);cursor:pointer;touch-action:none}
+.phban.on{transform:translate(-50%,0)}.phban .e{font-size:24px;width:42px;height:42px;border-radius:12px;background:#f1edff;display:grid;place-items:center;flex:0 0 42px}.phban .tx{display:flex;flex-direction:column;min-width:0}.phban b{font-size:14.5px}.phban small{font-size:11.5px;color:#6b7488;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:600px){#phone{padding:0;justify-content:center}.phdev{width:100%;height:calc(100% - 34px);border-radius:30px 30px 0 0;padding:6px 6px 0}.phscr{border-radius:26px 26px 0 0}.phnotch{display:none}.phclock{font-size:54px}}
 /* 📮 ตู้จดหมายหน้าบ้าน */
 .mailhot{position:absolute;border:0;background:none;padding:0;cursor:pointer;transform-origin:50% 100%;z-index:6}
 .mailhot svg{display:block;filter:drop-shadow(0 3px 0 rgba(0,0,0,.12))}.mailhot .mflag{transform-origin:42px 44px;transform:rotate(90deg);transition:transform .35s cubic-bezier(.2,1.5,.4,1)}.mailhot.has .mflag{transform:none;animation:mflag 1.4s ease-in-out infinite alternate}
