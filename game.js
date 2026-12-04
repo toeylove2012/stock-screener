@@ -1208,7 +1208,7 @@ function phoneNotes(all){ const N=[], t=menuTodo(), o=onbState();
   const un=mailUnread(); if(un) N.push({id:'mail:'+un+':'+((MAIL[0]||{}).id||''),e:'📬',t:'จดหมายใหม่ '+un+' ฉบับ',s:'ไปเปิดที่ตู้จดหมายหน้าบ้าน',go:goMailbox,urg:1});
   try{ const C=morningCards().filter(c=>c.d), tk=[...new Set(C.map(c=>c.d.t))]; if(C.length) N.push({id:'cards:'+TODAY+':'+tk.join(','),e:'🃏',t:'การ์ดของฉัน '+C.length+' ใบ',s:tk.slice(0,4).join(', ')+(tk.length>4?' …':''),go:()=>{ if(!openMorning()) myCardsEmpty(); }}); }catch(e){}
   try{ const W=getW(), fp=socPosts().filter(p=>W.has(p.d.t)); if(fp.length) N.push({id:'follow:'+TODAY+':'+fp.length,e:'📣',t:'หุ้นที่คุณติดตามโพสต์ใหม่ '+fp.length+' โพสต์',s:[...new Set(fp.map(p=>p.d.t))].slice(0,4).join(', '),go:()=>openPhone('feedmine')}); }catch(e){}
-  try{ const my=MY_T(), tz=socPosts().filter(p=>my.has(p.d.t)).map(p=>({p,r:(p.rp||[]).find(r=>relType(p.d.t,r.d.t)==='r')})).filter(x=>x.r);
+  try{ const my=MY_T(), tz=socPosts().filter(p=>my.has(p.d.t)).map(p=>({p,r:(p.rp||[]).find(r=>relType(p.d.t,r.d.t)==='r'&&r.t)})).filter(x=>x.r);
     if(tz.length){ const x=tz[0]; N.push({id:'tease:'+TODAY+':'+tz.map(x=>x.p.k).join(','),e:'😏',t:x.r.d.t+' แซว '+x.p.d.t+' ของคุณ'+(tz.length>1?' (และอีก '+(tz.length-1)+')':''),s:'“'+x.r.t+'”',go:()=>openPhone('post:'+x.p.k)}); } }catch(e){}
   if(t.drama) N.push({id:'drama:'+TODAY,e:'📺',t:'ข่าวเช้าวันนี้ยังไม่ได้ดู',s:'รายการข่าวการ์ตูน 1 นาที',go:()=>playNews()});
   if(t.quiz) N.push({id:'quiz:'+TODAY,e:'❓',t:'ทายใจเมืองวันนี้',s:'ตอบ 1 ข้อ ได้เหรียญ',go:openQuiz});
@@ -1265,16 +1265,21 @@ function socMood(d){ const c=d.chg; if(c==null) return {k:'calm',e:'😐',t:'เ
   return c>=3?{k:'party',e:'🥳',t:'ปาร์ตี้'}:c>=.8?{k:'happy',e:'😄',t:'อารมณ์ดี'}:c<=-3?{k:'cry',e:'😭',t:'เศร้ามาก'}:c<=-.8?{k:'sad',e:'😔',t:'ซึม'}:{k:'calm',e:'😌',t:'ชิลๆ'}; }
 const pk=(arr,k)=>arr[Math.abs(hqSeed(k+TODAY))%arr.length];
 /* คอมเมนต์ของตัวละคร: ใครตอบ ขึ้นกับความสัมพันธ์ + อารมณ์จริงของทั้งสองฝั่ง */
-function socThread(p){ const N=socNet(), d=p.d, up=(p.v!=null?p.v:(d.chg||0))>=0, out=[], P=v=>(v>=0?'+':'')+v.toFixed(1)+'%';
+function socThread(p){ const N=socNet(), d=p.d, up=(p.v!=null?p.v:(d.chg||0))>=0, P=v=>(v>=0?'+':'')+v.toFixed(1)+'%';
   const oc=o=>p.wk?((o.tech&&o.tech.r5)||0):o.chg;   // วันหยุด: เทียบกันด้วยผลทั้งสัปดาห์
-  const fans=[...N.fan[d.t]].map(t=>N.BY[t]).filter(o=>o&&o.chg!=null).sort((a,b)=>(b.mc||0)-(a.mc||0));
-  fans.forEach(o=>{ const rt=relType(d.t,o.t), oup=oc(o)>=0;
-    if(rt==='r'){ if(!up) out.push({d:o,t:pk(['ว่าแล้วว่าต้องเป็นแบบนี้','วันนี้ขอยิ้มก่อนนะ','ใจเย็นๆ เดี๋ยวก็ชินเอง'],o.t+d.t),s:pk(['smug','pop','fine'],d.t+o.t),back:pk(['ไว้รอดูวันที่คุณลงบ้างนะ 😤','ขอบคุณที่เป็นห่วง (ไม่ได้ขอ)','จำไว้เลย!'],d.t)});
-      else if(!oup) out.push({d:o,t:pk(['ฟลุ๊กมั้ง','เดี๋ยวก็ลง','อืม... ก็ดี'],o.t+d.t),s:pk(['fine','flex'],o.t),back:(p.wk?'สัปดาห์นี้':'วันนี้')+'คุณ '+P(oc(o))+' นะ ดูตัวเองก่อนไหม 😏'}); }
-    else if(rt==='f'){ out.push(up?{d:o,t:pk(['ยินดีด้วยเพื่อน!','เก่งมาก ภูมิใจในตัวนาย','ฉลองกันเย็นนี้!'],o.t+d.t),s:pk(['clap','moon'],o.t)}:{d:o,t:pk(['สู้ๆ นะ เดี๋ยวก็ฟื้น','อยู่ข้างๆ เสมอ','พรุ่งนี้เอาใหม่'],o.t+d.t),s:'hug'}); }
-    else if(o.sec===d.sec&&up&&oup&&oc(o)>=1) out.push({d:o,t:'กลุ่ม'+d.sec+'เราขึ้นยกแผง'+(p.wk?'ทั้งสัปดาห์':'วันนี้')+' 🚀',s:pk(['moon','gem'],o.t)});
-    else if(o.sec===d.sec&&!up&&!oup&&oc(o)<=-1) out.push({d:o,t:'เจ็บเหมือนกัน ทั้งกลุ่มแดงเลย',s:pk(['cry','ice'],o.t)}); });
-  return out.slice(0,6); }
+  const kk=p.k.split(':'), kind=p.wk?'w':kk[0]==='sc'?kk[1]:kk[1], used=new Set(), H=x=>Math.abs(hqSeed(x));
+  // คนตอบ: ผู้ติดตามจริง (คู่หู/คู่แข่ง/กลุ่มเดียวกัน) + คนผ่านมา 0-2 ตัว · ลำดับสุ่มคงที่ต่อวัน
+  let fans=[...N.fan[d.t]].map(t=>N.BY[t]).filter(o=>o&&o.chg!=null);
+  const n=3+H(p.k+'n'+TODAY)%6, out=[];
+  const pass=DATA.filter(o=>o.chg!=null&&o.t!==d.t&&!N.fan[d.t].has(o.t)&&((o.mc||0)>60||o.sec===d.sec));
+  for(let i=0;fans.length<n+1+H(p.k+'px')%2&&i<20&&pass.length;i++) fans.push(pass[H(p.k+'p'+i+TODAY)%pass.length]);   // คนผ่านมา/คนในกลุ่มเดียวกันเติมให้ครบ
+  fans=[...new Set(fans)].sort((a,b)=>H(p.k+a.t+TODAY)-H(p.k+b.t+TODAY));
+  fans.forEach(o=>{ if(out.length>=n) return; const rt=relType(d.t,o.t), oup=oc(o)>=0;
+    const role=rt==='f'?'f':rt==='r'?'r':o.sec===d.sec?(oup===up?'ss':'so'):'x';
+    if(role==='r'&&up&&!oup&&H(o.t+p.k)%2) return;   // คู่แข่งที่ตัวเองก็ลง บางทีก็เงียบ
+    const g=replyGen({post:p.k,me:o.t,h:d.t,day:TODAY,role,up,kind,used,p:P(p.v!=null?p.v:(d.chg||0)),mp:P(oc(o)),sec:d.sec,note:''});
+    out.push({d:o,t:g.t,s:g.s,back:g.back}); });
+  return out; }
 /* ใครกดใจ: ผู้ติดตามที่อารมณ์ตรงกับโพสต์ (คู่หูกดเสมอ · คู่แข่งกดเฉพาะตอนเราลง 😏) */
 function socLikers(p){ const N=socNet(), d=p.d, up=(p.v!=null?p.v:(d.chg||0))>=0;
   return [...N.fan[d.t]].map(t=>N.BY[t]).filter(o=>{ if(!o) return false; const rt=relType(d.t,o.t); if(rt==='f') return true; if(rt==='r') return !up; return up?(o.chg||0)>=0:(o.chg||0)<0; }).sort((a,b)=>(b.mc||0)-(a.mc||0)); }
