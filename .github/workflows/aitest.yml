@@ -1,0 +1,23 @@
+name: ทดลอง AI เขียนฟีด (ไม่แตะเว็บจริง)
+on:
+  push:
+    branches: [ai-feed]
+    paths: [scripts/aifeed.py, .github/workflows/aitest.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: ให้ Gemini เขียนโพสต์+คอมเมนต์จากข้อมูลจริงวันนี้
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+        run: python scripts/aifeed.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: aifeed, path: data/aifeed.json, if-no-files-found: ignore }
