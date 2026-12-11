@@ -17,3 +17,30 @@ for src, dst in (("history", "hb"), ("news", "nb")):
         with open(os.path.join(site, dst, g + ".json"), "w", encoding="utf-8") as f:
             json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
     print(src, "->", dst, len(groups), "bundles")
+
+# % ตั้งแต่ต้นปี (เทียบราคาปิดวันสุดท้ายของปีก่อน) ของทุกตัว ใช้ในสรุปปี (Wrapped) โดยไม่ต้องโหลดราคาย้อนหลังทั้งหมด
+hd = os.path.join(site, "history")
+if os.path.isdir(hd):
+    ytd, year = {}, None
+    for fn in os.listdir(hd):
+        if not fn.endswith(".json"):
+            continue
+        try:
+            with open(os.path.join(hd, fn), encoding="utf-8") as f:
+                h = json.load(f)
+            d, c = h.get("d") or [], h.get("c") or []
+            if not d or len(d) != len(c):
+                continue
+            y = d[-1][:4]
+            i = next((k for k, x in enumerate(d) if x >= y + "-01-01"), None)
+            if i is None or i < 1 or not c[i - 1] or not c[-1]:
+                continue
+            ytd[h.get("t") or fn[:-5]] = round((c[-1] / c[i - 1] - 1) * 100, 2)
+            year = year or int(y)
+        except Exception:
+            continue
+    if ytd:
+        os.makedirs(os.path.join(site, "data"), exist_ok=True)
+        with open(os.path.join(site, "data", "ytd.json"), "w", encoding="utf-8") as f:
+            json.dump({"y": year, "v": ytd}, f, separators=(",", ":"))
+        print("ytd", len(ytd))

@@ -333,6 +333,17 @@ def clean(text, me, by, allowed, why=None):
     return t
 
 
+def session_date():
+    """วันของราคาปิดล่าสุดตามเวลานิวยอร์ก (ตรงกับ feedSession() ในหน้าเว็บ)"""
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    n = dt.datetime.now(ZoneInfo('America/New_York'))
+    d = n.date() if n.hour >= 16 else n.date() - dt.timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= dt.timedelta(days=1)
+    return d.isoformat()
+
+
 def main():
     global BRAND, SPX
     dry = os.environ.get('DRYRUN') == '1'
@@ -411,7 +422,7 @@ def main():
         print('too few usable posts: keep old file'); return
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf-8') as f:
-        json.dump({'date': D.get('updated_at', '')[:10], 'model': used, 'posts': posts}, f, ensure_ascii=False, separators=(',', ':'))
+        json.dump({'date': session_date(), 'model': used, 'posts': posts}, f, ensure_ascii=False, separators=(',', ':'))
     # พิมพ์ตัวอย่างลง log ให้คนอ่าน
     for p in posts:
         print('\n■ @%s: %s' % (p['t'].lower(), p['text']))
