@@ -353,15 +353,15 @@ def main():
     if dry:
         print(prompt); return
     res, used = None, None
-    for m in models()[:4]:
+    for m in models()[:6]:   # ลองทุกรุ่น Flash ที่มี (รุ่นใหม่คนแน่น 503 บ่อย)
         for attempt in range(2):
             try:
                 res = ask(m, prompt); used = m; break
             except urllib.error.HTTPError as e:
                 msg = e.read().decode()[:300]
                 print('fail', m, e.code, msg)
-                if e.code == 429:
-                    time.sleep(30); continue
+                if e.code in (429, 503) and attempt == 0:
+                    time.sleep(30 if e.code == 429 else 8); continue
                 break
             except Exception as e:
                 print('fail', m, repr(e)[:300]); break
