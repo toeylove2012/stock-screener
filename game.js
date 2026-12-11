@@ -1673,7 +1673,7 @@ function phLaunch(fn,stay){ const stack=PH_STACK.slice(), id={}; PH_RET=id; clos
 function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Date(), mk=mktState(), wp=T?'linear-gradient(165deg,'+(T.c1||'#5c4aa8')+','+(T.c2||'#9b7bff')+')':'linear-gradient(165deg,#4a78c8,#9b7bff)';
   page=page||'lock'; let el=document.getElementById('phone'); const fresh=!el;
   { const sc0=el&&el.querySelector('.phscr .sfscroll'), p0=el&&el.querySelector('.phscr').dataset.p; if(sc0&&p0) PH_SCROLL[p0]=sc0.scrollTop; }   // จำตำแหน่งเลื่อนก่อนเปลี่ยนหน้า
-  if(fresh||page==='lock'||page==='home'){ PH_STACK=[]; PH_SCROLL={}; } if(PH_STACK[PH_STACK.length-1]!==page) PH_STACK.push(page); if(PH_STACK.length>30) PH_STACK.shift();
+  if(fresh||page==='lock'||page==='home'){ PH_STACK=[]; PH_SCROLL={}; } if(PH_STACK[PH_STACK.length-1]!==page) PH_STACK.push(page); if(PH_STACK.length>30) PH_STACK.shift(); bkLater();
   if(fresh){ el=document.createElement('div'); el.id='phone'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','มือถือ'); el.innerHTML='<div class="phbg"></div><div class="phdev"><div class="phnotch"></div><div class="phscr"></div></div>'; document.body.appendChild(el);
     el.querySelector('.phbg').onclick=()=>{ PH_RET=null; closePhone(); }; requestAnimationFrame(()=>el.classList.add('on')); if(typeof sfx==='function') sfx('pop'); }
   const scr=el.querySelector('.phscr'); scr.style.background=wp; scr.dataset.p=page;
@@ -1757,6 +1757,24 @@ function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Dat
   scr.querySelector('.phx').onclick=()=>{ PH_RET=null; closePhone(); };
   const th=scr.querySelector('#phth'); if(th) th.onclick=()=>{ const c=document.querySelector('.th-chip'); if(c) phLaunch(()=>c.click()); };
   phoneBadge(); }
+/* ◀️ ปุ่มย้อนกลับของมือถือ/เบราว์เซอร์: ย้อนทีละชั้นภายในเกม (โพสต์ → ฟีด → หน้าแรกมือถือ → ปิดมือถือ) ไม่หลุดออกไปหน้าอื่น
+   วิธี: นับจำนวน "ชั้น" ที่เปิดอยู่ แล้วให้ประวัติของเบราว์เซอร์มีรายการเท่ากันเสมอ */
+var BK={n:0,ign:0,busy:false}, BK_T=null; window.__BK=BK;
+function bkDepth(){ let n=0; ['wrap','fight','mzoom','story'].forEach(id=>{ const e=document.getElementById(id); if(e&&!e.classList.contains('out')) n++; });
+  if($('#modal')&&$('#modal').classList.contains('on')) n++;
+  const ph=document.getElementById('phone'); if(ph&&!ph.classList.contains('out')) n+=Math.max(1,PH_STACK.length); return n; }
+function bkSync(){ if(BK.busy) return; if(BK.ign>0){ bkLater(); return; } const d=bkDepth();
+  while(BK.n<d){ try{ history.pushState({bk:BK.n+1},''); }catch(e){ break; } BK.n++; }
+  if(BK.n>d){ const k=BK.n-d; BK.n=d; BK.ign+=1; try{ history.go(-k); }catch(e){ BK.ign--; } } }
+function bkLater(){ clearTimeout(BK_T); BK_T=setTimeout(bkSync,80); }
+new MutationObserver(bkLater).observe(document.body,{childList:true});
+new MutationObserver(bkLater).observe($('#modal'),{attributes:true,attributeFilter:['class']});
+window.addEventListener('popstate',()=>{ if(BK.ign>0){ BK.ign--; bkLater(); return; } if(BK.n<=0) return; BK.n--; BK.busy=true;
+  const q=s=>document.querySelector(s), click=s=>{ const b=q(s); if(b){ b.click(); return true; } return false; };
+  const ph=q('#phone'), mOn=$('#modal').classList.contains('on'), phTop=ph&&(!mOn||+getComputedStyle(ph).zIndex>=+getComputedStyle($('#modal')).zIndex);
+  const ok=(q('#wrap')&&click('#wrap .stx'))||(q('#fight')&&click('#fight .itx'))||(q('#mzoom')&&click('#mzoom .mzx'))||(q('#story')&&click('#story .stx'));
+  if(!ok){ if(phTop){ if(PH_STACK.length>1){ PH_STACK.pop(); const prev=PH_STACK.pop(); openPhone(prev||'home'); } else { PH_RET=null; closePhone(); } } else if(mOn) closeP(); else if(ph) closePhone(); }
+  setTimeout(()=>{ BK.busy=false; BK.n=Math.min(BK.n,bkDepth()); bkSync(); },260); });
 function closePhone(now){ const el=document.getElementById('phone'); if(!el) return; if(now){ el.remove(); return; } el.classList.remove('on'); el.classList.add('out'); setTimeout(()=>el.remove(),220); }
 addEventListener('keydown',e=>{ if(e.key==='Escape') closePhone(); });
 /* 📱 มือถือโผล่จากมุมขวาล่าง (แตะ/ปัดขึ้นเพื่อยกขึ้นมา) + 🪙 แถบสถานะมุมขวาบน */
