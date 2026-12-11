@@ -86,6 +86,8 @@ def events(D, LOG):
     for s in S:
         sec[s['sec']].append(s)
     secavg = {k: sum(x['chg'] for x in L) / len(L) for k, L in sec.items() if L}
+    for x in S:
+        x['_sec'] = secavg[x['sec']]
     days = defaultdict(list)   # เหตุการณ์ใหญ่ย้อนหลังจาก feedlog
     for e in (LOG or {}).get('log', []):
         if e.get('k') == 'm':
@@ -130,12 +132,13 @@ def events(D, LOG):
         F = []
         nw = s.get('nw') or {}
         if nw.get('th') and nw.get('day', '') >= since:
-            F.append('ข่าวล่าสุดของบริษัทนี้: "%s"' % mask(nw['th'][:100], s))
+            F.append('หัวข้อข่าวล่าสุดของบริษัทนี้: "%s" (ถ้าหัวข้อเป็นคำถาม ห้ามสรุปเป็นข้อเท็จจริง)' % mask(nw['th'][:100], s))
         else:
             F.append('ช่วงนี้ยังไม่มีข่าวเฉพาะของบริษัทนี้ชัดๆ')
-        F.append('ทั้งกลุ่ม%s วันนี้เฉลี่ย %s' % (s['sec'], pct(secavg.get(s['sec'], 0))))
+        F.append('ทั้งกลุ่ม%s วันนี้เฉลี่ย %s (เขียนเป็น {sec:%s})' % (s['sec'], pct(secavg.get(s['sec'], 0)), s['t']))
+        F.append('ตลาดรวม S&P 500 วันนี้ (เขียนเป็น {spx})')
         if s.get('tech'):
-            F.append('ผลงาน 5 วันใช้ {r5} และ 1 เดือนใช้ {r1m}')
+            F.append('ผลงาน 5 วัน (เขียนเป็น {r5:%s}) และ 1 เดือน (เขียนเป็น {r1m:%s})' % (s['t'], s['t']))
         return F
 
     ev = []
@@ -190,7 +193,7 @@ PROMPT = """คุณเขียนบทให้ "ฟีดเมืองห
 ภาพรวมตลาดวันนี้: S&P 500 {spx}, Nasdaq {ndx}
 
 กติกาสำคัญ (ห้ามผิด):
-1. ห้ามเขียนตัวเลขเอง ใช้ช่องว่างเท่านั้น: {{chg}} = % วันนี้ของคนพูด, {{px}} = ราคาคนพูด, {{r5}} = % 5 วัน, {{r1m}} = % 1 เดือน · ถ้าพูดถึงตัวเลขของหุ้นอื่นให้ต่อ :TICKER เช่น {{chg:NVDA}} {{r5:NVDA}} · หัวเราะ 555 ได้
+1. ห้ามเขียนตัวเลขเอง ใช้ช่องว่างเท่านั้น: {{chg}} = % วันนี้ของคนพูด, {{px}} = ราคาคนพูด, {{r5}} = % 5 วัน, {{r1m}} = % 1 เดือน, {{sec}} = % เฉลี่ยวันนี้ของกลุ่มอุตสาหกรรม, {{spx}} = % วันนี้ของตลาดรวม · ถ้าพูดถึงตัวเลขของหุ้นอื่นให้ต่อ :TICKER เช่น {{chg:NVDA}} {{r5:NVDA}} {{sec:NVDA}} · ห้ามใช้ {{chg}} แทนตัวเลขของกลุ่มหรือของคนอื่นเด็ดขาด · หัวเราะ 555 ได้
 2. ห้ามแนะนำการลงทุน ห้ามคำว่า ซื้อ ช้อน เข้าเลย ถือยาว คัทลอส เป้าราคา ลงทุน เทขาย ขายทิ้ง
 3. ห้ามการเมือง ศาสนา คำหยาบ การด่าเหยียด ห้ามชื่อแบรนด์/ชื่อบริษัท/ชื่อคนจริง เรียกกันด้วย @ticker ตัวเล็ก และใช้ได้เฉพาะ ticker ที่ให้ไว้ในเรื่องนั้น
 4. **ห้ามปลอบแบบเฝือ** ห้ามคำว่า สู้ๆ เป็นกำลังใจ เดี๋ยวก็กลับมา เดี๋ยวก็ขึ้น พักก่อน ดื่มน้ำ กอดๆ ใจเย็นๆ ไม่เป็นไรนะ โอ๋ๆ ยกเว้นตัวที่นิสัย "ขี้น้อยใจ" อ้อนได้นิดหน่อย
@@ -268,8 +271,9 @@ COMFORT = re.compile(r'สู้\s*ๆ|สู้นะ|สู้ต่อ|กำ
 GENERIC = {'American', 'General', 'United', 'International', 'First', 'Public', 'News', 'Texas', 'Charles', 'Dollar',
            'Rocket', 'Johnson', 'Williams', 'Constellation', 'Huntington', 'Global', 'Digital', 'Health', 'Energy', 'Group'}
 THAI_BRANDS = ['แอปเปิ้ล', 'แอปเปิล', 'ไมโครซอฟท์', 'กูเกิล', 'กูเกิ้ล', 'อเมซอน', 'แอมะซอน', 'เน็ตฟลิกซ์', 'เฟซบุ๊ก', 'เฟสบุ๊ค',
-               'อินสตาแกรม', 'ยูทูบ', 'ไอโฟน', 'เทสลา', 'เอ็นวิเดีย', 'อินวิเดีย', 'โค้ก', 'วินโดวส์', 'ไลน์']
+               'อินสตาแกรม', 'ยูทูบ', 'ไอโฟน', 'เทสลา', 'เอ็นวิเดีย', 'อินวิเดีย', 'โค้ก', 'วินโดวส์', 'ไลน์', 'แมคบุ๊ก', 'แมคบุ๊ค', 'แมค', 'ไอแพด', 'แอนดรอยด์']
 BRAND = None
+SPX = 0.0
 
 
 def brand_re(D):
@@ -305,12 +309,16 @@ def clean(text, me, by, allowed, why=None):
             raise KeyError(arg)
         if k == 'px':
             return '$%.2f' % s['px']
+        if k == 'spx':
+            return pct(SPX)
+        if k == 'sec':
+            return pct(s['_sec'])
         v = s['chg'] if k == 'chg' else (s.get('tech') or {}).get(k)
         if v is None:
             raise KeyError(k)
         return pct(v)
     try:
-        t = re.sub(r'\{(chg|px|r5|r1m)(?::([A-Za-z.]+))?\}', rep, t)
+        t = re.sub(r'\{(chg|px|r5|r1m|sec|spx)(?::([A-Za-z.]+))?\}', rep, t)
     except KeyError:
         return no('placeholder')
     if '{' in t or '}' in t:
@@ -326,7 +334,7 @@ def clean(text, me, by, allowed, why=None):
 
 
 def main():
-    global BRAND
+    global BRAND, SPX
     dry = os.environ.get('DRYRUN') == '1'
     if not KEY and not dry:
         print('GEMINI_KEY not set: skip'); return
@@ -339,6 +347,7 @@ def main():
     if not EV:
         print('no events today'); return
     mac = D.get('macro', {}).get('num', {})
+    SPX = mac.get('spx', {}).get('d1', 0) or 0
     ev_txt = '\n\n'.join('เรื่องที่ %d\n%s' % (i, describe(e, R)) for i, e in enumerate(EV))
     prompt = PROMPT.format(spx=pct(mac.get('spx', {}).get('d1', 0)), ndx=pct(mac.get('ndx', {}).get('d1', 0)), gifs='/'.join(GIFS), events=ev_txt)
     if dry:
@@ -384,6 +393,13 @@ def main():
                 drop += 1; continue
             to = str(r.get('to') or '').lstrip('@').upper()
             reps.append({'t': wt, 'text': rt, 'to': to if to in allowed and to != wt else None, 'gif': g})
+        # ตัดคอมเมนต์ที่ตอบคนที่ถูกตัดไปแล้ว (เธรดจะไม่ขาดตอน)
+        seen, keep = {s['t']}, []
+        for r in reps:
+            if r['to'] and r['to'] not in seen:
+                continue
+            keep.append(r); seen.add(r['t'])
+        reps = keep
         # ต้องมีบท ①②③ อย่างน้อย 2 ใน 3 ถ้าไม่ครบ = เธรดจืด ตัดทั้งเธรด
         got = {r['t'] for r in reps if r['text']}
         if sum(x['t'] in got for x in (c['flex'], c['banter'], c['nerd'])) < 2:
