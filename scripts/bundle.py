@@ -28,7 +28,7 @@ if os.path.isdir(hd):
         try:
             with open(os.path.join(hd, fn), encoding="utf-8") as f:
                 h = json.load(f)
-            d, c = h.get("d") or [], h.get("c") or []
+            d, c = h.get("ld") or h.get("d") or [], h.get("lc") or h.get("c") or []
             if not d or len(d) != len(c):
                 continue
             y = d[-1][:4]

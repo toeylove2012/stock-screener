@@ -1365,7 +1365,7 @@ const WRAP_TITLE={'เทคโนโลยี':['ชาวเมืองสา
 let YTD=null;
 async function ytdLoad(){ if(YTD) return YTD; try{ const r=await fetch('data/ytd.json',{cache:'no-cache'}); if(r.ok){ const j=await r.json(); if(j&&j.y==WRAP_Y) YTD=j.v||{}; } }catch(e){} return YTD=YTD||{}; }
 async function ytdOf(t){ const Y=await ytdLoad(); if(Y[t]!=null) return Y[t];
-  try{ const h=await bundleGet('hb',t.replace('.','-')); if(!h||!h.d) return null; const i=h.d.findIndex(x=>x>=WRAP_Y+'-01-01'); if(i<1) return null; const b=h.c[i-1], e=h.c[h.c.length-1]; return b&&e?(e/b-1)*100:null; }catch(e){ return null; } }
+  try{ const h=await bundleGet('hb',t.replace('.','-')); const D=h&&(h.ld||h.d), C=h&&(h.lc||h.c); if(!D||!C) return null; const i=D.findIndex(x=>x>=WRAP_Y+'-01-01'); if(i<1) return null; const b=C[i-1], e=C[C.length-1]; return b&&e?(e/b-1)*100:null; }catch(e){ return null; } }
 async function wrapData(){ const my=[...MY_T()].map(t=>DATA.find(d=>d.t===t)).filter(Boolean), st=LSget('streak',{}), v=(LSget('views',{}).c)||{}, held=window.VIEW?[]:PF_HELD();
   const out={n:my.length,days:st.days||0,best:st.best||0,ach:0};
   try{ const s=profStats(myProfileData()); out.ach=ACH.filter(a=>{ const [c,n]=a[3](s); return c>=n; }).length; }catch(e){}
