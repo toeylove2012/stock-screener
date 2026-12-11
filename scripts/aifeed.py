@@ -24,7 +24,7 @@ VOICES = [
     'น่ารักขี้น้อยใจ ลงท้ายฮะ ชอบ 🥺🫶',
     'เป็นกันเองสำเนียงอีสาน ลงท้ายเด้อ/เน้อ',
     'เนิร์ดตัวเลข ชอบพูดเหมือนอ่านกราฟ ใช้ 📊🧐',
-    'ใจเย็นสายชิล ปลอบเก่ง ลงท้ายนะ ชอบ 😌',
+    'ใจเย็นสายปรัชญา พูดคมๆ ห้วนๆ เหมือนพระอาจารย์ขี้แซะ ลงท้ายนะ ชอบ 😌',
 ]
 
 
@@ -61,86 +61,162 @@ def pct(x):
     return ('+' if x > 0 else '') + ('%.1f' % x) + '%'
 
 
-# ---------- เลือกเหตุการณ์จริงของวันนี้ ----------
+# ---------- เลือกเหตุการณ์จริงของวันนี้ + จัดบทให้คนคอมเมนต์ ----------
+COMFY = 5   # นิสัย "ขี้น้อยใจ" เท่านั้นที่ปลอบ/อ้อนได้
+NERD = 7    # นิสัย "เนิร์ดตัวเลข"
+
+
+def rivals():
+    """คู่ปรับจริงจาก relations.js (เอาแค่คู่ ticker ไม่เอาคำอธิบาย เพราะมีชื่อแบรนด์จริง)"""
+    try:
+        src = open(os.path.join(ROOT, 'relations.js'), encoding='utf-8').read()
+    except Exception:
+        return {}
+    R = defaultdict(set)
+    for a, b, k in re.findall(r"\['([A-Z.]+)','([A-Z.]+)','([fr])'", src):
+        if k == 'r':
+            R[a].add(b); R[b].add(a)
+    return R
+
+
 def events(D, LOG):
     S = [s for s in D['stocks'] if s.get('chg') is not None and s.get('px')]
     by = {s['t']: s for s in S}
     sec = defaultdict(list)
     for s in S:
         sec[s['sec']].append(s)
-    # ร่วง/พุ่งติดกันจาก feedlog
-    days = defaultdict(list)
+    secavg = {k: sum(x['chg'] for x in L) / len(L) for k, L in sec.items() if L}
+    days = defaultdict(list)   # เหตุการณ์ใหญ่ย้อนหลังจาก feedlog
     for e in (LOG or {}).get('log', []):
         if e.get('k') == 'm':
             days[e['t']].append((e['d'], e['chg']))
     big = sorted(S, key=lambda s: -abs(s['chg']))
+    RV = rivals()
     import datetime as _d
+    today = D.get('updated_at', '')[:10]
     try:
-        since = (_d.date.fromisoformat(D['updated_at'][:10]) - _d.timedelta(days=3)).isoformat()
+        since = (_d.date.fromisoformat(today) - _d.timedelta(days=3)).isoformat()
     except Exception:
         since = ''
-    ev, used = [], set()
 
-    def cands(s, n=7):
-        """คนที่มาคอมเมนต์: คู่แข่งในกลุ่มเดียวกัน + ตัวที่วิ่งสวนทาง + ตัวใหญ่ที่ชอบแซว"""
-        same = sorted([x for x in sec[s['sec']] if x['t'] != s['t']], key=lambda x: -(x.get('mc') or 0))[:4]
-        opp = [x for x in big[:40] if (x['chg'] > 0) != (s['chg'] > 0) and x['t'] != s['t']][:2]
-        mega = [by[t] for t in ('NVDA', 'AAPL', 'MSFT', 'KO', 'JPM') if t in by and t != s['t']]
-        L, seen = [], set()
+    use = defaultdict(int)   # กันตัวเดิมได้บทซ้ำทุกเรื่อง (เช่น สายขิงคนเดิมทั้งฟีด)
+
+    def cast(s):
+        """จัดบทตายตัว: ① สายขิง ② เพื่อนรักหักเหลี่ยม ③ สายเนิร์ด ④-⑥ ต่อเธรด"""
+        same = sorted([x for x in sec[s['sec']] if x['t'] != s['t']], key=lambda x: -(x.get('mc') or 0))[:5]
+        opp = [x for x in big[:60] if (x['chg'] > 0) != (s['chg'] > 0) and x['t'] != s['t']][:3]
+        mega = [by[t] for t in ('NVDA', 'AAPL', 'MSFT', 'KO', 'JPM', 'WMT') if t in by and t != s['t']]
+        pool, seen = [], {s['t']}
         for x in same + opp + mega:
             if x['t'] not in seen:
-                seen.add(x['t']); L.append(x)
-        return L[:n]
+                seen.add(x['t']); pool.append(x)
+        taken = set()
+        def take(x):
+            taken.add(x['t']); use[x['t']] += 1; return x
+        fresh = [x for x in pool if use[x['t']] < 2] or pool
+        flex = take(max(fresh, key=lambda x: x['chg']))
+        rv = [by[t] for t in RV.get(s['t'], ()) if t in by and t not in taken]
+        rv = rv or [x for x in same if x['t'] not in taken]
+        rv = rv or [x for x in pool if x['t'] not in taken]
+        banter = take(rv[0])
+        free = [x for x in pool if x['t'] not in taken]
+        nd = [x for x in free if fnv(x['t']) % 9 == NERD and use[x['t']] < 3] or sorted(free, key=lambda x: use[x['t']])
+        nerd = take(nd[0])
+        extra = [x for x in pool if x['t'] not in taken][:3]
+        return {'flex': flex, 'banter': banter, 'nerd': nerd, 'extra': extra}
 
+    def facts(s, kind):
+        """ข้อเท็จจริงที่สายเนิร์ดใช้อธิบายได้ (ห้ามเดาสาเหตุนอกจากนี้)"""
+        F = []
+        nw = s.get('nw') or {}
+        if nw.get('th') and nw.get('day', '') >= since:
+            F.append('ข่าวล่าสุดของบริษัทนี้: "%s"' % mask(nw['th'][:100], s))
+        else:
+            F.append('ช่วงนี้ยังไม่มีข่าวเฉพาะของบริษัทนี้ชัดๆ')
+        F.append('ทั้งกลุ่ม%s วันนี้เฉลี่ย %s' % (s['sec'], pct(secavg.get(s['sec'], 0))))
+        if s.get('tech'):
+            F.append('ผลงาน 5 วันใช้ {r5} และ 1 เดือนใช้ {r1m}')
+        return F
+
+    ev = []
     for s in big[:14]:
         if abs(s['chg']) < 3:
             break
-        hist = sorted(days.get(s['t'], []))[-4:]
-        prev = [h for h in hist if h[0] < D.get('updated_at', '9')[:10]]
-        ev.append({'kind': 'move', 'since': since, 's': s, 'prev': prev[-1] if prev else None, 'c': cands(s)})
-        used.add(s['t'])
-    # กลุ่มที่ขยับพร้อมกัน
-    for name, L in sec.items():
-        if len(L) < 8:
-            continue
-        avg = sum(x['chg'] for x in L) / len(L)
-        if abs(avg) >= 1.5:
+        prev = [h for h in sorted(days.get(s['t'], [])) if h[0] < today]
+        ev.append({'kind': 'move', 's': s, 'prev': prev[-1] if prev else None, 'cast': cast(s), 'facts': facts(s, 'move')})
+    for name, L in sec.items():   # ทั้งกลุ่มขยับพร้อมกัน
+        if len(L) >= 8 and abs(secavg[name]) >= 1.5:
             top = sorted(L, key=lambda x: -(x.get('mc') or 0))[0]
-            ev.append({'kind': 'sector', 's': top, 'sec': name, 'avg': avg, 'c': cands(top)})
+            ev.append({'kind': 'sector', 's': top, 'sec': name, 'avg': secavg[name], 'cast': cast(top), 'facts': facts(top, 'sector')})
+    for e in ev:
+        c = e['cast']; e['c'] = [c['flex'], c['banter'], c['nerd']] + c['extra']
     return ev[:16], by
 
 
+def mask(txt, s):
+    """ซ่อนชื่อบริษัทจริงในหัวข้อข่าว ไม่ให้ AI หยิบชื่อแบรนด์ไปพูด"""
+    for w in [s.get('n', '')] + re.split(r'[\s,.&()-]+', s.get('n', '')):
+        if len(w) >= 3:
+            txt = re.sub(re.escape(w), 'บริษัทนี้', txt, flags=re.I)
+    return re.sub(r'\b%s\b' % re.escape(s['t']), 'บริษัทนี้', txt)
+
+
+def who(x, R):
+    return '@%s (%s, กลุ่ม%s, วันนี้ %s, นิสัย: %s)' % (x['t'].lower(), R.get(x['t'], 'บริษัท'), x['sec'], pct(x['chg']), VOICES[fnv(x['t']) % 9])
+
+
 def describe(e, R):
-    s = e['s']
-    who = '@' + s['t'].lower()
-    base = '%s (%s, กลุ่ม%s, นิสัย: %s)' % (who, R.get(s['t'], 'บริษัท'), s['sec'], VOICES[fnv(s['t']) % 9])
+    s, c = e['s'], e['cast']
     if e['kind'] == 'move':
-        line = 'วันนี้ %s %s' % ('พุ่ง' if s['chg'] > 0 else 'ร่วง', pct(s['chg']))
+        line = 'วันนี้%s %s' % ('พุ่ง' if s['chg'] > 0 else 'ร่วง', pct(s['chg']))
         if e['prev']:
-            line += ' (ครั้งก่อนที่ขยับแรงคือ %s เมื่อ %s)' % (pct(e['prev'][1]), e['prev'][0])
-        nw = (s.get('nw') or {}).get('th')
-        if nw and (s.get('nw') or {}).get('day', '') >= e.get('since', ''):
-            line += ' · ข่าวล่าสุด: ' + nw[:90]
+            line += ' (ครั้งก่อนที่ขยับแรงคือ %s เมื่อ %s ทวงได้)' % (pct(e['prev'][1]), e['prev'][0])
     else:
-        line = 'ทั้งกลุ่ม%s เฉลี่ย %s วันนี้' % (e['sec'], pct(e['avg']))
-    cs = ', '.join('@%s (%s, %s, วันนี้ %s, นิสัย: %s)' % (c['t'].lower(), R.get(c['t'], 'บริษัท'), c['sec'], pct(c['chg']), VOICES[fnv(c['t']) % 9]) for c in e['c'])
-    return 'คนโพสต์: %s\nเรื่อง: %s\nคนที่มาคอมเมนต์ได้: %s' % (base, line, cs)
+        line = 'ทั้งกลุ่ม%s เฉลี่ย %s วันนี้ คนโพสต์เป็นตัวแทนกลุ่ม' % (e['sec'], pct(e['avg']))
+    up = s['chg'] > 0
+    flex_role = ('สายหมั่นไส้: แซะว่าอวดเกินเบอร์ หรือขิงกลับด้วย {chg} ของตัวเอง' if up else
+                 ('สายขิง: ขิงด้วย {chg} ของตัวเองที่ดีกว่า' if c['flex']['chg'] > s['chg'] else 'สายขิง: ขิงว่าตัวเองร่วงน้อยกว่า'))
+    L = ['คนโพสต์: ' + who(s, R), 'เรื่อง: ' + line,
+         'ข้อเท็จจริงที่ใช้อธิบายได้: ' + ' · '.join(e['facts']),
+         'คอมเมนต์ที่ 1 → %s · บท %s' % (who(c['flex'], R), flex_role),
+         'คอมเมนต์ที่ 2 → %s · บท เพื่อนรักหักเหลี่ยมโหด: มุกจากอาชีพตัวเองหรือสแลงไทย แซะแรงแต่ไม่หยาบ' % who(c['banter'], R),
+         'คอมเมนต์ที่ 3 → %s · บท สายเนิร์ด: อธิบายสาเหตุให้มือใหม่เข้าใจ ใช้เฉพาะข้อเท็จจริงที่ให้มา' % who(c['nerd'], R)]
+    if c['extra']:
+        L.append('คอมเมนต์ที่ 4-6 (ตอบกลับคนที่คอมเมนต์ก่อนหน้า ใส่ "to"): เจ้าของโพสต์ หรือ ' + ', '.join(who(x, R) for x in c['extra']))
+    return '\n'.join(L)
 
 
-PROMPT = """คุณเขียนบทให้ "ฟีดเมืองหุ้น" ในเกมการเงินสำหรับมือใหม่ ตัวละครคือหุ้นสหรัฐที่เป็นมาสคอตน่ารัก โพสต์และคอมเมนต์คุยกันเหมือนเพื่อนคนไทยในโซเชียลจริงๆ
+PROMPT = """คุณเขียนบทให้ "ฟีดเมืองหุ้น" ในเกมการเงินสำหรับมือใหม่ ตัวละครคือหุ้นสหรัฐที่เป็นมาสคอต โพสต์และคอมเมนต์คุยกันเหมือนแก๊งเพื่อนคนไทยในโซเชียลจริงๆ ที่แซะกันมันส์ ขิงกัน เล่นมุก ไม่ใช่ปลอบกัน
 ภาพรวมตลาดวันนี้: S&P 500 {spx}, Nasdaq {ndx}
 
 กติกาสำคัญ (ห้ามผิด):
-1. ห้ามเขียนตัวเลขเอง ให้ใช้ช่องว่างแทน: {{chg}} = % วันนี้ของคนพูด, {{chg:TICKER}} = % วันนี้ของหุ้นอื่น (เช่น {{chg:NVDA}}), {{px}} = ราคาคนพูด. หัวเราะ 555 ได้
-2. ห้ามแนะนำการลงทุน ห้ามคำว่า ซื้อ ขาย ช้อน เข้าเลย ถือยาว คัทลอส เป้าราคา ลงทุน
-3. ห้ามการเมือง ศาสนา คำหยาบ ห้ามพูดชื่อแบรนด์สินค้าจริง/ชื่อคนจริง เรียกกันด้วย @ticker ตัวเล็กเท่านั้น และใช้ได้เฉพาะ ticker ที่ให้ไว้
-4. แต่ละตัวต้องพูดตาม "นิสัย" ของตัวเองชัดเจน ห้ามทุกโพสต์ขึ้นต้นเหมือนกัน ห้ามใช้มุกซ้ำ
-5. ให้เหมือนมนุษย์: ตอบสั้นบ้างยาวบ้าง แซวกัน มุกมีม ประชด เถียงกันแล้วมีคนมาห้าม ทวงเรื่องเก่า อิงอาชีพของตัวเองเป็นมุก (เช่น ช่างแอร์บอกว่าตลาดร้อน) บางคอมเมนต์ส่ง GIF อย่างเดียวได้ (text ว่าง)
-6. ความยาว: โพสต์ไม่เกิน 120 ตัวอักษร คอมเมนต์ไม่เกิน 80 ตัวอักษร
+1. ห้ามเขียนตัวเลขเอง ใช้ช่องว่างเท่านั้น: {{chg}} = % วันนี้ของคนพูด, {{px}} = ราคาคนพูด, {{r5}} = % 5 วัน, {{r1m}} = % 1 เดือน · ถ้าพูดถึงตัวเลขของหุ้นอื่นให้ต่อ :TICKER เช่น {{chg:NVDA}} {{r5:NVDA}} · หัวเราะ 555 ได้
+2. ห้ามแนะนำการลงทุน ห้ามคำว่า ซื้อ ช้อน เข้าเลย ถือยาว คัทลอส เป้าราคา ลงทุน เทขาย ขายทิ้ง
+3. ห้ามการเมือง ศาสนา คำหยาบ การด่าเหยียด ห้ามชื่อแบรนด์/ชื่อบริษัท/ชื่อคนจริง เรียกกันด้วย @ticker ตัวเล็ก และใช้ได้เฉพาะ ticker ที่ให้ไว้ในเรื่องนั้น
+4. **ห้ามปลอบแบบเฝือ** ห้ามคำว่า สู้ๆ เป็นกำลังใจ เดี๋ยวก็กลับมา เดี๋ยวก็ขึ้น พักก่อน ดื่มน้ำ กอดๆ ใจเย็นๆ ไม่เป็นไรนะ โอ๋ๆ ยกเว้นตัวที่นิสัย "ขี้น้อยใจ" อ้อนได้นิดหน่อย
+5. ทำตามบทที่กำหนดของแต่ละคอมเมนต์ เรียงตามลำดับ และพูดตามนิสัยของตัวเองชัดๆ
+6. สายเนิร์ดอธิบายได้เฉพาะจาก "ข้อเท็จจริงที่ใช้อธิบายได้" ห้ามเดาสาเหตุอื่น ถ้าไม่มีข่าวให้บอกว่ายังไม่มีข่าวชัด แล้วชี้ว่าเป็นทั้งกลุ่มหรือทั้งตลาด
+7. มุกต้องหลากหลาย: อาชีพตัวเอง สแลงไทย ชีวิตออฟฟิศ รถติด ตลาดนัด ห้าง ดอย มีมไทย ห้ามขึ้นต้นเหมือนกันทุกโพสต์ ห้ามใช้มุกซ้ำ
+8. คอมเมนต์ 4-6 ต้องตอบโต้คนที่คอมเมนต์ก่อนหน้า (ใส่ "to") ให้เป็นการเถียง/แซะกลับ/ซ้ำเติมขำๆ บางคอมเมนต์ส่ง GIF อย่างเดียวได้ (text ว่าง)
+9. ความยาว: โพสต์ไม่เกิน 120 ตัวอักษร คอมเมนต์ไม่เกิน 90 ตัวอักษร
+
+ตัวอย่างโทนที่ต้องการ (ตัวละครสมมติ ห้ามลอกมุก):
+■ @umb (ช่างทำร่ม, คูลขี้อวด): ร่มกางไม่ทัน {{chg}} ฝนมาไม่บอก แต่ยังหล่อเหมือนเดิม 😎
+ └ @sun (ร้านแว่นกันแดด) [สายขิง]: ฝนตกบ้านนาย แดดเปรี้ยงบ้านเรา {{chg:SUN}} ☀️ ยืมแว่นไหม
+ └ @rcoat (ร้านเสื้อกันฝน) [เพื่อนรักหักเหลี่ยม]: ขอบคุณที่ส่งลูกค้ามาให้ร้านผมครับ ร่มพังทีไรผมรวยทุกที 🙏
+ └ @calc (นักบัญชี) [สายเนิร์ด]: สรุปให้มือใหม่: วันนี้ทั้งกลุ่มลงพร้อมกัน ไม่ใช่ร่มพังคนเดียว ยังไม่มีข่าวเฉพาะของร่มนะ 📊
+ └ @umb → @rcoat: เสื้อกันฝนสีเดียวทั้งร้าน อย่ามาเนียนนน
+ └ @sun → @umb: ปากแข็งกว่าโครงร่มอีก 555
+■ @bkr (ร้านขนมปัง, ร่าเริง): ขนมปังหมดเตาแต่เช้า {{chg}} ใครยังไม่ได้ชิม เสียใจด้วยจ้า 🥐
+ └ @tea (ร้านชา) [สายหมั่นไส้]: ขึ้นวันเดียวโพสต์เหมือนได้รางวัลระดับโลก 🙄
+ └ @cake (ร้านเค้ก) [เพื่อนรักหักเหลี่ยม]: เตาร้อนดีนะ ระวังไหม้เหมือนเดือนก่อนล่ะ {{r1m:BKR}} 🔥
+ └ @chart (นักสถิติ) [สายเนิร์ด]: ที่พุ่งเพราะข่าวว่ายอดขายดีกว่าที่ตลาดคาด พูดง่ายๆ ร้านขายดีกว่าที่ทุกคนเดา 🧐
+ └ @bkr → @cake: อิจฉาก็บอก เค้กร้านนายแข็งยังกับอิฐ
+ └ @tea → @cake: [GIF:pop]
 
 ตอบเป็น JSON เท่านั้น รูปแบบ:
 {{"posts":[{{"id":<เลขเรื่อง>,"text":"...","replies":[{{"by":"ticker","text":"...","to":"ticker หรือว่าง","gif":"ว่าง หรือหนึ่งใน {gifs}"}}]}}]}}
-แต่ละเรื่องมี 3-6 คอมเมนต์ และให้มีบางคอมเมนต์ที่ตอบกลับกันเป็นเธรด (ใส่ "to")
+ทุกเรื่องต้องมีคอมเมนต์ 1-3 ครบตามบท แล้วต่อด้วยคอมเมนต์ 4-6 อีก 1-3 อัน
 
 เรื่องของวันนี้:
 {events}
@@ -185,44 +261,79 @@ def ask(model, prompt):
     return json.loads(txt)
 
 
-BAN = re.compile(r'ซื้อ|ขาย|ช้อน|เข้าเลย|ถือยาว|คัทลอส|คัตลอส|ตัดขาดทุน|เป้าราคา|ลงทุน|แนะนำ|การเมือง|เลือกตั้ง|รัฐบาล|ศาสนา|สงคราม|ประธานาธิบดี|นายก|เหี้ย|สัส|ควย|เย็ด', re.I)
+# คำชี้นำการลงทุน / การเมือง / หยาบ (คำว่า "ขาย" เฉยๆ ใช้ได้ เช่น ยอดขาย ขายดี)
+BAN = re.compile(r'ซื้อ|ช้อน(ซื้อ|เก็บ|เลย|ของ)|ไปช้อน|(เท|รีบ|ควร|น่า)ขาย|ขาย(ทิ้ง|หมู|ออก|เลย|หุ้น)|เข้าเลย|ถือยาว|คัทลอส|คัตลอส|ตัดขาดทุน|เป้าราคา|ลงทุน|แนะนำ|การเมือง|เลือกตั้ง|รัฐบาล|ศาสนา|สงคราม|ประธานาธิบดี|นายก|เหี้ย|สัส|ควย|เย็ด|ไอ้โง่|ปัญญาอ่อน', re.I)
+# ปลอบแบบเฝือ: ใช้ได้เฉพาะตัวที่นิสัยขี้น้อยใจ
+COMFORT = re.compile(r'สู้\s*ๆ|สู้นะ|สู้ต่อ|กำลังใจ|เดี๋ยวก็(กลับ|ขึ้น|ดี|ผ่าน|หาย)|พักก่อน|พักผ่อน|ดื่มน้ำ|กอด\s*ๆ|กอดแน่น|ใจเย็น\s*ๆ|ไม่เป็นไรนะ|โอ๋|ปลอบ|เป็นห่วง')
+GENERIC = {'American', 'General', 'United', 'International', 'First', 'Public', 'News', 'Texas', 'Charles', 'Dollar',
+           'Rocket', 'Johnson', 'Williams', 'Constellation', 'Huntington', 'Global', 'Digital', 'Health', 'Energy', 'Group'}
+THAI_BRANDS = ['แอปเปิ้ล', 'แอปเปิล', 'ไมโครซอฟท์', 'กูเกิล', 'กูเกิ้ล', 'อเมซอน', 'แอมะซอน', 'เน็ตฟลิกซ์', 'เฟซบุ๊ก', 'เฟสบุ๊ค',
+               'อินสตาแกรม', 'ยูทูบ', 'ไอโฟน', 'เทสลา', 'เอ็นวิเดีย', 'อินวิเดีย', 'โค้ก', 'วินโดวส์', 'ไลน์']
+BRAND = None
 
 
-def clean(text, me, by, allowed):
+def brand_re(D):
+    """ชื่อบริษัทจริงทุกตัวในข้อมูล + ชื่อแบรนด์ภาษาไทยที่พบบ่อย ห้ามโผล่ในบท"""
+    words = set()
+    for s in D['stocks']:
+        w = re.split(r'[\s,.&()-]+', s.get('n', ''))[0]
+        if len(w) >= 4 and w not in GENERIC:
+            words.add(re.escape(w))
+    words |= {'iPhone', 'Google', 'Windows', 'Xbox', 'Facebook', 'Instagram', 'YouTube', 'WhatsApp', 'ChatGPT'}
+    return re.compile(r'(?<![A-Za-z@])(%s)(?![A-Za-z])|%s' % ('|'.join(sorted(words)), '|'.join(THAI_BRANDS)), re.I)
+
+
+def clean(text, me, by, allowed, why=None):
     """เติมตัวเลขจริง และตัดข้อความที่ผิดกติกา · คืน None ถ้าใช้ไม่ได้"""
     if text is None:
         return None
     t = str(text).strip()
-    if BAN.search(t):
+    def no(r):
+        if why is not None:
+            why[r] = why.get(r, 0) + 1
         return None
+    if BAN.search(t):
+        return no('ban')
+    if COMFORT.search(t) and fnv(me) % 9 != COMFY:
+        return no('comfort')
+    if BRAND and BRAND.search(t):
+        return no('brand')
     def rep(m):
         k, arg = m.group(1), m.group(2)
         s = by.get((arg or me).upper())
         if not s:
             raise KeyError(arg)
-        return pct(s['chg']) if k == 'chg' else '$%.2f' % s['px']
+        if k == 'px':
+            return '$%.2f' % s['px']
+        v = s['chg'] if k == 'chg' else (s.get('tech') or {}).get(k)
+        if v is None:
+            raise KeyError(k)
+        return pct(v)
     try:
-        t = re.sub(r'\{(chg|px)(?::([A-Za-z.]+))?\}', rep, t)
+        t = re.sub(r'\{(chg|px|r5|r1m)(?::([A-Za-z.]+))?\}', rep, t)
     except KeyError:
-        return None
+        return no('placeholder')
     if '{' in t or '}' in t:
-        return None
+        return no('placeholder')
     # ตัวเลขที่ AI แต่งเอง (ยกเว้นเสียงหัวเราะ 555 และตัวเลขที่เราเพิ่งเติม)
     bare = re.sub(r'[+-]?\d+\.\d%|\$\d+\.\d\d|5{3,}\+?', '', t)
     if re.search(r'\d', bare):
-        return None
+        return no('digit')
     for m in re.findall(r'@([a-z.]+)', t):
         if m.upper() not in allowed:
-            return None
+            return no('mention')
     return t
 
 
 def main():
-    if not KEY:
+    global BRAND
+    dry = os.environ.get('DRYRUN') == '1'
+    if not KEY and not dry:
         print('GEMINI_KEY not set: skip'); return
     D = load('data.json'); LOG = load('feedlog.json', {})
     if not D:
         print('no data.json'); return
+    BRAND = brand_re(D)
     R = roles()
     EV, by = events(D, LOG)
     if not EV:
@@ -230,6 +341,8 @@ def main():
     mac = D.get('macro', {}).get('num', {})
     ev_txt = '\n\n'.join('เรื่องที่ %d\n%s' % (i, describe(e, R)) for i, e in enumerate(EV))
     prompt = PROMPT.format(spx=pct(mac.get('spx', {}).get('d1', 0)), ndx=pct(mac.get('ndx', {}).get('d1', 0)), gifs='/'.join(GIFS), events=ev_txt)
+    if dry:
+        print(prompt); return
     res, used = None, None
     for m in models()[:4]:
         for attempt in range(2):
@@ -247,30 +360,36 @@ def main():
             break
     if not res:
         print('AI unavailable: keep old file'); return
-    posts, drop, total = [], 0, 0
+    posts, drop, total, why, thin = [], 0, 0, {}, 0
     for p in res.get('posts', []):
         try:
             e = EV[int(p.get('id'))]
         except Exception:
             continue
-        s = e['s']; allowed = {s['t']} | {c['t'] for c in e['c']}
+        s, c = e['s'], e['cast']
+        allowed = {s['t']} | {x['t'] for x in e['c']}
         total += 1
-        txt = clean(p.get('text'), s['t'], by, allowed)
+        txt = clean(p.get('text'), s['t'], by, allowed, why)
         if not txt:
             drop += 1; continue
         reps = []
         for r in p.get('replies', []):
-            who = str(r.get('by', '')).lstrip('@').upper()
+            wt = str(r.get('by', '')).lstrip('@').upper()
             total += 1
-            if who not in allowed or who == '':
-                drop += 1; continue
+            if wt not in allowed:
+                drop += 1; why['speaker'] = why.get('speaker', 0) + 1; continue
             g = r.get('gif') if r.get('gif') in GIFS else None
-            rt = clean(r.get('text') or '', who, by, allowed)
+            rt = clean(r.get('text') or '', wt, by, allowed, why)
             if rt is None or (not rt and not g):
                 drop += 1; continue
             to = str(r.get('to') or '').lstrip('@').upper()
-            reps.append({'t': who, 'text': rt, 'to': to if to in allowed else None, 'gif': g})
+            reps.append({'t': wt, 'text': rt, 'to': to if to in allowed and to != wt else None, 'gif': g})
+        # ต้องมีบท ①②③ อย่างน้อย 2 ใน 3 ถ้าไม่ครบ = เธรดจืด ตัดทั้งเธรด
+        got = {r['t'] for r in reps if r['text']}
+        if sum(x['t'] in got for x in (c['flex'], c['banter'], c['nerd'])) < 2:
+            thin += 1; continue
         posts.append({'t': s['t'], 'kind': e['kind'], 'sec': e.get('sec'), 'chg': s['chg'], 'text': txt, 'replies': reps})
+    print('dropped by reason:', why, '· thin threads cut:', thin)
     print('model %s · posts %d · dropped %d/%d lines' % (used, len(posts), drop, total))
     if len(posts) < 3:
         print('too few usable posts: keep old file'); return
