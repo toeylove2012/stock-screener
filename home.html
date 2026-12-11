@@ -728,6 +728,34 @@ body.yedit .yo{cursor:grab}body.yedit .yo:hover{filter:brightness(1.08)}.yo.drag
 .s-night .tear{position:absolute;right:12%;bottom:16%;font-size:30px;animation:tear 1.4s ease-in infinite}@keyframes tear{to{transform:translateY(30px);opacity:0}}.s-night .zz{position:absolute;right:10%;top:30%;color:#fff;font-weight:900;font-size:18px}
 .s-night ~ .mtop{top:62px;font-size:22px}.s-night ~ .mbot{bottom:78px;left:8px;right:40%;text-align:left;font-size:20px}
 .sring.duo{position:relative}.sring.duo .sav+.sav{position:absolute;right:-4px;bottom:16px;border:2px solid #fff}
+/* 🥊 ศึกสุดสัปดาห์ · 🎁 สรุปปี · 📤 แชร์รูป */
+.arena{margin:10px 12px;padding:12px;border-radius:16px;background:linear-gradient(135deg,#2a1f4a,#b8344f);color:#fff;box-shadow:0 6px 18px rgba(80,30,80,.25)}
+.arh b{font-size:16px;display:block}.arh small{opacity:.85;font-size:12px}
+.arv{display:flex;align-items:center;justify-content:space-around;margin:10px 0 8px;text-align:center}.arv>div{display:flex;flex-direction:column;align-items:center;gap:2px;width:40%}
+.arv small{font-size:11px;opacity:.85}.arv i{font-style:normal;font-size:12px;font-weight:800;padding:2px 9px;border-radius:9px;color:#fff!important}.arv i.up{background:#16a34a}.arv i.dn{background:#dc2626}
+.arv em{font-style:normal;font-weight:900;font-size:22px;color:#ffd86b;text-shadow:0 2px 0 #0006}
+.arena .arbtn{width:100%;justify-content:center;background:#ffd86b;color:#3a2410;font-weight:800}
+.wpin{display:flex;flex-direction:column;align-items:flex-start;position:relative;width:calc(100% - 24px);margin:10px 12px;padding:12px 34px 12px 14px;border:0;border-radius:16px;background:linear-gradient(135deg,#ff7aa8,#7a5cff);color:#fff;text-align:left;cursor:pointer;font:inherit}
+.wpin b{font-size:15px}.wpin small{font-size:12px;opacity:.9}.wpin em{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;font-size:22px}
+#wrap{position:fixed;inset:0;z-index:97;display:flex;align-items:center;justify-content:center}
+#wrap .wbg{position:absolute;inset:0;background:rgba(10,8,20,.88)}
+#wrap .wwrap{position:relative;width:min(400px,94vw);height:min(711px,92vh);border-radius:22px;overflow:hidden;background:linear-gradient(165deg,#2a1250,#7a2f8f 55%,#d4467a);color:#fff;display:flex;flex-direction:column}
+#wrap .stbars{display:flex;gap:4px;padding:12px 12px 0}#wrap .stbars i{flex:1;height:3px;background:rgba(255,255,255,.3);border-radius:2px;overflow:hidden}#wrap .stbars b{display:block;height:100%;background:#fff}
+#wrap .stx{position:absolute;right:10px;top:16px;z-index:5}
+.wps{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px 24px;gap:8px;animation:wpin .45s ease-out}
+@keyframes wpin{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.wps small{opacity:.85;font-size:13px}.wps h2{margin:0;font-size:26px;line-height:1.25}.wps p{margin:0;font-size:15px;line-height:1.6;opacity:.95}
+.wemo{font-size:84px;line-height:1}.wemo.s{font-size:44px}
+.wch{width:170px;height:170px}.wch.s{width:110px;height:110px}.wch svg{width:100%;height:100%}
+.wytd{font-size:44px;font-weight:900;display:flex;flex-direction:column;align-items:center}.wytd small{font-size:12px;font-weight:600}.wytd.up{color:#7dffb0}.wytd.dn{color:#ffb3b3}
+.wcard{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:16px;width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px}
+.wcard>b{font-size:20px}.wst{display:flex;gap:8px;width:100%;margin-top:6px}.wst span{flex:1;background:rgba(0,0,0,.2);border-radius:12px;padding:8px 4px;font-size:11px;display:flex;flex-direction:column}.wst b{font-size:20px}
+#wrap .wsh{margin-top:10px;background:#fff;color:#7a2f8f;font-weight:800;position:relative;z-index:4}
+.wtap{position:absolute;top:60px;bottom:120px;width:35%;z-index:3}.wtap.l{left:0}.wtap.r{right:0}
+.wnote{font-size:10px;opacity:.7;text-align:center;padding:0 12px 12px}
+.stsh{border:0;background:rgba(255,255,255,.18);color:#fff;font-size:16px;border-radius:50%;width:32px;height:32px;cursor:pointer;margin-left:auto}
+#mzoom .mzsh{position:absolute;bottom:max(18px,4vh);left:50%;transform:translateX(-50%);z-index:3;background:#fff;color:#3a2a8a;font-weight:800}
+.shtoast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:120;background:#1d2230;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 </style>
 </head>
 <body>
@@ -741,7 +769,7 @@ body.yedit .yo{cursor:grab}body.yedit .yo:hover{filter:brightness(1.08)}.yo.drag
     <button type="button" data-m="home" aria-pressed="false"><span class="ti">🏡</span><span>บ้านของฉัน</span></button>
     <a class="tabonly" href="portfolio.html"><span class="ti">📒</span><span>บัญชีบ้าน</span></a><a class="tabonly" href="./"><span class="ti">📊</span><span>ตาราง</span></a><button type="button" data-m="hall" aria-pressed="false"><span class="ti">👑</span><span>หอเกียรติยศ</span></button>
   </div>
-  <div class="links"><button class="hudbtn" id="roomBtn" type="button" hidden><i>🚪</i><span class="lbl">เข้าบ้าน</span></button><button class="hudbtn" id="menuBtn" type="button"><i>🎒</i><span class="lbl">เมนู</span></button><button class="hudbtn inmenu" id="tourBtn" type="button">❓ วิธีเล่น</button><button class="hudbtn" id="questBtn" type="button"><i>🎯</i><span class="lbl">ภารกิจ</span></button><button class="hudbtn inmenu" id="paperBtn" type="button">🗞️ หนังสือพิมพ์</button><button class="hudbtn inmenu" id="friendBtn" type="button">👥 เพื่อน</button><button class="hudbtn inmenu" id="mornBtn" type="button" hidden>📰 ข่าวเช้า</button><button class="hudbtn inmenu" id="deckBtn" type="button">🃏 การ์ดวันนี้</button><button class="hudbtn" id="mailBtn" type="button"><i>📮</i><span class="lbl">จดหมาย</span></button><a href="portfolio.html" id="pfLink"><i>📒</i><span class="lbl">บัญชีบ้าน</span></a><a class="inmenu" href="cards.html">🎴 โหมดการ์ด</a><a class="inmenu" href="./">📊 ตาราง</a></div>
+  <div class="links"><button class="hudbtn" id="roomBtn" type="button" hidden><i>🚪</i><span class="lbl">เข้าบ้าน</span></button><button class="hudbtn" id="menuBtn" type="button"><i>🎒</i><span class="lbl">เมนู</span></button><button class="hudbtn inmenu" id="tourBtn" type="button">❓ วิธีเล่น</button><button class="hudbtn inmenu" id="questBtn" type="button"><i>🎯</i><span class="lbl">ภารกิจ</span></button><button class="hudbtn inmenu" id="paperBtn" type="button">🗞️ หนังสือพิมพ์</button><button class="hudbtn inmenu" id="friendBtn" type="button">👥 เพื่อน</button><button class="hudbtn inmenu" id="mornBtn" type="button" hidden>📰 ข่าวเช้า</button><button class="hudbtn inmenu" id="deckBtn" type="button">🃏 การ์ดวันนี้</button><button class="hudbtn inmenu" id="mailBtn" type="button"><i>📮</i><span class="lbl">จดหมาย</span></button><a href="portfolio.html" id="pfLink"><i>📒</i><span class="lbl">บัญชีบ้าน</span></a><a class="inmenu" href="cards.html">🎴 โหมดการ์ด</a><a class="inmenu" href="./">📊 ตาราง</a></div>
 </div>
 <div class="glass foot" id="foot"></div>
 <div id="portraits" class="portraits"></div>
@@ -758,6 +786,7 @@ body.yedit .yo{cursor:grab}body.yedit .yo:hover{filter:brightness(1.08)}.yo.drag
 <script src="newsui.js"></script>
 <script src="relations.js"></script>
 <script src="memes.js"></script>
+<script src="share.js"></script>
 <script src="replies.js"></script>
 <script src="chat.js"></script>
 <script src="doctor.js"></script>
