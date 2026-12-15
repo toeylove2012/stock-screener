@@ -197,6 +197,7 @@ header small{display:none}}
 <script src="theme.js"></script>
 <script src="newsui.js"></script>
 <script src="pf.js"></script>
+<script src="levels.js"></script>
 <script src="doctor.js"></script>
 <script src="pwa.js"></script>
 <script src="nav.js"></script>
@@ -207,6 +208,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let J; try{ J=await (await fetch('data.json',{cache:'no-cache'})).json(); if(typeof newsLocData==='function') newsLocData(J); }catch(e){ $('#main').innerHTML='<div class="card empty">โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชอีกครั้ง</div>'; return; }
 const DATA=J.stocks.filter(d=>d.px!=null), BY={}; DATA.forEach(d=>BY[d.t]=d);
 try{ computePower(DATA); }catch(e){}
+/* 🎓 ศิษย์เก่า: หุ้นที่หลุดดัชนีแล้วแต่ยังมีคนถือ (ราคาต่อเนื่อง 180 วันจาก scripts/alumni.py) */
+try{ const A=await (await fetch('data/alumni.json',{cache:'no-cache'})).json(); Object.entries(A||{}).forEach(([t,a])=>{ if(BY[t]||a.px==null) return; const d={t,n:a.n||t,sec:a.sec||'',px:a.px,chg:a.chg,ex:a.since,tech:{}}; DATA.push(d); BY[t]=d; }); }catch(e){}
+if(window.LVL) LVL.load().then(()=>{ if(typeof render==='function'&&openT) render(true); });
 const FX=((J.macro||{}).num||{}).thb, RATE=FX&&FX.v>0?FX.v:null;
 let DDATE=(J.updated_at||'').slice(0,10);
 window.PF_DATA=DATA; window.PF_DATE=DDATE;
@@ -421,10 +425,10 @@ function render(keepChart){
    +'<div class="card"><h2>📆 ปฏิทินกำไร/ขาดทุน<span class="sub">ราคาปิดจริงรายวัน</span></h2><div class="seg cseg">'+[['w','สัปดาห์'],['m','เดือน'],['y','ปี'],['a','ทั้งหมด']].map(x=>'<button data-c="'+x[0]+'" aria-pressed="'+(CALV===x[0])+'">'+x[1]+'</button>').join('')+'</div><div id="pcal"><div class="cmsg">กำลังโหลด…</div></div></div>'
    +'<div class="card"><h2>🔑 ลูกบ้าน (หุ้นที่ถือจริง)<span class="sub">แตะแถวเพื่อดูล็อต/ขาย</span></h2>'+(open.length?'<div class="tw"><table class="tbl"><thead><tr><th>หุ้น</th><th class="hm">ราคา</th><th class="hm">วันนี้</th><th class="hm">จำนวน</th><th class="hm">ทุนเฉลี่ย</th><th>มูลค่า</th><th>กำไร/ขาดทุน</th></tr></thead><tbody>'
      +open.map(p=>{ const g=p.cost?p.gain/p.cost*100:0, d=p.d||{};
-       return '<tr class="h" data-t="'+p.t+'"><td><div class="nm"><div class="av">'+(p.d?charSVG(p.d):'')+'</div><div><b>'+esc(p.t)+'</b><small>'+esc(p.d?role(p.d):'ไม่มีข้อมูลแล้ว')+'</small></div></div></td>'
+       return '<tr class="h" data-t="'+p.t+'"><td><div class="nm"><div class="av">'+(p.d?charSVG(p.d):'')+'</div><div><b>'+esc(p.t)+'</b><small>'+esc(p.d?role(p.d):'ไม่มีข้อมูลแล้ว')+(p.d&&p.d.ex?' · <span class="exb" title="หลุดจาก S&P 500 / Nasdaq-100 เมื่อ '+p.d.ex+' ยังติดตามราคาให้ 180 วัน">🎓 หลุดดัชนี</span>':'')+'</small></div></div></td>'
        +'<td class="hm">'+(p.px!=null?'$'+p.px.toFixed(2):'—')+'</td><td class="hm '+cls(d.chg)+'">'+(d.chg!=null?pct(d.chg):'')+'</td><td class="hm">'+M(qf(p.q))+'</td><td class="hm">$'+p.avg.toFixed(2)+'</td>'
        +'<td>'+M(usd(p.val))+'<span class="wbar" title="'+p.w.toFixed(1)+'% ของพอร์ต"><i style="width:'+p.w+'%"></i></span></td><td class="'+cls(p.gain)+'">'+M(usd(p.gain,1))+'<br><small>'+pct(g)+'</small></td></tr>'
-       +(openT===p.t?'<tr class="lots"><td colspan="7">'+lotsHTML(P,p)+'</td></tr>':''); }).join('')
+       +(openT===p.t?'<tr class="lots"><td colspan="7">'+lotsHTML(P,p)+planBox(P,p,open)+'</td></tr>':''); }).join('')
      +'</tbody></table></div>':'<div class="empty">🔑 ยังไม่มีลูกบ้าน<br>กด <b>＋ เพิ่มหุ้นที่ซื้อ</b> แล้วจดหุ้นที่คุณซื้อจริง<br>หุ้นตัวนั้นจะได้กุญแจ ย้ายเข้าบ้านของฉันทันที (อยากลองก่อน ใช้ 🎮 พอร์ตซ้อม ได้)'+quickPicks()+'</div>')+'</div>'
    +'<div class="card"><h2>📰 ข่าวหุ้นในพอร์ต<button type="button" class="sub" id="nlang" style="border:0;background:#f1edff;color:var(--pri);border-radius:999px;padding:3px 10px;font:inherit;font-weight:800;cursor:pointer">🌐 '+(NEWS_LANG==='en'?'English':'ไทย')+' · สลับ</button></h2><div id="pnews" class="note">'+(open.length?'กำลังโหลด…':'เพิ่มหุ้นก่อน แล้วข่าวของหุ้นในพอร์ตจะมาโชว์ตรงนี้')+'</div></div>'
    +'</div><div class="col">'
@@ -455,6 +459,25 @@ function render(keepChart){
 }
 function quickPicks(){ let w=[]; try{ w=JSON.parse(localStorage.getItem('wl')||'[]'); }catch(e){} w=w.filter(t=>BY[t]).slice(0,6); if(!w.length) return '';
   return '<div style="margin-top:12px;font-size:12.5px">หรือเริ่มจากหุ้นที่ติดดาวไว้:<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px">'+w.map(t=>'<button class="btn alt qp" data-t="'+t+'">'+t+'</button>').join('')+'</div></div>'; }
+/* 🎯 แผนเก็บกำไร (levels.js) · สูตรที่เลือกเก็บใน localStorage 'plans' */
+const PEAK={};
+const plansGet=()=>{ try{ return JSON.parse(localStorage.getItem('plans')||'{}'); }catch(e){ return {}; } };
+const plansSet=o=>{ try{ localStorage.setItem('plans',JSON.stringify(o)); }catch(e){} };
+function planCtx(P,p,open){ const lots=P.lots.filter(l=>l.t===p.t&&l.s!=='s').sort((a,b)=>a.dt<b.dt?-1:1), first=(p.first||(lots[0]&&lots[0].dt)||'');
+  return {t:p.t,avg:p.avg,q:p.q,px:p.px,peak:PEAK[p.t],tot:open.reduce((s,x)=>s+(x.val||0),0),first}; }
+function planBox(P,p,open){ if(!window.LVL||p.px==null||!p.avg) return '';
+  const ctx=planCtx(P,p,open);
+  if(PEAK[p.t]==null&&ctx.first){ PEAK[p.t]=p.px; hist0(p.t).then(h=>{ const D=h&&(h.ld||h.d), C=h&&(h.lc||h.c); if(!D||!C) return; let m=p.px; D.forEach((d,i)=>{ if(d>=ctx.first&&C[i]>m) m=C[i]; }); if(m>PEAK[p.t]){ PEAK[p.t]=m; if(openT===p.t) render(true); } }); }
+  if(!LVL.D) return '<div class="lvplan"><div class="lvnote">กำลังโหลดแผนเก็บกำไร…</div></div>';
+  window.PLAN_CTX=window.PLAN_CTX||{}; PLAN_CTX[p.t]=ctx;
+  return LVL.planHTML(ctx,plansGet()[p.t]); }
+document.addEventListener('change',e=>{ const el=e.target; if(!el.dataset) return; const k=el.dataset.planF?'f':el.dataset.planA?'a':el.dataset.planB?'b':el.dataset.planCap?'cap':null; if(!k) return;
+  const t=el.dataset.planF||el.dataset.planA||el.dataset.planB||el.dataset.planCap, o=plansGet(); o[t]=o[t]||{};
+  if(k==='f'){ o[t]={f:el.value}; } else { const v=+el.value; if(v>0) o[t][k]=v; } plansSet(o); render(true); });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-plan-alert]'); if(b){ e.stopPropagation(); const t=b.dataset.planAlert, ctx=window.PLAN_CTX&&PLAN_CTX[t]; if(!ctx) return;
+    const L=LVL.alertLevels(ctx,plansGet()[t]); if(!L.length){ toast('ไม่มีด่านที่ต้องตั้งเตือนแล้ว'); return; }
+    const a=PF.alerts().filter(x=>!(x.t===t&&x.plan&&!x.done)); L.forEach(x=>a.push({id:PF.uid(),t,op:x.op,px:x.px,plan:1})); PF.saveAlerts(a); if(typeof drawAlerts==='function') drawAlerts();
+    toast('🔔 ตั้งแจ้งเตือน '+L.length+' ด่านของ '+t+' แล้ว'); } });
 function lotsHTML(P,p){
   const lots=P.lots.filter(l=>l.t===p.t).sort((a,b)=>a.dt<b.dt?-1:1);
   return '<div class="lotl"><b>ประวัติการซื้อขาย '+esc(p.t)+'</b>'+lots.map(l=>'<div><span>'+(l.s==='s'?'🔻 ขาย':'🟢 ซื้อ')+' '+M(qf(l.q))+' หุ้น @ $'+(+l.px).toFixed(2)+' · '+l.dt.split('-').reverse().join('/')+(l.s!=='s'?' · ถือมา '+PF.days(l.dt,PF.today())+' วัน':'')+'</span><button data-del="'+l.id+'" title="ลบรายการนี้">🗑️</button></div>').join('')
