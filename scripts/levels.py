@@ -83,18 +83,17 @@ def zones(px, cands, a):
     return out[:3]
 
 
-def category(s, nbars, atrp):
+def category(s, nbars, rk):
+    """rk = อันดับความผันผวนเทียบทั้งตลาด 0..1 (ใช้อันดับแทนค่าตายตัว ช่วงตลาดผันผวนทั้งกระดานจะได้ไม่กลายเป็นหุ้นซิ่งหมด)"""
     if nbars < 63:
         return 'new'
     g = s.get('g') or 0
-    if atrp >= 3.2 or (g >= 25 and atrp >= 2.5):
+    if rk >= 0.8 or (g >= 25 and rk >= 0.65):
         return 'rocket'
-    if s.get('sec') in ('พลังงาน', 'วัสดุ') or (s.get('sec') == 'อุตสาหกรรม' and atrp >= 2.2):
+    if s.get('sec') in ('พลังงาน', 'วัสดุ') or (s.get('sec') == 'อุตสาหกรรม' and rk >= 0.5):
         return 'cycle'
-    if (s.get('div') or 0) >= 2.5 and atrp < 2.4:
+    if (s.get('div') or 0) >= 2.5 and rk < 0.6:
         return 'div'
-    if atrp >= 2.8:
-        return 'rocket'
     return 'steady'
 
 
@@ -104,6 +103,18 @@ def main():
         print('levels: no data/history, skip'); return
     prev = (load(OUT, {}) or {}).get('v', {})
     out, n = {}, 0
+    # รอบแรก: ATR% ของทุกตัว เพื่อจัดอันดับความผันผวน
+    AP = {}
+    for s in D['stocks']:
+        h = load(os.path.join(HIST, s['t'].replace('.', '-') + '.json'))
+        if h and s.get('px') and len(h.get('c') or []) >= 20 and len(h.get('h') or []) == len(h.get('c') or []):
+            a = atr(h['h'], h['l'], h['c'])
+            if a:
+                AP[s['t']] = a / s['px'] * 100
+    order = sorted(AP.values())
+    def rank(v):
+        import bisect
+        return bisect.bisect_left(order, v) / max(1, len(order) - 1)
     for s in D['stocks']:
         t, px = s['t'], s.get('px')
         h = load(os.path.join(HIST, t.replace('.', '-') + '.json'))
@@ -114,7 +125,7 @@ def main():
             continue
         a = atr(H, L, C)
         atrp = a / px * 100 if a else 0
-        new = category(s, len(LC), atrp)
+        new = category(s, len(LC), rank(atrp))
         p = prev.get(t) or {}
         cur, cand, cn = p.get('cat'), p.get('cand'), p.get('cn', 0)
         if cur is None or cur == new:
