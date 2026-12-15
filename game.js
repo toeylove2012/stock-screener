@@ -983,6 +983,7 @@ function openP(d){
    +'<div style="font-size:13px;font-weight:800;margin:6px 0 2px">สุขภาพของบริษัท</div>'+easyBars(d)
    +(()=>{ const h=window.VIEW?null:PF.held(d.t); if(!h) return ''; const g=h.q*d.px-h.cost, gp=h.cost?g/h.cost*100:0; return '<div style="font-size:13.5px;line-height:1.55;border-radius:12px;padding:9px 12px;margin:8px 0 0;background:#f1edff">🔑 <b>ลูกบ้านของคุณ</b> · ถือ '+(+h.q.toFixed(4))+' หุ้น ทุนเฉลี่ย $'+h.avg.toFixed(2)+' · ตอนนี้ <b style="color:'+(g>=0?'#15965a':'#d23b4a')+'">'+(gp>=0?'+':'')+gp.toFixed(2)+'%</b><br>'+(gp>=10?'“ขอบคุณที่เชื่อใจกันนะ!” 🥰':gp>=0?'“จะพยายามต่อไป!” 💪':'“ขอโทษที่ทำให้ติดลบ จะสู้ใหม่” 🥲')+'</div>'; })()
    +'<div style="display:flex;gap:6px;margin:10px 0 0"><button class="btn alt" id="ppr" style="flex:1">🔮 ทายพรุ่งนี้</button><a class="btn alt" href="portfolio.html?add='+encodeURIComponent(d.t)+'" style="flex:1;text-align:center;text-decoration:none">📒 ซื้อแล้ว</a><button class="btn alt" id="pgf" style="flex:1">🎁 ส่งให้เพื่อน</button></div>'
+   +'<details id="plv" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#5c4aa8">🛡️ ด่านรับตามกราฟ · หุ้นประเภทไหน</summary><div id="plvb" style="font-size:12px;opacity:.7">กำลังโหลด…</div></details>'
    +'<details id="pdia" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#5c4aa8">📔 ไดอารี่ 7 วันที่ผ่านมา</summary><div id="pdiab" style="font-size:12px;opacity:.7">กำลังเปิดไดอารี่…</div></details>'
    +'<details style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#5c4aa8">📊 ดูข้อมูลแบบนักลงทุน</summary>'
    +'<div style="display:flex;justify-content:space-between;font-size:12px;color:#5b6477;margin:8px 0"><span>'+(d.pwRank?'อันดับ #'+d.pwRank+' จาก '+P.PWN:'')+'</span><span>PWR '+n0(d.pw)+' <span class="tb t'+TCLS(d.tier)+'">'+d.tier+'</span></span></div>'
@@ -996,6 +997,7 @@ function openP(d){
   $('#modal').classList.add('on'); $('#px').focus();
   loadNews(d.t).then(n=>{ const b=document.getElementById('pnews'); if(b){ b.style.cssText=''; b.innerHTML=newsListHTML(n,3); } });
   $('#ppr').onclick=()=>predict(d.t,roleOf(d)+' ('+d.t+')',d.px); $('#pgf').onclick=()=>copyText(shareLink('gift='+encodeURIComponent(d.t)));
+  { const pl=$('#plv'); if(pl) pl.addEventListener('toggle',()=>{ const b=$('#plvb'); if(!b||b.dataset.ok||!window.LVL) return; b.dataset.ok=1; LVL.load().then(()=>{ b.style.opacity=1; b.innerHTML=LVL.supHTML(d.t,d.px)||'ยังไม่มีข้อมูลด่านรับของหุ้นตัวนี้'; }); }); }
   $('#pdia').addEventListener('toggle',()=>{ const b=$('#pdiab'); if(b&&!b.dataset.ok){ b.dataset.ok=1; diaryHTML(d).then(s=>{ b.style.opacity=1; b.innerHTML=s; }); } });
   $('#px').onclick=closeP;
   $('#pa').onclick=()=>{ closeP(); const w=walkers.find(x=>x.d.t===d.t); if(w){ w.sleep=false; w.el.classList.remove('sleep'); special(w); setTimeout(()=>situational(w),(DUR[FAM_OF[(personaOf(d)||{}).prop]]||2000)+300); } };
@@ -1108,10 +1110,20 @@ const LESSONS=[
  ['🌱','การเติบโตของรายได้',()=>{ const d=big('g').filter(x=>x.g>15)[0]||big('g')[0]; return 'บริษัทที่ <b>ยอดขายโตต่อเนื่อง</b> มักมีอนาคตดี แต่ถ้าราคาแพงไปแล้วก็ต้องระวัง<br><br>ตัวอย่าง: '+roleOf(d)+' ('+d.t+') ยอดขายโต <b>'+fmtP(d.g)+'</b> จากปีก่อน'; }],
  ['🧺','กระจายความเสี่ยง',()=>{ const sec={}; DATA.forEach(d=>{ if(d.chg!=null)(sec[d.sec]=sec[d.sec]||[]).push(d.chg); }); const e=Object.entries(sec).map(([k,a])=>[k,a.reduce((s,v)=>s+v,0)/a.length]).sort((a,b)=>b[1]-a[1]); return 'ไม่ใส่ไข่ไว้ตะกร้าเดียว: ถือหุ้น <b>หลายกลุ่มธุรกิจ</b> ถ้ากลุ่มหนึ่งร่วง อีกกลุ่มอาจช่วยพยุง<br><br>ตัวอย่างเมื่อวาน: กลุ่ม'+e[0][0]+' เฉลี่ย <b>'+fmtP(e[0][1])+'</b> แต่กลุ่ม'+e[e.length-1][0]+' <b>'+fmtP(e[e.length-1][1])+'</b>'; }],
  ['🧭','ดัชนี S&P 500 และการลงทุนระยะยาว',()=>{ const s=((J.macro||{}).num||{}).spx||{}; return '<b>S&P 500</b> คือค่าเฉลี่ยของ 500 บริษัทใหญ่ในอเมริกา ใช้วัดว่า “ตลาดโดยรวม” เป็นยังไง หลายคนเลือกซื้อกองทุนที่ตามดัชนีนี้แทนการเลือกหุ้นรายตัว<br><br>ตอนนี้ S&P 500 อยู่ที่ <b>'+(s.v?s.v.toLocaleString('en-US'):'—')+'</b> จุด · 5 วันที่ผ่านมา <b>'+(s.d5!=null?fmtP(s.d5):'—')+'</b>'; }],
+ ['🛡️','ด่านรับ: ราคามักหยุดลงตรงไหน',()=>{ const L=window.LVL&&LVL.D, d=(L&&DATA.filter(x=>L[x.t]&&(L[x.t].sup||[]).some(z=>z[2]>=3)).sort((a,b)=>(b.mc||0)-(a.mc||0))[0])||big('mc')[0], z=L&&L[d.t]&&(L[d.t].sup||[])[0];
+   return '<b>ด่านรับ</b> คือระดับราคาที่ในอดีต<b>เคยมีคนซื้อเยอะ</b> จนราคาหยุดลงหรือเด้งกลับ เราหาได้หลายวิธี: จุดต่ำที่เคยเด้ง · เส้นค่าเฉลี่ย 50/200 วัน · โซนที่มีการซื้อขายหนาแน่น<br><br>ถ้าหลายวิธีชี้ราคาใกล้กัน ด่านนั้นจะ <b>"แข็ง"</b> กว่า'
+     +(z?'<br><br>ตัวอย่าง: '+roleOf(d)+' ('+d.t+') ราคาตอนนี้ $'+d.px.toFixed(2)+' ด่านรับแรกอยู่แถว <b>$'+z[0].toFixed(2)+(z[1]!==z[0]?'–'+z[1].toFixed(2):'')+'</b>':'')
+     +'<br><br>⚠️ ด่านรับ<b>หลุดได้เสมอ</b> ถ้ามีข่าวร้ายแรง มันคือข้อมูลจากกราฟ ไม่ใช่จุดซื้อที่รับประกัน · ดูด่านรับได้ในหน้ารายละเอียดหุ้น (🛡️)'; }],
+ ['🎯','ด่านเก็บกำไร: แบ่งขายแบบมีแผน',()=>{ const d=DATA.filter(x=>x.tech&&x.tech.r3m!=null).sort((a,b)=>b.tech.r3m-a.tech.r3m)[0];
+   return 'มือใหม่มักเจอ 2 แบบ: <b>ขายเร็วไป</b> แล้วหุ้นวิ่งต่อ หรือ <b>ไม่ยอมขาย</b> จนกำไรหายหมด วิธีแก้คือตั้ง "ด่าน" ไว้ก่อนซื้อ แล้วแบ่งขายทีละส่วน<br><br>'
+     +'สูตรยอดนิยม: <b>ขั้นบันได</b> (+20% แบ่ง 1/3, +40% แบ่ง 1/3) · <b>แบ่งครึ่งเมื่อขึ้นเท่าตัว</b> (ได้ทุนคืน) · <b>หน่วย R</b> (วัดกำไรเป็นเท่าของความเสี่ยง) · <b>เพดานสัดส่วนพอร์ต</b><br><br>'
+     +'หุ้นต่างประเภทเหมาะกับสูตรต่างกัน เช่น 🚀 หุ้นซิ่งขึ้นลงแรง ด่านต้องห่างกว่า 💌 หุ้นปันผล'
+     +(d?'<br><br>ตัวอย่างจริง: '+roleOf(d)+' ('+d.t+') ขึ้นมา <b>'+fmtP(d.tech.r3m)+'</b> ใน 3 เดือน ถ้าใช้ขั้นบันได ส่วนหนึ่งจะถูกแบ่งเก็บไปตั้งแต่ด่านแรกๆ':'')
+     +'<br><br>ในบัญชีบ้าน แตะหุ้นที่ถือ แล้วเลือกสูตรเอง เว็บคำนวณด่านจากทุนจริงและตั้งแจ้งเตือนให้ (ไม่ใช่คำแนะนำการลงทุน)'; }],
 ];
 function schoolState(){ return LSget('school',{read:[],last:null}); }
 function lessonOpen(i){ const st=schoolState(); return i===0||(st.read.includes(i-1)&&(st.last!==TODAY||st.read.includes(i))); }
-function openSchool(i){ const st=schoolState();
+function openSchool(i){ if(window.LVL) LVL.load(); const st=schoolState();
   if(i==null){ pop('<h2 style="margin:0 0 4px">🏫 โรงเรียนหุ้น</h2><p style="font-size:13px;color:#5b6477;margin:0 0 10px">บทละ 1 นาที ตัวอย่างเป็นบริษัทจริงจากข้อมูลวันนี้ · ปลดล็อกวันละบท · อ่านจบได้ 🪙 15</p>'
       +LESSONS.map((L,k)=>{ const ok=lessonOpen(k), rd=st.read.includes(k); return '<button class="btn alt ls" data-i="'+k+'" style="width:100%;margin-bottom:6px;justify-content:flex-start;text-align:left;display:flex;gap:8px;align-items:center"'+(ok?'':' disabled')+'><span style="font-size:20px">'+(ok?L[0]:'🔒')+'</span><span style="flex:1">บทที่ '+(k+1)+' · '+L[1]+'</span>'+(rd?'✅':'')+'</button>'; }).join('')
       +'<div class="acts"><button class="btn alt" data-close><i>✕</i>ปิด</button></div>'); document.querySelectorAll('.ls').forEach(b=>b.onclick=()=>openSchool(+b.dataset.i)); return; }
