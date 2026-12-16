@@ -36,6 +36,15 @@ LV.supHTML=function(t,px){ const L=LV.get(t); if(!L) return '';
     +(Z||'<div class="lvnote">ตอนนี้ยังไม่มีด่านรับที่ชัดในระยะใกล้</div>')
     +'<div class="lvnote">ด่านรับ = ระดับที่ราคาเคยหยุดลง/มีคนซื้อขายหนาแน่น ยิ่งหลายวิธีตรงกันยิ่ง "แข็ง" · ราคาหลุดด่านรับได้เสมอ · ข้อมูลจากกราฟ ไม่ใช่คำแนะนำการลงทุน</div></div>'; };
 
+/* สถานะราคาเทียบด่านรับ (ใช้ราคาล่าสุด) · in = อยู่ในโซน · near = เหนือด่านรับ 1 ไม่เกิน 3% · brk = ต่ำกว่าด่านรับ 1 แล้ว */
+LV.SUPST={in:['🛡️','อยู่ในโซนด่านรับ','ราคาล่าสุดอยู่ในโซนด่านรับระดับกลาง/แข็ง'],near:['👀','ใกล้ด่านรับ','ราคาล่าสุดอยู่เหนือด่านรับไม่เกินครึ่งหนึ่งของการแกว่งปกติต่อวัน (0.5×ATR)'],brk:['⚠️','หลุดด่านรับ','ราคาล่าสุดต่ำกว่าด่านรับระดับกลาง/แข็งที่ใกล้ที่สุดแล้ว']};
+/* ใช้เฉพาะด่านรับระดับกลาง/แข็ง (หลายวิธีตรงกัน) และวัดระยะด้วย ATR ของหุ้นตัวนั้น เพื่อไม่ให้ขึ้นป้ายเกือบทุกตัว */
+LV.supState=function(t,px){ const L=LV.get(t); if(!L||!px) return null; const a=L.atr||px*0.02, Z=(L.sup||[]).map((z,i)=>({z,i})).filter(x=>x.z[2]>=2); if(!Z.length) return null;
+  for(const x of Z){ if(px>=x.z[0]-0.25*a&&px<=x.z[1]+0.25*a) return {k:'in',i:x.i,z:x.z}; }
+  const f=Z[0]; if(px>f.z[1]+0.25*a&&px<=f.z[1]+0.5*a) return {k:'near',i:f.i,z:f.z};
+  if(px<f.z[0]-0.25*a&&!Z.slice(1).some(x=>px>=x.z[0]-0.25*a)) return {k:'brk',i:f.i,z:f.z}; return null; };
+LV.supBadge=function(t,px){ const s=LV.supState(t,px); if(!s) return ''; const m=LV.SUPST[s.k];
+  return '<span class="supb '+s.k+'" title="'+m[2]+' · ด่านรับ '+(s.i+1)+' $'+s.z[0].toFixed(2)+(s.z[1]!==s.z[0]?'–'+s.z[1].toFixed(2):'')+' ('+STR[s.z[2]]+') · ข้อมูลกราฟ ไม่ใช่คำแนะนำการลงทุน">'+m[0]+' '+(s.k==='in'?'ด่านรับ '+(s.i+1):s.k==='brk'?'หลุดด่านรับ '+(s.i+1):m[1])+'</span>'; };
 /* 🎯 คำนวณแผนเก็บกำไรจากทุนจริง · ctx={t,avg,q,px,peak,tot,w} · opt={f,a,b,cap} */
 LV.plan=function(ctx,opt){ const L=LV.get(ctx.t)||{}, cat=L.cat||'steady', f=(opt&&opt.f)||DEF[cat]||'pct', o=opt||{};
   const avg=ctx.avg, px=ctx.px, peak=Math.max(ctx.peak||0,px||0), atr=L.atr||(avg*0.04), S=[], st=(lab,lv,frac,sub)=>S.push({lab,px:lv,frac,sub,done:peak>=lv,dist:px?(lv/px-1)*100:null});
@@ -81,6 +90,7 @@ const css='.lvbox,.lvplan{box-sizing:border-box;max-width:min(620px,calc(100vw -
 +'.lvst{display:grid;grid-template-columns:28px 1fr auto;gap:6px;align-items:center;padding:8px;margin:6px 0;border-radius:10px;background:#fff}.lvst>span{font-size:20px;text-align:center}'
 +'.lvst small{display:block;color:#6b6890;font-size:11.5px}.lvst em{font-style:normal;font-size:12px;font-weight:700;color:#5a46d6;text-align:right}.lvst.ok{background:#eafaf1}.lvst.ok em{color:#17794a}.lvst.tr{background:#fff7e6}'
 +'.lvalert{margin-top:6px;width:100%;padding:9px;border:0;border-radius:10px;background:#5a46d6;color:#fff;font:inherit;font-weight:800;cursor:pointer}'
++'.supb{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:8px;font-size:11px;font-weight:800;white-space:nowrap;vertical-align:middle}.supb.in{background:#d8f5e5;color:#17794a}.supb.near{background:#e7e2ff;color:#5a46d6}.supb.brk{background:#ffe4e4;color:#b42318}'
 +'.exb{display:inline-block;padding:0 6px;border-radius:7px;background:#fff1d6;color:#8a5a00;font-weight:700}'
 +'body.dark .lvbox,body.dark .lvplan,[data-theme=dark] .lvbox,[data-theme=dark] .lvplan{background:#1f1d33;border-color:#3a3560;color:#e8e6ff}'
 +'body.dark .lvz,body.dark .lvst,[data-theme=dark] .lvz,[data-theme=dark] .lvst{background:#2a2745}';

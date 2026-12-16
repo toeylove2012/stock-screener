@@ -233,6 +233,7 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
       <div class="fgroup"><h3>ธีมการลงทุน</h3><div class="chips" id="fTh"></div></div>
       <div class="fgroup"><h3>สไตล์หุ้น</h3><div class="chips" id="fSty"></div></div>
       <div class="fgroup"><h3>ขนาดบริษัท</h3><div class="chips" id="fSize"></div></div>
+      <div class="fgroup"><h3>🛡️ ด่านรับ (ข้อมูลกราฟ)</h3><div class="chips" id="fSup"><span class="help">กำลังโหลด…</span></div><p class="help" style="margin:6px 0 0">เทียบราคาล่าสุดกับด่านรับที่คำนวณทุกเช้า · ราคาหลุดด่านรับได้เสมอ · ไม่ใช่คำแนะนำการลงทุน</p></div>
       <div class="fgroup"><h3>ICT / SMC / เทคนิค (กราฟรายวัน)</h3><div class="chips" id="fIct"></div><p class="help" style="margin:6px 0 0">เลือกหลายข้อ = ต้องผ่านทุกข้อ · เหตุการณ์ "เพิ่งเกิด" = ภายใน 20 วันล่าสุด · เป็นเงื่อนไขโครงสร้างราคา ไม่ใช่สัญญาณซื้อขาย</p></div>
       <div class="fgroup"><h3>ตัวเลข</h3>
         <div class="nums">
@@ -355,7 +356,7 @@ const STYLES = ['โตเร็ว','คุณภาพสูง','ปันผ
 const STYLE_HELP = {'โตเร็ว':'รายได้โต ≥20%','คุณภาพสูง':'Gross margin ≥50% และ FCF margin ≥20%','ปันผล':'ปันผล ≥2.5%','ราคาถูก':'Forward P/E <15','หลักทั่วไป':'ไม่เข้าเงื่อนไขอื่น'};
 
 /* ---- state ---- */
-const blank = () => ({q:'',sec:new Set(),th:new Set(),sty:new Set(),size:new Set(),minG:null,minGM:null,minFM:null,minDiv:null,maxPE:null,maxFPE:null,maxPEG:null,maxScore:null,onlyW:false,ict:new Set(),tier:new Set()});
+const blank = () => ({q:'',sec:new Set(),th:new Set(),sty:new Set(),size:new Set(),minG:null,minGM:null,minFM:null,minDiv:null,maxPE:null,maxFPE:null,maxPEG:null,maxScore:null,onlyW:false,ict:new Set(),tier:new Set(),sup:new Set()});
 let S = blank(), sort = {k:'pw',dir:-1}, grp = 'none', preset = null;
 let W = new Set();
 try { W = new Set(JSON.parse(localStorage.getItem('wl')||'[]')); } catch(e){}
@@ -399,6 +400,7 @@ function passes(d){
   if (S.size.size && !S.size.has(d.size)) return false;
   for (const [id,f,mode] of NUMF){ const v=S[id]; if(v==null) continue; const x=d[f]; if(x==null||!isFinite(x)) return false; if(mode==='min'&&x<v) return false; if(mode==='max'&&x>v) return false; }
   if (S.tier.size && !S.tier.has(d.tier)) return false;
+  if (S.sup&&S.sup.size){ const st=window.LVL&&LVL.supState(d.t,d.px); if(!st||!S.sup.has(st.k)) return false; }
   for (const k of S.ict){ if(!(ICTF[k][1](d))) return false; }
   if (S.onlyW && !W.has(d.t)) return false;
   return true;
@@ -440,6 +442,12 @@ chipRow($('#fSize'),'size',SIZES.map(s=>[s,DATA.filter(d=>d.size===s).length]).f
     b.innerHTML=ICTF[k][0]+'<span class="c">'+DATA.filter(ICTF[k][1]).length+'</span>';
     b.onclick=()=>{ S.ict.has(k)?S.ict.delete(k):S.ict.add(k); preset=null; render(); }; el.appendChild(b); }); })();
 NUMF.forEach(([id])=>{ $('#'+id).addEventListener('input',e=>{ const v=e.target.value; S[id]=v===''?null:parseFloat(v); preset=null; render(); }); });
+/* 🛡️ ตัวกรองด่านรับ: สร้างหลังโหลด data/levels.json */
+if(window.LVL) LVL.load().then(()=>{ const el=$('#fSup'); if(!el) return; el.innerHTML='';
+  Object.keys(LVL.SUPST).forEach(k=>{ const m=LVL.SUPST[k], b=document.createElement('button'); b.type='button'; b.className='chip'; b.dataset.v=k; b.title=m[2]; b.setAttribute('aria-pressed','false');
+    b.innerHTML=m[0]+' '+m[1]+'<span class="c">'+DATA.filter(d=>{ const st=LVL.supState(d.t,d.px); return st&&st.k===k; }).length+'</span>';
+    b.onclick=()=>{ S.sup=S.sup||new Set(); S.sup.has(k)?S.sup.delete(k):S.sup.add(k); preset=null; render(); }; el.appendChild(b); });
+  render(); });
 $('#q').addEventListener('input',e=>{S.q=e.target.value.trim();render();});
 $('#grp').addEventListener('change',e=>{grp=e.target.value;render();});
 $('#onlyW').onclick=()=>{S.onlyW=!S.onlyW;render();};
@@ -479,7 +487,7 @@ function rowHTML(d){
   const gcls = d.g==null?'':d.g>=0?'pos':'neg', fcls = d.fm==null?'':d.fm>=0?'':'neg';
   return '<tr class="row" tabindex="0" data-t="'+d.t+'">'
    +'<td class="l tk">'+star+d.t+((d.nw&&d.nw.ts&&Date.now()/1000-d.nw.ts<172800)?' <span title="มีข่าวใหม่ใน 48 ชม." style="font-size:12px">📰</span>':'')+'<small>'+d.n+(d.fl.length?' ⚠':'')+'</small></td>'
-   +'<td class="l" style="white-space:nowrap">'+tierBadge(d)+'</td>'
+   +'<td class="l" style="white-space:nowrap">'+tierBadge(d)+(window.LVL&&LVL.D?LVL.supBadge(d.t,d.px):'')+'</td>'
    +'<td class="l">'+d.sec+'</td>'
    +'<td class="num">'+price(d.px)+'</td>'
    +'<td class="num">'+money(d.mc)+'</td>'
@@ -502,10 +510,11 @@ function groupsOf(list){
   return arr;
 }
 function render(){
-  { const n=['sec','th','sty','size','ict','tier'].reduce((a,k)=>a+S[k].size,0)+NUMF.filter(([id])=>S[id]!=null).length+(S.q?1:0)+(S.onlyW?1:0);
+  { const n=['sec','th','sty','size','ict','tier','sup'].reduce((a,k)=>a+(S[k]?S[k].size:0),0)+NUMF.filter(([id])=>S[id]!=null).length+(S.q?1:0)+(S.onlyW?1:0);
     const fc=document.getElementById('fcount'); if(fc) fc.textContent=n?'เลือกอยู่ '+n:''; }
   document.querySelectorAll('#fTier .chip').forEach(c=>c.setAttribute('aria-pressed',S.tier.has(c.dataset.v)));
   document.querySelectorAll('#fIct .chip').forEach(c=>c.setAttribute('aria-pressed',S.ict.has(c.dataset.v)));
+  document.querySelectorAll('#fSup .chip').forEach(c=>c.setAttribute('aria-pressed',!!(S.sup&&S.sup.has(c.dataset.v))));
   // chips + inputs
   [['#fSec','sec'],['#fTh','th'],['#fSty','sty'],['#fSize','size']].forEach(([sel,k])=>document.querySelectorAll(sel+' .chip').forEach(c=>c.setAttribute('aria-pressed',S[k].has(c.dataset.v))));
   NUMF.forEach(([id])=>{ const el=$('#'+id); const v=S[id]; if(document.activeElement!==el) el.value = v==null?'':v; });
