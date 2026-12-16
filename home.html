@@ -755,7 +755,9 @@ body.yedit .yo{cursor:grab}body.yedit .yo:hover{filter:brightness(1.08)}.yo.drag
 .wnote{font-size:10px;opacity:.7;text-align:center;padding:0 12px 12px}
 .stsh{border:0;background:rgba(255,255,255,.18);color:#fff;font-size:16px;border-radius:50%;width:32px;height:32px;cursor:pointer;margin-left:auto}
 #mzoom .mzsh{position:absolute;bottom:max(18px,4vh);left:50%;transform:translateX(-50%);z-index:3;background:#fff;color:#3a2a8a;font-weight:800}
-.shtoast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:120;background:#1d2230;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.shtoast{pointer-events:none;position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:120;background:#1d2230;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.heatb{margin-left:6px}.heatb.on{background:#1f9d55!important;color:#fff!important}
+#phone .wbox{margin:8px 10px}
 </style>
 </head>
 <body>
@@ -788,6 +790,8 @@ body.yedit .yo{cursor:grab}body.yedit .yo:hover{filter:brightness(1.08)}.yo.drag
 <script src="memes.js"></script>
 <script src="share.js"></script>
 <script src="levels.js"></script>
+<script src="world.js"></script>
+<script src="heatmap.js"></script>
 <script src="replies.js"></script>
 <script src="chat.js"></script>
 <script src="doctor.js"></script>

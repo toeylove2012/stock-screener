@@ -145,6 +145,9 @@ def main():
         rec = {'cat': cur, 'atr': round(a, 2) if a else None, 'atrp': round(atrp, 2),
                'm50': round(m50, 2) if m50 else None, 'm200': round(m200, 2) if m200 else None,
                'sup': zones(px, cands, a)}
+        if len(LC) >= 60:                       # สูง/ต่ำสุดรอบ 52 สัปดาห์ (ราคาปิด) ใช้แจ้งเตือน "ทำจุดสูงสุดใหม่"
+            w = LC[-252:]
+            rec['h52'], rec['l52'] = round(max(w), 2), round(min(w), 2)
         if cand:
             rec['cand'], rec['cn'] = cand, cn
         out[t] = rec; n += 1
