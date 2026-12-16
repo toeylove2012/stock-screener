@@ -13,7 +13,7 @@ FOMC = ['2026-01-28', '2026-03-18', '2026-04-29', '2026-06-17', '2026-07-29', '2
 
 def series(sid):
     url = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=' + sid
-    with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=30) as r:
+    with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=60) as r:
         rows = list(csv.reader(io.StringIO(r.read().decode())))
     out = []
     for d, v in rows[1:]:
@@ -24,11 +24,28 @@ def series(sid):
     return out
 
 
+def nyfed():
+    """ช่วงเป้าหมายรายวันจาก NY Fed (EFFR) · [(date, lo, hi)] เรียงเก่า→ใหม่"""
+    url = 'https://markets.newyorkfed.org/api/rates/unsecured/effr/last/400.json'
+    with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=60) as r:
+        R = json.load(r).get('refRates', [])
+    out = [(x['effectiveDate'], float(x['targetRateFrom']), float(x['targetRateTo'])) for x in R if x.get('targetRateTo') is not None]
+    return sorted(out)
+
+
 def main():
-    try:
-        hi, lo = series('DFEDTARU'), series('DFEDTARL')
+    hi = lo = None
+    try:                                         # แหล่งหลัก: NY Fed · สำรอง: FRED
+        R = nyfed()
+        if R:
+            hi, lo = [(d, h) for d, l, h in R], [(d, l) for d, l, h in R]
     except Exception as e:
-        print('fed: fetch fail', e); return
+        print('fed: nyfed fail', e)
+    if not hi:
+        try:
+            hi, lo = series('DFEDTARU'), series('DFEDTARL')
+        except Exception as e:
+            print('fed: fetch fail', e); return
     if not hi or not lo:
         print('fed: empty'); return
     last = hi[-1][1]
