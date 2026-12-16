@@ -51,6 +51,7 @@ async function render(o){
   const box={x:60,y:Math.max(y+10,400),w:W-120,h:o.boxH||1180};
   c.fillStyle='rgba(255,255,255,.08)'; c.beginPath(); roundRect(c,box.x,box.y,box.w,box.h,36); c.fill();
   if(o.scene) await drawScene(c,o.scene,box);
+  if(o.canvas){ const C=o.canvas, k=Math.min((box.w-24)/C.width,(box.h-24)/C.height); c.drawImage(C,box.x+(box.w-C.width*k)/2,box.y+(box.h-C.height*k)/2,C.width*k,C.height*k); }
   if(o.top) text(c,strip(o.top),W/2,box.y+110,{s:64,w:900,stroke:12,lines:2,max:box.w-60});
   if(o.bot) text(c,strip(o.bot),W/2,box.y+box.h-70,{s:58,w:900,stroke:12,lines:2,max:box.w-60});
   let cy=box.y+box.h+80;
