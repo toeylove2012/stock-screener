@@ -45,6 +45,7 @@ window.HEAT={ PER, ytdLoad, mount(el,o){
         const avg=g[s.k].reduce((t,d)=>t+(P[2](d)||0)*d.mc,0)/s.v; const lab=(SEC_SHORT[s.k]||s.k)+' '+pc(avg);
         c.save(); c.beginPath(); c.rect(s.x,s.y,s.w,hdr); c.clip(); c.fillText(lab,s.x+4,s.y+hdr/2+0.5); c.restore(); }
       c.strokeStyle='#fff'; c.lineWidth=2; c.strokeRect(s.x,s.y,s.w,s.h); });
+    if(st.mine&&!mine.size){ sub.innerHTML='<span>ยังไม่มีหุ้นของฉัน · ติดดาวหุ้นก่อน แล้วติ๊กอีกครั้ง</span>'; } else
     sub.innerHTML=st.sec?'<button type="button" class="hmback">← ทั้งตลาด</button> <b>'+(SEC_SHORT[st.sec]||st.sec)+'</b>':'<span>แตะย่านเพื่อซูม · แตะหุ้นเพื่อดูรายละเอียด · ขนาด = มูลค่าบริษัท</span>';
     const b=sub.querySelector('.hmback'); if(b) b.onclick=()=>{ st.sec=null; draw(); };
     leg.innerHTML='<span style="background:'+col(-P[3],P[3])+'"></span>'+pc(-P[3])+'<span style="background:'+col(0,P[3])+'"></span>0%<span style="background:'+col(P[3],P[3])+'"></span>'+pc(P[3])+'<em>ข้อมูลจริง · ไม่ใช่คำแนะนำการลงทุน</em>'; }
@@ -57,9 +58,9 @@ window.HEAT={ PER, ytdLoad, mount(el,o){
   let rt=null; const ro=()=>{ clearTimeout(rt); rt=setTimeout(draw,120); }; window.addEventListener('resize',ro);
   draw(); return {draw,canvas:cv,state:st}; } };
 const css='.hmbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 6px}.hmper{display:flex;flex-wrap:wrap;gap:4px}'
-+'.hmper button{font:inherit;font-size:12px;padding:5px 9px;border-radius:999px;border:1px solid #d6dcf5;background:#fff;color:#1f2547;cursor:pointer}.hmper button[aria-pressed=true]{background:#3a3fbf;border-color:#3a3fbf;color:#fff;font-weight:700}'
-+'.hmmine{font-size:12.5px;display:flex;align-items:center;gap:5px;cursor:pointer}.hmsub{font-size:12px;color:#5d6490;margin:0 0 6px;min-height:20px}.hmsub b{color:#1f2547}'
-+'.hmback{font:inherit;font-size:12px;padding:3px 9px;border-radius:8px;border:1px solid #d6dcf5;background:#fff;cursor:pointer}.hmcv{display:block;border-radius:10px;cursor:pointer;touch-action:manipulation}'
-+'.hmleg{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;color:#5d6490;margin-top:6px}.hmleg span{display:inline-block;width:14px;height:10px;border-radius:3px}.hmleg em{margin-left:auto;font-style:normal}';
++'.hmper button{font:inherit;font-size:12px;padding:5px 9px;border-radius:999px;border:1px solid var(--sv-line);background:#fff;color:var(--sv-ink);cursor:pointer}.hmper button[aria-pressed=true]{background:var(--sv-accent);border-color:var(--sv-accent);color:#fff;font-weight:700}'
++'.hmmine{font-size:12.5px;display:flex;align-items:center;gap:5px;cursor:pointer}.hmsub{font-size:12px;color:var(--sv-muted);margin:0 0 6px;min-height:20px}.hmsub b{color:var(--sv-ink)}'
++'.hmback{font:inherit;font-size:12px;padding:3px 9px;border-radius:8px;border:1px solid var(--sv-line);background:#fff;cursor:pointer}.hmcv{display:block;border-radius:10px;cursor:pointer;touch-action:manipulation}'
++'.hmleg{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px;color:var(--sv-muted);margin-top:6px}.hmleg span{display:inline-block;width:14px;height:10px;border-radius:3px}.hmleg em{margin-left:auto;font-style:normal}';
 try{ const s=document.createElement('style'); s.textContent=css; document.head.appendChild(s); }catch(e){}
 })();

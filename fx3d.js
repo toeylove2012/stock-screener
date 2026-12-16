@@ -79,7 +79,7 @@ function fx3dWeather(kind){ if(!FX3D.ready) return false; const T=FX3D.T, S=FX3D
       return true; }};
   FX3D.wx={pts,job,kind}; FX3D.jobs.add(job); fx3dKick(); return true; }
 /* 3) พลุกระดาษ 3 มิติ ที่จุดบนจอ (x,y เป็นพิกเซล) */
-function fx3dConfetti(x,y,n){ if(typeof sfx==='function') sfx('pop'); if(!FX3D.ready) return false; const T=FX3D.T, S=FX3D.scene, cam=FX3D.cam; n=n||(innerWidth<700?90:160);
+function fx3dConfetti(x,y,n){ if(window.LITE) return false; if(typeof sfx==='function') sfx('pop'); if(!FX3D.ready) return false; const T=FX3D.T, S=FX3D.scene, cam=FX3D.cam; n=n||(innerWidth<700?90:160);
   cam.position.set(0,0,10); cam.rotation.set(0,0,0); cam.updateMatrixWorld();
   const v=new T.Vector3((x/innerWidth)*2-1,-(y/innerHeight)*2+1,.5).unproject(cam), dir=v.sub(cam.position).normalize(), o=cam.position.clone().add(dir.multiplyScalar(10/Math.abs(dir.z)*.9));
   const geo=new T.PlaneGeometry(.22,.12), mat=new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true}); const mesh=new T.InstancedMesh(geo,mat,n);
