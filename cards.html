@@ -243,5 +243,7 @@ render();
 </script>
 <script src="vendor/supabase.js"></script>
 <script src="auth.js"></script>
+<script src="backtrap.js"></script>
+<script>BackTrap(()=>(document.getElementById('modal')&&document.getElementById('modal').classList.contains('on')?1:0),()=>{ const x=document.getElementById('mx'); if(x) x.click(); else document.getElementById('modal').classList.remove('on'); });</script>
 </body>
 </html>

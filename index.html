@@ -820,5 +820,7 @@ boot().catch(e=>{document.body.insertAdjacentHTML('beforeend','<p style="padding
 </script>
 <script src="vendor/supabase.js"></script>
 <script src="auth.js"></script>
+<script src="backtrap.js"></script>
+<script>BackTrap(()=>(document.getElementById('drawer')&&document.getElementById('drawer').classList.contains('on')?1:0),()=>{ const x=document.getElementById('xd'); if(x) x.click(); });</script>
 </body>
 </html>
