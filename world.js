@@ -102,24 +102,26 @@ W.alerts=function(my,ev){ const out=[], t0=today();
     const E=ev&&ev[d.t]; if(E){ if(E.e){ const n=days(E.e,t0); if(n>=0&&n<=5) out.push({t:d.t,sev:2,ic:'📣',txt:(n===0?'ประกาศงบวันนี้':'ประกาศงบในอีก '+n+' วัน')+' ('+E.e+')',tip:'ช่วงประกาศงบ ราคามักแกว่งแรงกว่าปกติทั้งขึ้นและลง'}); }
       if(E.xd){ const n=days(E.xd,t0); if(n>=0&&n<=5) out.push({t:d.t,sev:1,ic:'💌',txt:(n===0?'วันขึ้นเครื่องหมาย XD วันนี้':'XD ในอีก '+n+' วัน')+' ('+E.xd+')',tip:'ต้องถือหุ้นก่อนวัน XD ถึงจะได้ปันผลรอบนี้ และราคามักลดลงเท่าปันผลในวัน XD'}); } } });
   return out.sort((a,b)=>b.sev-a.sev); };
-W.alertsHTML=function(list,max){ if(!list.length) return '<div class="wbox"><div class="wh"><b>🔔 หุ้นของฉันวันนี้</b></div><div class="wnote">วันนี้หุ้นที่คุณติดดาวหรือถืออยู่ยังไม่มีเหตุการณ์พิเศษ</div></div>';
+W.alertsHTML=function(list,max,opt){ opt=opt||{};
+  if(opt.none) return '<div class="wbox"><div class="uiempty"><span style="font-size:30px">⭐</span><b>ยังไม่มีหุ้นของฉัน</b><span>ติดดาวหุ้นที่สนใจ หรือจดหุ้นที่ถือในบัญชีบ้าน แล้วจะเห็นเหตุการณ์ของหุ้นคุณที่นี่ทุกวัน</span>'+(opt.cta||'')+'</div></div>';
+  if(!list.length) return '<div class="wbox"><div class="wh"><b>🔔 หุ้นของฉันวันนี้</b></div><div class="wnote">วันนี้หุ้นของคุณยังไม่มีเหตุการณ์พิเศษ ราคาขยับตามปกติ</div></div>';
   const L=max?list.slice(0,max):list;
   return '<div class="wbox"><div class="wh"><b>🔔 หุ้นของฉันวันนี้</b><span>'+list.length+' เรื่อง</span></div>'
    +L.map(a=>'<div class="walr s'+a.sev+'"><span class="wic">'+a.ic+'</span><div><b>'+a.t+' · '+esc(a.txt)+'</b><small>💡 '+esc(a.tip)+'</small></div></div>').join('')
    +(max&&list.length>max?'<button type="button" class="wmore" data-wall="1">ดูทั้งหมด '+list.length+' เรื่อง ›</button>':'')
    +'<div class="wnote">บอกว่าเกิดอะไรขึ้นจากข้อมูลจริง ไม่ใช่คำแนะนำให้ซื้อหรือขาย</div></div>'; };
 
-const css='.wbox{box-sizing:border-box;margin:10px 0;padding:12px;border-radius:14px;background:#f6f8ff;border:1px solid #dfe5fb;color:#1f2547;font-size:13px;text-align:left}'
-+'.wh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}.wh b{font-size:15px}.wh span{font-size:12px;color:#5d6490}'
-+'.wrow,.wfx,.walr{display:grid;grid-template-columns:28px 1fr auto;gap:4px 8px;align-items:center;padding:7px 0;border-bottom:1px solid #e6eafa}.wrow{grid-template-columns:28px 1fr}'
-+'.wic{font-size:19px;text-align:center}.wrow b,.wfx b,.walr b{display:block;font-size:13px}.wv{font-weight:800;color:#3a3fbf}.wrow small,.wfx small,.walr small{display:block;font-size:11.5px;color:#5d6490;line-height:1.5}'
-+'.wmine{color:#3a3fbf!important;font-weight:700}.wfx em{font-style:normal;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:8px;white-space:nowrap}'
-+'.wfx em.up{background:#d8f5e5;color:#17794a}.wfx em.dn{background:#ffe4e4;color:#b42318}.wfx em.mx{background:#eceef6;color:#5d6490}'
-+'.wsub{margin:12px 0 4px;font-weight:800;font-size:13px}.wact{background:#fff;border-radius:12px;padding:8px 10px;margin:6px 0;border:1px solid #e6eafa}.wah small{display:block;color:#5d6490;font-size:11.5px}'
-+'.wexp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}.wexp button{font:inherit;font-size:12.5px;padding:8px;border-radius:10px;border:1px solid #d6dcf5;background:#fff;color:#1f2547;cursor:pointer;text-align:left}'
-+'.wexp button[aria-pressed=true]{border-color:#5a5fe0;background:#eceeff;color:#3a3fbf;font-weight:700}.wexr{background:#fff;border-radius:12px;padding:4px 10px}'
-+'.walr.s3{background:#fff4f4}.walr.s2{background:#fffaf0}.walr{padding:8px 6px;border-radius:10px;margin:4px 0;border:0}.wnote{font-size:11.5px;color:#5d6490;margin:6px 0;line-height:1.5}'
-+'.wmore{width:100%;margin-top:6px;padding:8px;border:0;border-radius:10px;background:#5a5fe0;color:#fff;font:inherit;font-weight:700;cursor:pointer}';
+const css='.wbox{box-sizing:border-box;margin:10px 0;padding:12px;border-radius:14px;background:var(--sv-card);border:1px solid var(--sv-line);color:var(--sv-ink);font-size:13px;text-align:left}'
++'.wh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}.wh b{font-size:15px}.wh span{font-size:12px;color:var(--sv-muted)}'
++'.wrow,.wfx,.walr{display:grid;grid-template-columns:28px 1fr auto;gap:4px 8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--sv-line)}.wrow{grid-template-columns:28px 1fr}'
++'.wic{font-size:19px;text-align:center}.wrow b,.wfx b,.walr b{display:block;font-size:13px}.wv{font-weight:800;color:var(--sv-accent)}.wrow small,.wfx small,.walr small{display:block;font-size:12px;color:var(--sv-muted);line-height:1.5}'
++'.wmine{color:var(--sv-accent)!important;font-weight:700}.wfx em{font-style:normal;font-size:12px;font-weight:800;padding:2px 8px;border-radius:8px;white-space:nowrap}'
++'.wfx em.up{background:var(--sv-up-bg);color:var(--sv-up)}.wfx em.dn{background:var(--sv-dn-bg);color:var(--sv-dn)}.wfx em.mx{background:#eceef6;color:var(--sv-muted)}'
++'.wsub{margin:12px 0 4px;font-weight:800;font-size:13px}.wact{background:#fff;border-radius:12px;padding:8px 10px;margin:6px 0;border:1px solid var(--sv-line)}.wah small{display:block;color:var(--sv-muted);font-size:12px}'
++'.wexp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}.wexp button{font:inherit;font-size:12.5px;padding:8px;border-radius:10px;border:1px solid var(--sv-line);background:#fff;color:var(--sv-ink);cursor:pointer;text-align:left}'
++'.wexp button[aria-pressed=true]{border-color:var(--sv-accent);background:var(--sv-accent-2);color:var(--sv-accent);font-weight:700}.wexr{background:#fff;border-radius:12px;padding:4px 10px}'
++'.walr.s3{background:#fff4f4}.walr.s2{background:#fffaf0}.walr{padding:8px 6px;border-radius:10px;margin:4px 0;border:0}.wnote{font-size:12px;color:var(--sv-muted);margin:6px 0;line-height:1.5}'
++'.wmore{width:100%;margin-top:6px;padding:8px;border:0;border-radius:10px;background:var(--sv-accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}';
 try{ const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st); }catch(e){}
 window.WORLD=W;
 })();

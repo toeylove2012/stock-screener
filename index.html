@@ -280,6 +280,7 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-label="รายละเอียดหุ้น"></aside>
 
+<script src="ui.js"></script>
 <script src="vendor/lightweight-charts.standalone.production.js"></script>
 <script src="theme.js"></script>
 <script src="pwa.js"></script>
@@ -815,14 +816,14 @@ $('#copyCsv').onclick=async()=>{
 })();
 /* 🗺️🌍🔔 แผนที่ร้อน-หนาว · ภาพรวมโลก · หุ้นของฉันวันนี้ (heatmap.js / world.js) */
 (function(){ if(!window.WORLD||!window.HEAT) return; let EVJ=null, hm=null;
-  const my=()=>DATA.filter(d=>W.has(d.t));
+  const MYS=()=>{ const m=new Set(W); (window.MY_HELD?MY_HELD():[]).forEach(t=>m.add(t)); return m; }, my=()=>{ const m=MYS(); return DATA.filter(d=>m.has(d.t)); };
   const pick=t=>{ if(DATA.find(x=>x.t===t)) openD(t); };
-  $('#hmsec').addEventListener('toggle',()=>{ if($('#hmsec').open&&!hm) hm=HEAT.mount($('#hmbox'),{data:DATA,mine:W,onPick:pick}); });
+  $('#hmsec').addEventListener('toggle',()=>{ if($('#hmsec').open&&!hm) hm=HEAT.mount($('#hmbox'),{data:DATA,mine:MYS(),onPick:pick}); });
   const drawW=()=>{ $('#wbox').innerHTML=WORLD.overviewHTML({mac:(J.macro&&J.macro.num)||{},my:my()}); WORLD.bind($('#wbox'),my()); };
-  const drawA=()=>{ const L=WORLD.alerts(my(),EVJ&&EVJ.ev); $('#wminec').textContent=W.size?'('+L.length+' เรื่องจาก '+W.size+' ตัวที่ติดดาว)':'(ติดดาวหุ้นก่อน แล้วจะเห็นเหตุการณ์ของหุ้นคุณที่นี่)'; $('#wmineb').innerHTML=WORLD.alertsHTML(L);
+  const drawA=()=>{ const M=my(), L=WORLD.alerts(M,EVJ&&EVJ.ev); $('#wminec').textContent=M.length?'('+L.length+' เรื่องจาก '+M.length+' ตัว · ติดดาว + ถืออยู่)':'(ยังไม่มีหุ้นของฉัน)'; $('#wmineb').innerHTML=WORLD.alertsHTML(L,0,{none:!M.length,cta:'<button type="button" id="wgo">ไปเลือกหุ้นในตาราง ›</button>'}); const g=$('#wgo'); if(g) g.onclick=()=>{ const t=document.querySelector('table'); if(t) t.scrollIntoView({behavior:'smooth'}); };
     $('#wmineb').querySelectorAll('b').forEach(b=>{ const t=b.textContent.split(' · ')[0]; if(DATA.find(x=>x.t===t)){ b.style.cursor='pointer'; b.onclick=()=>pick(t); } }); };
   $('#wsec').addEventListener('toggle',()=>{ if($('#wsec').open) drawW(); });
-  Promise.all([WORLD.loadFed(),window.LVL?LVL.load():null,fetch('events.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([,,e])=>{ EVJ=e; drawA(); if($('#wsec').open) drawW(); if(W.size&&WORLD.alerts(my(),EVJ&&EVJ.ev).length) $('#wmine').open=true; });
+  Promise.all([WORLD.loadFed(),window.LVL?LVL.load():null,fetch('events.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([,,e])=>{ EVJ=e; drawA(); if($('#wsec').open) drawW(); if(my().length&&WORLD.alerts(my(),EVJ&&EVJ.ev).some(a=>a.sev>=2)) $('#wmine').open=true; });
 })();
 (function(){ const M=J.macro, it=macroBannerItems(M); if(!it.length) return; const el=$('#mstrip'); el.hidden=false;
   el.innerHTML='<span class="t">🌎 ภาพรวมตลาด</span>'+it.map(x=>'<span><b>'+x.lab+'</b><i class="'+(x.v>=0?'up':'dn')+'" style="font-style:normal">'+x.txt+'</i></span>').join('')

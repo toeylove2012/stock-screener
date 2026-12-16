@@ -758,6 +758,10 @@ body.yedit .yo{cursor:grab}body.yedit .yo:hover{filter:brightness(1.08)}.yo.drag
 .shtoast{pointer-events:none;position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:120;background:#1d2230;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 .heatb{margin-left:6px}.heatb.on{background:#1f9d55!important;color:#fff!important}
 #phone .wbox{margin:8px 10px}
+.fspc{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 12px 10px}.fspc button{font:inherit;font-size:12.5px;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--sv-line,#e3e6f8);background:#fff;color:var(--sv-ink,#1f2547);cursor:pointer}
+.hubh{margin:12px 6px 4px;font-size:12.5px;font-weight:800;color:var(--sv-muted,#5d6490)}.hubh:first-child{margin-top:2px}
+.dpad .zh{grid-column:2;grid-row:2;font-size:16px}#heatFab.on{background:#1f9d55!important;color:#fff!important;border-color:#1f9d55!important}
+@media (max-width:700px){.dpad .zh{grid-column:2;grid-row:1}}
 </style>
 </head>
 <body>
@@ -779,6 +783,7 @@ body.yedit .yo{cursor:grab}body.yedit .yo:hover{filter:brightness(1.08)}.yo.drag
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="ข้อมูลหุ้น"></div>
 <div class="evtoast" id="evtoast" role="status" aria-live="polite"></div>
 
+<script src="ui.js"></script>
 <script src="sky.js"></script>
 <script src="perf.js"></script>
 <script src="power.js"></script>
