@@ -233,6 +233,7 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
       <div class="fgroup"><h3>ธีมการลงทุน</h3><div class="chips" id="fTh"></div></div>
       <div class="fgroup"><h3>สไตล์หุ้น</h3><div class="chips" id="fSty"></div></div>
       <div class="fgroup"><h3>ขนาดบริษัท</h3><div class="chips" id="fSize"></div></div>
+      <div class="fgroup"><h3>⚖️ ตาชั่งกราฟ (นับสัญญาณสองฝั่ง)</h3><div class="chips" id="fSc"><span class="help">กำลังโหลด…</span></div></div>
       <div class="fgroup"><h3>🛡️ ด่านรับ (ข้อมูลกราฟ)</h3><div class="chips" id="fSup"><span class="help">กำลังโหลด…</span></div><p class="help" style="margin:6px 0 0">เทียบราคาล่าสุดกับด่านรับที่คำนวณทุกเช้า · ราคาหลุดด่านรับได้เสมอ · ไม่ใช่คำแนะนำการลงทุน</p></div>
       <div class="fgroup"><h3>ICT / SMC / เทคนิค (กราฟรายวัน)</h3><div class="chips" id="fIct"></div><p class="help" style="margin:6px 0 0">เลือกหลายข้อ = ต้องผ่านทุกข้อ · เหตุการณ์ "เพิ่งเกิด" = ภายใน 20 วันล่าสุด · เป็นเงื่อนไขโครงสร้างราคา ไม่ใช่สัญญาณซื้อขาย</p></div>
       <div class="fgroup"><h3>ตัวเลข</h3>
@@ -362,7 +363,7 @@ const STYLES = ['โตเร็ว','คุณภาพสูง','ปันผ
 const STYLE_HELP = {'โตเร็ว':'รายได้โต ≥20%','คุณภาพสูง':'Gross margin ≥50% และ FCF margin ≥20%','ปันผล':'ปันผล ≥2.5%','ราคาถูก':'Forward P/E <15','หลักทั่วไป':'ไม่เข้าเงื่อนไขอื่น'};
 
 /* ---- state ---- */
-const blank = () => ({q:'',sec:new Set(),th:new Set(),sty:new Set(),size:new Set(),minG:null,minGM:null,minFM:null,minDiv:null,maxPE:null,maxFPE:null,maxPEG:null,maxScore:null,onlyW:false,ict:new Set(),tier:new Set(),sup:new Set()});
+const blank = () => ({q:'',sec:new Set(),th:new Set(),sty:new Set(),size:new Set(),minG:null,minGM:null,minFM:null,minDiv:null,maxPE:null,maxFPE:null,maxPEG:null,maxScore:null,onlyW:false,ict:new Set(),tier:new Set(),sup:new Set(),sc:new Set()});
 let S = blank(), sort = {k:'pw',dir:-1}, grp = 'none', preset = null;
 let W = new Set();
 try { W = new Set(JSON.parse(localStorage.getItem('wl')||'[]')); } catch(e){}
@@ -406,6 +407,8 @@ function passes(d){
   if (S.size.size && !S.size.has(d.size)) return false;
   for (const [id,f,mode] of NUMF){ const v=S[id]; if(v==null) continue; const x=d[f]; if(x==null||!isFinite(x)) return false; if(mode==='min'&&x<v) return false; if(mode==='max'&&x>v) return false; }
   if (S.tier.size && !S.tier.has(d.tier)) return false;
+  if (S.sc&&S.sc.size){ const df=window.LVL&&LVL.scaleDiff(d.t), sc=window.LVL&&LVL.scale(d.t); if(df==null) return false;
+    if(S.sc.has('up')&&!(df>=3)) return false; if(S.sc.has('dn')&&!(df<=-3)) return false; if(S.sc.has('stack')&&!(sc&&sc.z)) return false; }
   if (S.sup&&S.sup.size){ const st=window.LVL&&LVL.supState(d.t,d.px); if(!st||!S.sup.has(st.k)) return false; }
   for (const k of S.ict){ if(!(ICTF[k][1](d))) return false; }
   if (S.onlyW && !W.has(d.t)) return false;
@@ -453,6 +456,9 @@ if(window.LVL) LVL.load().then(()=>{ const el=$('#fSup'); if(!el) return; el.inn
   Object.keys(LVL.SUPST).forEach(k=>{ const m=LVL.SUPST[k], b=document.createElement('button'); b.type='button'; b.className='chip'; b.dataset.v=k; b.title=m[2]; b.setAttribute('aria-pressed','false');
     b.innerHTML=m[0]+' '+m[1]+'<span class="c">'+DATA.filter(d=>{ const st=LVL.supState(d.t,d.px); return st&&st.k===k; }).length+'</span>';
     b.onclick=()=>{ S.sup=S.sup||new Set(); S.sup.has(k)?S.sup.delete(k):S.sup.add(k); preset=null; render(); }; el.appendChild(b); });
+  const sc=$('#fSc'); if(sc){ sc.innerHTML=''; [['up','⚖️ ขาขึ้นนำ 3 ข้อขึ้นไป',d=>LVL.scaleDiff(d.t)>=3],['dn','⚖️ ขาลงนำ 3 ข้อขึ้นไป',d=>LVL.scaleDiff(d.t)<=-3],['stack','📍 หลายเส้นกองที่ราคาเดียวกัน',d=>{ const x=LVL.scale(d.t); return !!(x&&x.z); }]].forEach(([k,lab,f])=>{
+    const b=document.createElement('button'); b.type='button'; b.className='chip'; b.dataset.v=k; b.setAttribute('aria-pressed','false'); b.innerHTML=lab+'<span class="c">'+DATA.filter(f).length+'</span>';
+    b.onclick=()=>{ S.sc=S.sc||new Set(); S.sc.has(k)?S.sc.delete(k):S.sc.add(k); preset=null; render(); }; sc.appendChild(b); }); }
   render(); });
 $('#q').addEventListener('input',e=>{S.q=e.target.value.trim();render();});
 $('#grp').addEventListener('change',e=>{grp=e.target.value;render();});
@@ -516,11 +522,12 @@ function groupsOf(list){
   return arr;
 }
 function render(){
-  { const n=['sec','th','sty','size','ict','tier','sup'].reduce((a,k)=>a+(S[k]?S[k].size:0),0)+NUMF.filter(([id])=>S[id]!=null).length+(S.q?1:0)+(S.onlyW?1:0);
+  { const n=['sec','th','sty','size','ict','tier','sup','sc'].reduce((a,k)=>a+(S[k]?S[k].size:0),0)+NUMF.filter(([id])=>S[id]!=null).length+(S.q?1:0)+(S.onlyW?1:0);
     const fc=document.getElementById('fcount'); if(fc) fc.textContent=n?'เลือกอยู่ '+n:''; }
   document.querySelectorAll('#fTier .chip').forEach(c=>c.setAttribute('aria-pressed',S.tier.has(c.dataset.v)));
   document.querySelectorAll('#fIct .chip').forEach(c=>c.setAttribute('aria-pressed',S.ict.has(c.dataset.v)));
   document.querySelectorAll('#fSup .chip').forEach(c=>c.setAttribute('aria-pressed',!!(S.sup&&S.sup.has(c.dataset.v))));
+  document.querySelectorAll('#fSc .chip').forEach(c=>c.setAttribute('aria-pressed',!!(S.sc&&S.sc.has(c.dataset.v))));
   // chips + inputs
   [['#fSec','sec'],['#fTh','th'],['#fSty','sty'],['#fSize','size']].forEach(([sel,k])=>document.querySelectorAll(sel+' .chip').forEach(c=>c.setAttribute('aria-pressed',S[k].has(c.dataset.v))));
   NUMF.forEach(([id])=>{ const el=$('#'+id); const v=S[id]; if(document.activeElement!==el) el.value = v==null?'':v; });
@@ -582,7 +589,7 @@ function openD(t){
        +PILLARS.map(([id,name,w,help])=>{ const v=d.pp[id]; return '<div class="pbar" title="'+help+'"><span>'+name+' <small style="color:var(--muted)">'+w+'%</small></span><div class="tr"><div class="fl" style="width:'+(v==null?0:v)+'%;background:'+col[id]+'"></div></div><span class="num" style="text-align:right">'+(v==null?'—':Math.round(v))+'</span></div>'; }).join('')
        +'<p class="help">แต่ละด้านคือคะแนนเทียบกับหุ้นทั้งหมด (0 = แย่สุด, 100 = ดีสุด) แล้วถ่วงน้ำหนักรวมกัน · เอาเมาส์ชี้ที่แถบเพื่อดูว่าวัดจากอะไร</p></div>'; })()
    +'<div class="sec"><h3>📰 ข่าวล่าสุด</h3><div id="newsbox" class="help">กำลังโหลดข่าว…</div></div>'
-   +'<div class="sec" id="lvsec">'+(window.LVL&&LVL.D?LVL.supHTML(d.t,d.px):'')+'</div>'
+   +'<div class="sec" id="lvsec">'+(window.LVL&&LVL.D?LVL.scaleHTML(d.t)+LVL.supHTML(d.t,d.px):'')+'</div>'
    +'<div class="sec"><h3>กราฟราคา (รายวัน)</h3><div class="chartctl" id="chartctl"></div><div id="chartc"></div><div id="chartlegend"></div><div id="chartfib" style="font-size:12px;margin-top:4px"></div><div id="chartpoc" style="font-size:12px;margin-top:2px"></div><div id="chartmsg">กำลังโหลดกราฟ…</div></div>'
    +ictBox(d)
    +'<div class="sec"><h3>คะแนนตามสูตร (ต่ำ = ถูกเมื่อเทียบกับการเติบโต)</h3>'+scoreBox+'</div>'
@@ -606,7 +613,7 @@ function openD(t){
    +'<p class="help">แถบสีเทียบตำแหน่งกับหุ้นทั้ง '+DATA.length+' ตัวในรายการ ขีดดำคือมัธยฐาน</p>';
   $('#drawer').classList.add('on'); $('#scrim').classList.add('on'); $('#drawer').setAttribute('aria-hidden','false');
   document.querySelectorAll('#drawer [data-rel]').forEach(a=>a.onclick=e=>{ e.preventDefault(); openD(a.dataset.rel); });
-  $('#xd').onclick=closeD; $('#xd').focus(); if(window.LVL) LVL.load().then(()=>{ const b=document.getElementById('lvsec'); if(b&&cur===d.t) b.innerHTML=LVL.supHTML(d.t,d.px); }); initChart(d); loadNews(d.t).then(n=>{ const b=document.getElementById('newsbox'); if(b&&cur===d.t){ b.className=''; b.innerHTML=newsListHTML(n,6); } });
+  $('#xd').onclick=closeD; $('#xd').focus(); if(window.LVL) LVL.load().then(()=>{ const b=document.getElementById('lvsec'); if(b&&cur===d.t) b.innerHTML=LVL.scaleHTML(d.t)+LVL.supHTML(d.t,d.px); }); initChart(d); loadNews(d.t).then(n=>{ const b=document.getElementById('newsbox'); if(b&&cur===d.t){ b.className=''; b.innerHTML=newsListHTML(n,6); } });
 }
 function closeD(){ disposeChart(); $('#drawer').classList.remove('on'); $('#scrim').classList.remove('on'); $('#drawer').setAttribute('aria-hidden','true'); cur=null; if(lastFocus&&lastFocus.focus) try{lastFocus.focus();}catch(e){} }
 

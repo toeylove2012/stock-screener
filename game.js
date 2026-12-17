@@ -984,7 +984,7 @@ function openP(d){
    +'<div style="font-size:13px;font-weight:800;margin:6px 0 2px">สุขภาพของบริษัท</div>'+easyBars(d)
    +(()=>{ const h=window.VIEW?null:PF.held(d.t); if(!h) return ''; const g=h.q*d.px-h.cost, gp=h.cost?g/h.cost*100:0; return '<div style="font-size:13.5px;line-height:1.55;border-radius:12px;padding:9px 12px;margin:8px 0 0;background:#f1edff">🔑 <b>ลูกบ้านของคุณ</b> · ถือ '+(+h.q.toFixed(4))+' หุ้น ทุนเฉลี่ย $'+h.avg.toFixed(2)+' · ตอนนี้ <b style="color:'+(g>=0?'#15965a':'#d23b4a')+'">'+(gp>=0?'+':'')+gp.toFixed(2)+'%</b><br>'+(gp>=10?'“ขอบคุณที่เชื่อใจกันนะ!” 🥰':gp>=0?'“จะพยายามต่อไป!” 💪':'“ขอโทษที่ทำให้ติดลบ จะสู้ใหม่” 🥲')+'</div>'; })()
    +'<div style="display:flex;gap:6px;margin:10px 0 0"><button class="btn alt" id="ppr" style="flex:1">🔮 ทายพรุ่งนี้</button><a class="btn alt" href="portfolio.html?add='+encodeURIComponent(d.t)+'" style="flex:1;text-align:center;text-decoration:none">📒 ซื้อแล้ว</a><button class="btn alt" id="pgf" style="flex:1">🎁 ส่งให้เพื่อน</button></div>'
-   +'<details id="plv" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#5c4aa8">🛡️ ด่านรับตามกราฟ · หุ้นประเภทไหน</summary><div id="plvb" style="font-size:12px;opacity:.7">กำลังโหลด…</div></details>'
+   +'<details id="plv" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#5c4aa8">⚖️ ตาชั่งกราฟ · 🛡️ ด่านรับ · หุ้นประเภทไหน</summary><div id="plvb" style="font-size:12px;opacity:.7">กำลังโหลด…</div></details>'
    +'<details id="pdia" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#5c4aa8">📔 ไดอารี่ 7 วันที่ผ่านมา</summary><div id="pdiab" style="font-size:12px;opacity:.7">กำลังเปิดไดอารี่…</div></details>'
    +'<details style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#5c4aa8">📊 ดูข้อมูลแบบนักลงทุน</summary>'
    +'<div style="display:flex;justify-content:space-between;font-size:12px;color:#5b6477;margin:8px 0"><span>'+(d.pwRank?'อันดับ #'+d.pwRank+' จาก '+P.PWN:'')+'</span><span>PWR '+n0(d.pw)+' <span class="tb t'+TCLS(d.tier)+'">'+d.tier+'</span></span></div>'
@@ -998,7 +998,7 @@ function openP(d){
   $('#modal').classList.add('on'); $('#px').focus();
   loadNews(d.t).then(n=>{ const b=document.getElementById('pnews'); if(b){ b.style.cssText=''; b.innerHTML=newsListHTML(n,3); } });
   $('#ppr').onclick=()=>predict(d.t,roleOf(d)+' ('+d.t+')',d.px); $('#pgf').onclick=()=>copyText(shareLink('gift='+encodeURIComponent(d.t)));
-  { const pl=$('#plv'); if(pl) pl.addEventListener('toggle',()=>{ const b=$('#plvb'); if(!b||b.dataset.ok||!window.LVL) return; b.dataset.ok=1; LVL.load().then(()=>{ b.style.opacity=1; b.innerHTML=LVL.supHTML(d.t,d.px)||'ยังไม่มีข้อมูลด่านรับของหุ้นตัวนี้'; }); }); }
+  { const pl=$('#plv'); if(pl) pl.addEventListener('toggle',()=>{ const b=$('#plvb'); if(!b||b.dataset.ok||!window.LVL) return; b.dataset.ok=1; LVL.load().then(()=>{ b.style.opacity=1; b.innerHTML=(LVL.scaleHTML(d.t)+LVL.supHTML(d.t,d.px))||'ยังไม่มีข้อมูลกราฟของหุ้นตัวนี้'; }); }); }
   $('#pdia').addEventListener('toggle',()=>{ const b=$('#pdiab'); if(b&&!b.dataset.ok){ b.dataset.ok=1; diaryHTML(d).then(s=>{ b.style.opacity=1; b.innerHTML=s; }); } });
   $('#px').onclick=closeP;
   $('#pa').onclick=()=>{ closeP(); const w=walkers.find(x=>x.d.t===d.t); if(w){ w.sleep=false; w.el.classList.remove('sleep'); special(w); setTimeout(()=>situational(w),(DUR[FAM_OF[(personaOf(d)||{}).prop]]||2000)+300); } };
@@ -1115,6 +1115,13 @@ const LESSONS=[
    return '<b>ด่านรับ</b> คือระดับราคาที่ในอดีต<b>เคยมีคนซื้อเยอะ</b> จนราคาหยุดลงหรือเด้งกลับ เราหาได้หลายวิธี: จุดต่ำที่เคยเด้ง · เส้นค่าเฉลี่ย 50/200 วัน · โซนที่มีการซื้อขายหนาแน่น<br><br>ถ้าหลายวิธีชี้ราคาใกล้กัน ด่านนั้นจะ <b>"แข็ง"</b> กว่า'
      +(z?'<br><br>ตัวอย่าง: '+roleOf(d)+' ('+d.t+') ราคาตอนนี้ $'+d.px.toFixed(2)+' ด่านรับแรกอยู่แถว <b>$'+z[0].toFixed(2)+(z[1]!==z[0]?'–'+z[1].toFixed(2):'')+'</b>':'')
      +'<br><br>⚠️ ด่านรับ<b>หลุดได้เสมอ</b> ถ้ามีข่าวร้ายแรง มันคือข้อมูลจากกราฟ ไม่ใช่จุดซื้อที่รับประกัน · ดูด่านรับได้ในหน้ารายละเอียดหุ้น (🛡️)'; }],
+ ['⚖️','นับสัญญาณสองฝั่งก่อนตัดสินใจ',()=>{ const L=window.LVL&&LVL.D, D2=L?DATA.filter(d=>L[d.t]&&L[d.t].sc):[], up=D2.slice().sort((a,b)=>LVL.scaleDiff(b.t)-LVL.scaleDiff(a.t))[0], dn=D2.slice().sort((a,b)=>LVL.scaleDiff(a.t)-LVL.scaleDiff(b.t))[0];
+   const tx=d=>{ const s=L[d.t].sc; return roleOf(d)+' ('+d.t+') ขาขึ้น '+s.u.length+' : ขาลง '+s.d.length; };
+   return 'เส้น 200 วันเส้นเดียวบอกอะไรได้ไม่มาก เทรดเดอร์มืออาชีพหลายคนใช้วิธี<b>นับสัญญาณทั้งสองฝั่ง</b> แล้วดูว่าฝั่งไหนมากกว่าชัดๆ<br><br>'
+     +'หัวข้อที่นิยมนับ: <b>แนวโน้ม</b> (จุดสูง/ต่ำยกตัวไหม) · <b>volume</b> (วันขึ้นหรือวันลงคนซื้อขายมากกว่า) · <b>เส้น 10/20/50 วัน</b> · <b>รูปแบบกราฟ</b> · <b>จุดสูง/ต่ำเดิม</b> · <b>เส้น 200 วัน</b><br><br>'
+     +'อีกข้อสำคัญคือ ถ้าหลายเส้นมา<b>กองที่ราคาเดียวกัน</b> ระดับนั้นมักมีความหมายกว่าเส้นเดียว และวางเส้นถอยไว้ใต้โซนนั้นได้ใกล้ๆ จึงเหลือที่ให้ตั้งเป้าแบบ "กำไรหลายเท่าของความเสี่ยง"'
+     +(up&&dn?'<br><br>ตัวอย่างวันนี้: '+tx(up)+' · ส่วน '+tx(dn):'')
+     +'<br><br>⚠️ วิธีนี้<b>ไม่ได้ชนะทุกครั้ง</b> หุ้นที่สัญญาณขาขึ้นเยอะก็ลงต่อได้ถ้ามีข่าวร้าย ตัวอย่างที่เห็นในโซเชียลมักถูกเลือกมาหลังรู้ผลแล้ว · ดูได้ที่ ⚖️ ตาชั่งกราฟ ในหน้ารายละเอียดหุ้น (ไม่ใช่คำแนะนำการลงทุน)'; }],
  ['🎯','ด่านเก็บกำไร: แบ่งขายแบบมีแผน',()=>{ const d=DATA.filter(x=>x.tech&&x.tech.r3m!=null).sort((a,b)=>b.tech.r3m-a.tech.r3m)[0];
    return 'มือใหม่มักเจอ 2 แบบ: <b>ขายเร็วไป</b> แล้วหุ้นวิ่งต่อ หรือ <b>ไม่ยอมขาย</b> จนกำไรหายหมด วิธีแก้คือตั้ง "ด่าน" ไว้ก่อนซื้อ แล้วแบ่งขายทีละส่วน<br><br>'
      +'สูตรยอดนิยม: <b>ขั้นบันได</b> (+20% แบ่ง 1/3, +40% แบ่ง 1/3) · <b>แบ่งครึ่งเมื่อขึ้นเท่าตัว</b> (ได้ทุนคืน) · <b>หน่วย R</b> (วัดกำไรเป็นเท่าของความเสี่ยง) · <b>เพดานสัดส่วนพอร์ต</b><br><br>'

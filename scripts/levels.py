@@ -83,6 +83,105 @@ def zones(px, cands, a):
     return out[:3]
 
 
+def pivots(a, w=4, hi=True):
+    """จุดกลับตัว (index, ราคา) ในซีรีส์ · hi=True หาจุดสูง"""
+    out = []
+    for i in range(w, len(a) - w):
+        seg = a[i - w:i + w + 1]
+        if None in seg:
+            continue
+        if (hi and a[i] == max(seg)) or (not hi and a[i] == min(seg)):
+            out.append((i, a[i]))
+    return out
+
+
+def slope_r2(y):
+    n = len(y); xs = range(n); mx = (n - 1) / 2; my = sum(y) / n
+    sxy = sum((x - mx) * (v - my) for x, v in zip(xs, y)); sxx = sum((x - mx) ** 2 for x in xs)
+    b = sxy / sxx if sxx else 0
+    ss = sum((v - my) ** 2 for v in y)
+    r2 = (b * b * sxx / ss) if ss else 0
+    return b, r2
+
+
+def scale(H, L, C, V, LC, px, a, sup):
+    """⚖️ ตาชั่งกราฟ: นับสัญญาณขาขึ้น/ขาลงจากกราฟรายวัน 6 หัวข้อ + จุดที่หลายเส้นกองกัน
+    คืน {'u':[[code, ค่า]], 'd':[[code, ค่า]], 'z':[lo,hi,จำนวน]} · code แปลเป็นข้อความไทยในหน้าเว็บ (levels.js)"""
+    U, D = [], []
+    n = len(C)
+    if n < 60 or not a:
+        return None
+    sm = lambda arr, k, off=0: sum(arr[n - k - off:n - off]) / k
+    # 1) แนวโน้ม: จุดสูง/ต่ำล่าสุด 2 จุด (ช่วง ~3 เดือน)
+    ph, pl = pivots(H[-70:], hi=True), pivots(L[-70:], hi=False)
+    if len(ph) >= 2 and len(pl) >= 2:
+        if ph[-1][1] > ph[-2][1] and pl[-1][1] > pl[-2][1]:
+            U.append(['hhhl'])
+        elif ph[-1][1] < ph[-2][1] and pl[-1][1] < pl[-2][1]:
+            D.append(['lhll'])
+    # 2) Volume: วันขึ้น vs วันลง (20 วัน) · ย่อแล้ว volume หด · ลงพร้อม volume หนา
+    if V and len(V) == n and all(v is not None for v in V[-21:]):
+        up = [V[i] for i in range(n - 20, n) if C[i] > C[i - 1]]; dn = [V[i] for i in range(n - 20, n) if C[i] < C[i - 1]]
+        avg20 = sum(V[-20:]) / 20
+        if up and dn:
+            r = (sum(up) / len(up)) / (sum(dn) / len(dn))
+            if r >= 1.2: U.append(['volup', round(r, 1)])
+            elif r <= 0.83: D.append(['voldn', round(1 / r, 1)])
+        k = 0
+        while k < 5 and C[n - 1 - k] < C[n - 2 - k]:
+            k += 1
+        if k >= 2 and sum(V[n - k:]) / k < 0.8 * avg20:
+            U.append(['dry', k])
+        if C[-1] < C[-2] and V[-1] > 1.6 * avg20:
+            D.append(['heavy', round(V[-1] / avg20, 1)])
+    # 3) เส้น 10/20/50 วัน: หันหัวขึ้นและรองอยู่ใต้ราคา / หันหัวลงและกดอยู่เหนือราคา
+    bu = bd = 0
+    for k in (10, 20, 50):
+        if len(LC) < k + 5: continue
+        m, m5 = sum(LC[-k:]) / k, sum(LC[-k - 5:-5]) / k
+        if m > m5 and px > m: bu += 1
+        elif m < m5 and px < m: bd += 1
+    if bu >= 2: U.append(['ma', bu])
+    if bd >= 2: D.append(['ma', bd])
+    # 4) รูปแบบ: แกว่งแคบลงในขาขึ้น / เดินในช่องขาลง
+    r10 = max(H[-10:]) - min(L[-10:]); r30 = max(H[-40:-10]) - min(L[-40:-10])
+    b, r2 = slope_r2(C[-20:])
+    if r30 and r10 / r30 < 0.5 and (sum(LC[-50:]) / 50 if len(LC) >= 50 else 0) < px:
+        U.append(['tight', round(r10 / r30 * 100)])
+    if b < 0 and r2 >= 0.6:
+        D.append(['chan', round(b / px * 100 * 20, 1)])
+    # 5) จุดสูง/ต่ำเดิม: ย่อมาแตะจุดสูงเดิมที่เคยทะลุ / หลุดจุดต่ำล่าสุด
+    oldh = [v for i, v in pivots(H[-90:-8], hi=True)]
+    if oldh:
+        lv = max([v for v in oldh if v < px] or [0])
+        if lv and px - lv <= 1.0 * a and max(C[-15:]) > lv * 1.02:
+            U.append(['retest', round(lv, 2)])
+    if pl and C[-1] < pl[-1][1] and len(L[-70:]) - pl[-1][0] > 3:
+        D.append(['brklow', round(pl[-1][1], 2)])
+    # 6) เส้น 200 วัน
+    if len(LC) >= 205:
+        m200, m200p = sum(LC[-200:]) / 200, sum(LC[-205:-5]) / 200
+        if 0 <= px - m200 <= 1.5 * a and min(L[-5:]) <= m200 * 1.01 and m200 >= m200p:
+            U.append(['ma200hold', round(m200, 2)])
+        elif px < m200 and C[-4] < m200 and C[-8] > m200:
+            D.append(['ma200lost', round(m200, 2)])
+    # จุดที่หลายเส้นกองกัน (ใกล้ราคา): เส้น 10/20/50/200 + ด่านรับ อยู่ห่างกันไม่เกิน 1 ATR
+    lv = []
+    for k, nm in ((10, 'm10'), (20, 'm20'), (50, 'm50'), (200, 'm200')):
+        if len(LC) >= k: lv.append((sum(LC[-k:]) / k, nm))
+    for z in (sup or [])[:2]:
+        lv.append(((z[0] + z[1]) / 2, 'sup'))
+    near = sorted([x for x in lv if px - 1.5 * a <= x[0] <= px + 0.3 * a])
+    best = None
+    for i in range(len(near)):
+        grp = [x for x in near if near[i][0] <= x[0] <= near[i][0] + a]
+        if len(grp) >= 3 and (not best or len(grp) > best[2]):
+            best = [round(grp[0][0], 2), round(grp[-1][0], 2), len(grp)]
+    if best:
+        U.append(['stack', best[2]])
+    return {'u': U, 'd': D, 'z': best}
+
+
 def category(s, nbars, rk):
     """rk = อันดับความผันผวนเทียบทั้งตลาด 0..1 (ใช้อันดับแทนค่าตายตัว ช่วงตลาดผันผวนทั้งกระดานจะได้ไม่กลายเป็นหุ้นซิ่งหมด)"""
     if nbars < 63:
@@ -145,6 +244,11 @@ def main():
         rec = {'cat': cur, 'atr': round(a, 2) if a else None, 'atrp': round(atrp, 2),
                'm50': round(m50, 2) if m50 else None, 'm200': round(m200, 2) if m200 else None,
                'sup': zones(px, cands, a)}
+        try:
+            sc = scale(H, L, C, V, LC, px, a, rec['sup'])
+            if sc: rec['sc'] = sc
+        except Exception as e:
+            print('scale fail', t, e)
         if len(LC) >= 60:                       # สูง/ต่ำสุดรอบ 52 สัปดาห์ (ราคาปิด) ใช้แจ้งเตือน "ทำจุดสูงสุดใหม่"
             w = LC[-252:]
             rec['h52'], rec['l52'] = round(max(w), 2), round(min(w), 2)
