@@ -110,6 +110,9 @@ jobs:
           mkdir -p _site/data
           for f in data/gifs.json data/aifeed.json data/levels.json data/alumni.json data/fed.json; do if [ -f "$f" ]; then cp "$f" _site/data/; fi; done
           cp manifest.webmanifest _site/ && cp -r icons _site/icons && cp og.png _site/
+          # หน้า static ของหุ้นแต่ละตัว + sitemap.xml ให้ Google อ่านได้ (สร้างใหม่ทุกรอบ ไม่เก็บใน git)
+          python scripts/stockpages.py _site
+          cp robots.txt _site/
           sed -i -E 's/<script src="([a-z_]+\.js)"/<script src="\1?v='"$GITHUB_RUN_ID"'"/g' _site/*.html
           cp -r vendor _site/vendor
           if [ -d tpl ]; then cp -r tpl _site/tpl; fi

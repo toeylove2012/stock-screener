@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://toeylove2012.github.io/stock-screener/sitemap.xml
