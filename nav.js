@@ -5,8 +5,8 @@
   const cur=here==='portfolio.html'?2:here==='cards.html'?4:(here==='index.html'||here==='')?3:-1;
   const css='.btab{display:none}@media (max-width:700px){'
     +'.btab{position:fixed;left:0;right:0;bottom:0;z-index:90;display:flex;justify-content:space-around;gap:2px;padding:5px 6px calc(5px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);border-radius:18px 18px 0 0;box-shadow:0 -6px 20px rgba(20,30,60,.15);font-family:inherit}'
-    +'.btab a{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10.5px;font-weight:700;padding:5px 2px;border-radius:12px;text-decoration:none;color:#1d2230;transition:transform .12s}.btab a:active{transform:scale(.94)}'
-    +'.btab a b{font-size:21px;line-height:1.1;font-weight:400}.btab a.on{background:#1d2230;color:#fff}body.th-on .btab a.on{background:var(--th1)}'
+    +'.btab a{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10.5px;font-weight:700;padding:5px 2px;border-radius:12px;text-decoration:none;color:var(--sv-ink);transition:transform .12s}.btab a:active{transform:scale(.94)}'
+    +'.btab a b{font-size:21px;line-height:1.1;font-weight:400}.btab a.on{background:var(--sv-ink);color:#fff}'
     +'body{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important}'
     +'header.top .nav>a.nv,.glass.top>span,header .links>a{display:none!important}'   // ลิงก์บนหัวหน้า ซ้ำกับแท็บ ซ่อนบนมือถือ
     +'}';

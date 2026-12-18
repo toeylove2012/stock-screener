@@ -91,8 +91,8 @@ function themeCityProp(gx,gy,N){
    +'.th-garland span{display:inline-block}'
    +'body.th-on{padding-top:0}body.th-on .hud{top:26px!important}body.th-on header{margin-top:16px}body.th-on header.top{margin-top:20px}'
    +'.th-chip{display:inline-flex;align-items:center;gap:6px;font:700 12px/1 inherit;padding:7px 12px;border-radius:999px;color:#fff;background:linear-gradient(135deg,var(--th1),var(--th2));box-shadow:0 4px 14px rgba(20,30,60,.18);white-space:nowrap}'
-   +'.hudbtn,.links a,.btn,.nv,a.back{transition:background .3s}body.th-on .maps button[aria-pressed="true"],body.th-on .tab[aria-pressed="true"]{background:var(--th1)!important;color:#fff!important}'
-   +'body.th-on .btn:not(.alt):not(.ghost):not(.red){background:var(--th1)}body.th-on h1{color:var(--th2)}';
+   +'.hudbtn,.links a,.btn,.nv,a.back{transition:background .3s}'  /* ธีมเทศกาลตกแต่งได้แค่ของประดับ ปุ่ม/แท็บ/หัวเรื่องใช้สีกลาง (กติกาสีความหมาย: เขียว-แดงไว้บอกราคาเท่านั้น) */
+   +'';
   const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st); document.documentElement.dataset.theme=T.k;
   const mount=()=>{ document.body.classList.add('th-on'); const g=document.createElement('div'); g.className='th-garland'; g.setAttribute('aria-hidden','true'); const e=[...T.g].filter(c=>c.trim()); let h=''; for(let i=0;i<60;i++) h+='<span>'+e[i%e.length]+'</span>'; g.innerHTML=h; document.body.appendChild(g);
     const slot=document.querySelector('.links')||document.querySelector('header .nav')||document.querySelector('header .links'); if(slot){ const c=document.createElement('span'); c.className='th-chip'; c.title=T.msg; c.innerHTML='<i>'+T.e+'</i><span class="lbl"> '+T.n+'</span>'; slot.prepend(c); } };

@@ -104,7 +104,7 @@ jobs:
         run: |
           if grep -lE "^(<<<<<<<|>>>>>>>)" *.json *.js *.html; then echo "พบรอย conflict หยุดส่งเว็บ"; exit 1; fi
           mkdir -p _site
-          cp *.html *.js data.json _site/
+          cp *.html *.js *.css data.json _site/
           [ -f events.json ] && cp events.json _site/
           [ -f feedlog.json ] && cp feedlog.json _site/
           mkdir -p _site/data

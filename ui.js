@@ -44,11 +44,11 @@ window.track=function(name){ try{ if(!window.GC_CODE||!name) return; const u='ht
   if(navigator.sendBeacon) navigator.sendBeacon(u); else fetch(u,{mode:'no-cors',keepalive:true}); }catch(e){} };
 
 setTimeout(()=>{ const p=(location.pathname.split('/').pop()||'index.html').replace('.html',''); window.track&&track('view-'+p); },2000);
-const css=':root{--sv-accent:#5a46d6;--sv-accent-2:#ecebff;--sv-ink:#1f2547;--sv-muted:#5d6490;--sv-card:#f6f7ff;--sv-line:#e3e6f8;--sv-up:#17794a;--sv-up-bg:#d8f5e5;--sv-dn:#b42318;--sv-dn-bg:#ffe4e4;--sv-radius:14px}'
+const css='' /* ชุดสีกลางย้ายไปอยู่ใน sv.css */
  +'html.bigtext #phone .phscr,html.bigtext #modal .glass,html.bigtext #wrap .wwrap,html.bigtext .lvbox,html.bigtext .lvplan,html.bigtext .wbox{zoom:1.12}'
  +'html.bigtext .tbl,html.bigtext table,html.bigtext .card{font-size:1.08em}'
  +'html.lite #wx .snow,html.lite #wx .rain,html.lite #fx3d,html.lite .hqfx i{display:none!important}'
- +'.uiempty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:14px 10px;color:#5d6490;font-size:13px}.uiempty b{color:#1f2547;font-size:14px}'
- +'.uiempty button,.uiempty a{font:inherit;font-weight:700;padding:8px 14px;border-radius:10px;border:0;background:#5a46d6;color:#fff;cursor:pointer;text-decoration:none}';
+ +'.uiempty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:14px 10px;color:var(--sv-muted);font-size:13px}.uiempty b{color:var(--sv-ink);font-size:14px}'
+ +'.uiempty button,.uiempty a{font:inherit;font-weight:700;padding:8px 14px;border-radius:10px;border:0;background:var(--sv-accent);color:#fff;cursor:pointer;text-decoration:none}';
 try{ const s=document.createElement('style'); s.textContent=css; document.head.appendChild(s); }catch(e){}
 })();

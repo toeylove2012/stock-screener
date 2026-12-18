@@ -6,15 +6,15 @@ const NS={};
 const css=`
 #nsv{position:fixed;inset:0;z-index:120;background:#0b0f1d;display:flex;align-items:center;justify-content:center;animation:nsIn .35s ease}
 @keyframes nsIn{from{opacity:0}}
-#nsv .stage{position:relative;width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9));overflow:hidden;background:#1d2440;font-family:inherit;color:#1d2230;user-select:none;-webkit-user-select:none}
+#nsv .stage{position:relative;width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9));overflow:hidden;background:#1d2440;font-family:inherit;color:var(--sv-ink);user-select:none;-webkit-user-select:none}
 #nsv .bars{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:4px;z-index:20}
 #nsv .bars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}#nsv .bars i b{display:block;height:100%;width:0;background:#fff}
 #nsv .x{position:absolute;top:18px;right:10px;z-index:21;border:0;background:rgba(0,0,0,.35);color:#fff;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer}
 #nsv .seg{position:absolute;inset:0;animation:nsCut .28s ease}
 @keyframes nsCut{0%{filter:brightness(3) contrast(.4);transform:scale(1.04)}100%{filter:none;transform:none}}
 #nsv .u{position:absolute}
-#nsv .bub{position:absolute;background:#fff;border:3px solid #1d2230;border-radius:16px;padding:8px 12px;font-size:clamp(13px,3.9vmin,17px);font-weight:700;line-height:1.45;box-shadow:0 4px 0 #1d2230;max-width:78%;min-height:1.4em}
-#nsv .bub:after{content:'';position:absolute;bottom:-12px;left:28px;border:8px solid transparent;border-top-color:#1d2230}
+#nsv .bub{position:absolute;background:#fff;border:3px solid var(--sv-ink);border-radius:16px;padding:8px 12px;font-size:clamp(13px,3.9vmin,17px);font-weight:700;line-height:1.45;box-shadow:0 4px 0 var(--sv-ink);max-width:78%;min-height:1.4em}
+#nsv .bub:after{content:'';position:absolute;bottom:-12px;left:28px;border:8px solid transparent;border-top-color:var(--sv-ink)}
 #nsv .lower{position:absolute;left:0;right:0;bottom:12%;padding:8px 14px;background:linear-gradient(90deg,#d62839,#a01628);color:#fff;font-weight:800;font-size:clamp(13px,4vmin,18px);transform:translateX(-105%);transition:transform .45s cubic-bezier(.2,1.2,.4,1);z-index:8}
 #nsv .lower.on{transform:none}#nsv .lower small{display:block;font-weight:600;font-size:.75em;opacity:.9}
 #nsv .live{position:absolute;top:30px;left:12px;background:#d62839;color:#fff;font-weight:800;font-size:12px;padding:3px 8px;border-radius:6px;z-index:9;animation:nsBlink 1s steps(2) infinite}@keyframes nsBlink{50%{opacity:.55}}
@@ -86,9 +86,9 @@ const SEG={
     return {dur:9000,html:`<div class="seg" style="background:#232838">
       <div class="floors"></div><div class="live">🔴 สด</div>
       <div class="u" style="left:50%;top:9%;transform:translateX(-50%);background:#0b0f1d;color:#ff5c6c;font-family:monospace;font-weight:900;font-size:clamp(26px,9vmin,40px);padding:6px 16px;border-radius:10px;border:3px solid #444;letter-spacing:2px"><span class="fl">0.00%</span> ▼</div>
-      <div class="u car shake" style="left:16%;right:16%;top:27%;height:38%;background:linear-gradient(#c9cfdc,#9aa3b5);border:5px solid #1d2230;border-radius:10px">
-        <div style="position:absolute;left:12%;right:12%;top:8%;bottom:0;background:#fff8e1;border:3px solid #1d2230;border-bottom:0"></div><div style="position:absolute;left:12%;width:76%;bottom:1%">${C.char(d)}</div>
-        <div style="position:absolute;left:50%;top:-40%;width:5px;height:40%;background:#1d2230"></div></div>
+      <div class="u car shake" style="left:16%;right:16%;top:27%;height:38%;background:linear-gradient(#c9cfdc,#9aa3b5);border:5px solid var(--sv-ink);border-radius:10px">
+        <div style="position:absolute;left:12%;right:12%;top:8%;bottom:0;background:#fff8e1;border:3px solid var(--sv-ink);border-bottom:0"></div><div style="position:absolute;left:12%;width:76%;bottom:1%">${C.char(d)}</div>
+        <div style="position:absolute;left:50%;top:-40%;width:5px;height:40%;background:var(--sv-ink)"></div></div>
       <div class="bub" style="left:8%;top:68%"></div>
       <div class="lower"><span>🛗 ${d.t} ร่วง ${pct(d.chg)}</span><small>${nm} · วันแย่ของใครบางคน</small></div><div class="ticker"><span>${tickerHTML(C.J)}</span></div></div>`,
       run:async(seg,tk)=>{ setTimeout(()=>seg.querySelector('.lower').classList.add('on'),600); const fl=seg.querySelector('.fl'), t0=performance.now();
@@ -96,9 +96,9 @@ const SEG={
         seg.querySelector('.floors').style.animation='none'; seg.querySelector('.car').classList.remove('shake'); if(typeof sfx==='function') sfx('no');
         await type(seg.querySelector('.bub'),`ดิ้ง! …ชั้น ${d.chg.toFixed(2)}% ขอนั่งทำใจแป๊บนะ 😵‍💫`,voiceOf(d.t),tk); await wait(1800,tk); }}; },
   weather:(S,C)=>{ const cs=C.cities; if(!cs.length) return null; const best=cs[0], worst=cs[cs.length-1];
-    const pins=cs.map(c=>`<div class="u" style="left:${c.x}%;top:${c.y}%;transform:translate(-50%,-50%);text-align:center;font-size:clamp(9px,2.8vmin,12px);font-weight:800;color:#1d2230"><div style="font-size:clamp(20px,7vmin,30px)">${c.v>=1?'☀️':c.v>-.005?'🌤️':c.v>-1?'🌧️':'⛈️'}</div>${c.n}<br><span style="color:${c.v>=0?'#15965a':'#d23b4a'}">${pct(c.v)}</span></div>`).join('');
+    const pins=cs.map(c=>`<div class="u" style="left:${c.x}%;top:${c.y}%;transform:translate(-50%,-50%);text-align:center;font-size:clamp(9px,2.8vmin,12px);font-weight:800;color:var(--sv-ink)"><div style="font-size:clamp(20px,7vmin,30px)">${c.v>=1?'☀️':c.v>-.005?'🌤️':c.v>-1?'🌧️':'⛈️'}</div>${c.n}<br><span style="color:${c.v>=0?'#15965a':'#d23b4a'}">${pct(c.v)}</span></div>`).join('');
     return {dur:8500,html:`<div class="seg" style="background:linear-gradient(#8fd0ff,#cfeeff)">
-      <div class="u" style="left:5%;right:5%;top:12%;height:52%;background:#8fd27a;border:4px solid #1d2230;border-radius:40% 30% 35% 45%/40% 45% 35% 40%;box-shadow:0 6px 0 #1d2230">${pins}</div>
+      <div class="u" style="left:5%;right:5%;top:12%;height:52%;background:#8fd27a;border:4px solid var(--sv-ink);border-radius:40% 30% 35% 45%/40% 45% 35% 40%;box-shadow:0 6px 0 var(--sv-ink)">${pins}</div>
       <div class="u speaker" style="left:58%;width:40%;top:60%">${OWL}</div>
       <div class="bub" style="left:5%;top:62%;max-width:56%"></div>
       <div class="lower"><span>☀️ พยากรณ์อากาศตลาด</span><small>แต่ละเมืองเฉลี่ยจากหุ้นที่ตั้งอยู่ในเมืองนั้น</small></div><div class="ticker"><span>${tickerHTML(C.J)}</span></div></div>`,
