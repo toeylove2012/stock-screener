@@ -1,8 +1,13 @@
 name: อัปเดตข้อมูลหุ้นรายวัน
 on:
+  # เวลาเป็น UTC (ไทย = UTC+7) · ใช้นาทีเศษหลบคิวช่วงต้น/ครึ่งชั่วโมงที่ GitHub แน่นที่สุด
+  # ตลาดสหรัฐ: ฤดูหนาว (EST) เปิด 14:30–21:00 UTC = 21:30–04:00 ไทย · ฤดูร้อน (EDT) 13:30–20:00 UTC = 20:30–03:00 ไทย
+  # GitHub อาจเลื่อน/ข้ามรอบตอนคนใช้เยอะ → ใช้ cron-job.org สั่งผ่าน workflow_dispatch ให้ตรงเวลาเพิ่มได้
   schedule:
-    - cron: "30 22 * * 1-5"   # รอบใหญ่ 05:30 น. เวลาไทย วันอังคาร-เสาร์ (หลังตลาดสหรัฐปิด)
-    - cron: "5 14-21 * * 1-5"  # รอบเบาทุกชั่วโมงช่วงตลาดสหรัฐเปิด (ราว 21:00-04:00 น. เวลาไทย): ราคาล่าสุด + ข่าว
+    - cron: "17 22 * * 1-5"   # รอบใหญ่  22:17 UTC = 05:17 ไทย อังคาร-เสาร์ (หลังตลาดปิด)
+    - cron: "47 14 * * 1-5"   # รอบเบา 1 14:47 UTC = 21:47 ไทย (หลังตลาดเปิด)
+    - cron: "43 17 * * 1-5"   # รอบเบา 2 17:43 UTC = 00:43 ไทย (กลางตลาด)
+    - cron: "13 21 * * 1-5"   # รอบเบา 3 21:13 UTC = 04:13 ไทย (หลังตลาดปิด)
   workflow_dispatch:
     inputs:
       mode:
@@ -14,6 +19,8 @@ permissions:
   contents: write
   pages: write
   id-token: write
+# รันทีละรอบเสมอ (cron ของ GitHub ที่มาช้า กับรอบที่ cron-job.org สั่ง จะต่อคิวกัน ไม่ push ชนกัน)
+# หมายเหตุ: GitHub เก็บคิวรอได้ 1 รอบต่อกลุ่ม ถ้ามีรอบใหม่มารอซ้อน รอบที่รออยู่ก่อนจะถูกแทนด้วยรอบใหม่ (ข้อมูลใหม่กว่าชนะ)
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -33,7 +40,7 @@ jobs:
       - run: pip install -r requirements.txt
       - name: เลือกรอบ (ใหญ่/เบา)
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" != "30 22 * * 1-5" ]; then echo "MODE=light" >> $GITHUB_ENV;
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" != "17 22 * * 1-5" ]; then echo "MODE=light" >> $GITHUB_ENV;
           elif [ "${{ inputs.mode }}" = "light" ]; then echo "MODE=light" >> $GITHUB_ENV; else echo "MODE=full" >> $GITHUB_ENV; fi
       - name: ดึงราคาย้อนหลังจากแคชของรอบใหญ่
         uses: actions/cache/restore@v4
