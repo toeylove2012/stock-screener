@@ -70,10 +70,13 @@ jobs:
       - name: ให้ AI เขียนบทฟีดเมืองวันละครั้ง (Gemini · ต้องมี secret GEMINI_KEY · ล่มแล้วเว็บใช้คลังคำตอบเดิม)
         if: env.MODE == 'full'
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 13      # สคริปต์หยุดเองภายใน 11 นาที (AIFEED_DEADLINE) แม้ Gemini จะล่มทั้งหมด
         env:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
-        run: python scripts/aifeed.py
+          AIFEED_DEADLINE: "660"
+        run: |
+          python -m unittest -q tests/test_aifeed.py   # ทดสอบแบบจำลองก่อน ถ้าไม่ผ่านจะไม่เรียก AI จริง
+          python scripts/aifeed.py
       - name: จัดหมวดหุ้น + คำนวณด่านรับ (levels.json) และติดตามหุ้นที่หลุดดัชนี (alumni.json)
         if: env.MODE == 'full'
         continue-on-error: true

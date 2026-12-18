@@ -5,7 +5,7 @@
 - ถ้าไม่มี GEMINI_KEY หรือ AI ล่ม: ไม่เขียนไฟล์ใหม่ เว็บใช้ระบบคำตอบเดิมแทน
 ต้องตั้ง GitHub secret ชื่อ GEMINI_KEY
 """
-import json, os, re, sys, time, urllib.request, urllib.error
+import json, os, random, re, socket, sys, tempfile, time, urllib.request, urllib.error
 from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -193,7 +193,7 @@ PROMPT = """คุณเขียนบทให้ "ฟีดเมืองห
 ภาพรวมตลาดวันนี้: S&P 500 {spx}, Nasdaq {ndx}
 
 กติกาสำคัญ (ห้ามผิด):
-1. ห้ามเขียนตัวเลขเอง ใช้ช่องว่างเท่านั้น: {{chg}} = % วันนี้ของคนพูด, {{px}} = ราคาคนพูด, {{r5}} = % 5 วัน, {{r1m}} = % 1 เดือน, {{sec}} = % เฉลี่ยวันนี้ของกลุ่มอุตสาหกรรม, {{spx}} = % วันนี้ของตลาดรวม · ถ้าพูดถึงตัวเลขของหุ้นอื่นให้ต่อ :TICKER เช่น {{chg:NVDA}} {{r5:NVDA}} {{sec:NVDA}} · ห้ามใช้ {{chg}} แทนตัวเลขของกลุ่มหรือของคนอื่นเด็ดขาด · หัวเราะ 555 ได้
+1. **ใน text ห้ามมีตัวเลขอารบิกหรือเลขไทยใดๆ เด็ดขาด** (ไม่มีราคา % วันที่ จำนวนวัน อันดับ) จำนวนให้เขียนเป็นคำ เช่น สามวัน ถ้าต้องพูดตัวเลขให้ใช้ช่องว่างเท่านั้น: {{chg}} = % วันนี้ของคนพูด, {{px}} = ราคาคนพูด, {{r5}} = % 5 วัน, {{r1m}} = % 1 เดือน, {{sec}} = % เฉลี่ยวันนี้ของกลุ่มอุตสาหกรรม, {{spx}} = % วันนี้ของตลาดรวม · ถ้าพูดถึงตัวเลขของหุ้นอื่นให้ต่อ :TICKER เช่น {{chg:NVDA}} {{r5:NVDA}} {{sec:NVDA}} · ห้ามใช้ {{chg}} แทนตัวเลขของกลุ่มหรือของคนอื่นเด็ดขาด · หัวเราะ 555 ได้
 2. ห้ามแนะนำการลงทุน ห้ามคำว่า ซื้อ ช้อน เข้าเลย ถือยาว คัทลอส เป้าราคา ลงทุน เทขาย ขายทิ้ง
 3. ห้ามการเมือง ศาสนา คำหยาบ การด่าเหยียด ห้ามชื่อแบรนด์/ชื่อบริษัท/ชื่อคนจริง เรียกกันด้วย @ticker ตัวเล็ก และใช้ได้เฉพาะ ticker ที่ให้ไว้ในเรื่องนั้น
 4. **ห้ามปลอบแบบเฝือ** ห้ามคำว่า สู้ๆ เป็นกำลังใจ เดี๋ยวก็กลับมา เดี๋ยวก็ขึ้น พักก่อน ดื่มน้ำ กอดๆ ใจเย็นๆ ไม่เป็นไรนะ โอ๋ๆ ยกเว้นตัวที่นิสัย "ขี้น้อยใจ" อ้อนได้นิดหน่อย
@@ -251,12 +251,60 @@ def models():
     return ok or ['gemini-flash-latest']
 
 
-def ask(model, prompt):
-    body = {'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
-            'generationConfig': {'temperature': 1.0, 'responseMimeType': 'application/json', 'maxOutputTokens': 16000}}
+TIMEOUT = 150          # วินาทีต่อคำขอ
+BACKOFF = [15, 45, 90]  # รอก่อนลองใหม่เมื่อเจอ 503/429/หมดเวลา (+สุ่มไม่เกิน 20% กันชนพร้อมกัน)
+BATCH = 7              # เรื่องต่อคำขอ (คำขอเล็ก = โอกาสคำตอบถูกตัดกลางทางน้อยลง และพังทีละส่วน)
+DEADLINE = float(os.environ.get('AIFEED_DEADLINE', '660'))   # เวลารวมสูงสุดของทั้งสคริปต์ (วินาที)
+SLEEP = time.sleep      # แยกไว้ให้ test แทนที่ได้
+# โครงสร้าง JSON ที่บังคับให้ตอบ · ถ้ารุ่นไหนไม่รับ schema (HTTP 400) จะลองใหม่แบบไม่มี schema อัตโนมัติ
+SCHEMA = {'type': 'OBJECT', 'properties': {'posts': {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {
+    'id': {'type': 'INTEGER'}, 'text': {'type': 'STRING'},
+    'replies': {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {
+        'by': {'type': 'STRING'}, 'text': {'type': 'STRING'}, 'to': {'type': 'STRING'}, 'gif': {'type': 'STRING'}},
+        'required': ['by', 'text']}}}, 'required': ['id', 'text', 'replies']}}}, 'required': ['posts']}
+
+
+def ask_retry(prompt, mlist, t0, log=print):
+    """ลองรุ่นตามลำดับ · แต่ละรุ่นลองซ้ำแบบรอนานขึ้นเรื่อยๆ เมื่อเจอ 503/429/500/504/หมดเวลา/JSON เสีย แล้วค่อยสลับรุ่น
+    ไม่ส่งข้อความกลับไปให้ AI แก้บรรทัด (ประหยัดโควตา) · คืน (ผลลัพธ์, รุ่น) หรือ (None, None)"""
+    for m in mlist:
+        schema = True
+        for attempt in range(len(BACKOFF) + 1):
+            if time.time() - t0 > DEADLINE:
+                log('deadline reached: stop asking'); return None, None
+            try:
+                return ask(m, prompt, schema), m
+            except urllib.error.HTTPError as e:
+                msg = ''
+                try:
+                    msg = e.read().decode()[:200]
+                except Exception:
+                    pass
+                log('fail', m, e.code, msg.replace('\n', ' '))
+                if e.code == 400 and schema:
+                    schema = False; continue
+                if e.code not in (429, 500, 503, 504):
+                    break
+            except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError) as e:
+                log('fail', m, 'timeout/network', repr(e)[:120])
+            except (ValueError, KeyError, IndexError) as e:
+                log('fail', m, 'bad json', repr(e)[:120])
+            if attempt < len(BACKOFF):
+                w = BACKOFF[attempt] + random.uniform(0, BACKOFF[attempt] * 0.2)
+                if time.time() - t0 + w > DEADLINE:
+                    break
+                log('retry %s in %.0fs' % (m, w)); SLEEP(w)
+    return None, None
+
+
+def ask(model, prompt, schema=True):
+    gc = {'temperature': 1.0, 'responseMimeType': 'application/json', 'maxOutputTokens': 16000}
+    if schema:
+        gc['responseSchema'] = SCHEMA
+    body = {'contents': [{'role': 'user', 'parts': [{'text': prompt}]}], 'generationConfig': gc}
     req = urllib.request.Request('%s/models/%s:generateContent' % (API, model), data=json.dumps(body).encode(),
                                  headers={'x-goog-api-key': KEY, 'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=180) as r:
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
         j = json.load(r)
     parts = j['candidates'][0]['content']['parts']
     txt = ''.join(p.get('text', '') for p in parts if not p.get('thought'))
@@ -317,6 +365,7 @@ def clean(text, me, by, allowed, why=None):
         if v is None:
             raise KeyError(k)
         return pct(v)
+    t = re.sub(r'\{\{?\s*(PCT|PRICE)\s*(:[A-Za-z.]+)?\s*\}?\}', lambda m: '{' + {'PCT': 'chg', 'PRICE': 'px'}[m.group(1)] + (m.group(2) or '') + '}', t)   # ชื่อสำรอง
     try:
         t = re.sub(r'\{(chg|px|r5|r1m|sec|spx)(?::([A-Za-z.]+))?\}', rep, t)
     except KeyError:
@@ -344,46 +393,16 @@ def session_date():
     return d.isoformat()
 
 
-def main():
-    global BRAND, SPX
-    dry = os.environ.get('DRYRUN') == '1'
-    if not KEY and not dry:
-        print('GEMINI_KEY not set: skip'); return
-    D = load('data.json'); LOG = load('feedlog.json', {})
-    if not D:
-        print('no data.json'); return
-    BRAND = brand_re(D)
-    R = roles()
-    EV, by = events(D, LOG)
-    if not EV:
-        print('no events today'); return
-    mac = D.get('macro', {}).get('num', {})
-    SPX = mac.get('spx', {}).get('d1', 0) or 0
-    ev_txt = '\n\n'.join('เรื่องที่ %d\n%s' % (i, describe(e, R)) for i, e in enumerate(EV))
-    prompt = PROMPT.format(spx=pct(mac.get('spx', {}).get('d1', 0)), ndx=pct(mac.get('ndx', {}).get('d1', 0)), gifs='/'.join(GIFS), events=ev_txt)
-    if dry:
-        print(prompt); return
-    res, used = None, None
-    for m in models()[:6]:   # ลองทุกรุ่น Flash ที่มี (รุ่นใหม่คนแน่น 503 บ่อย)
-        for attempt in range(2):
-            try:
-                res = ask(m, prompt); used = m; break
-            except urllib.error.HTTPError as e:
-                msg = e.read().decode()[:300]
-                print('fail', m, e.code, msg)
-                if e.code in (429, 503) and attempt == 0:
-                    time.sleep(30 if e.code == 429 else 8); continue
-                break
-            except Exception as e:
-                print('fail', m, repr(e)[:300]); break
-        if res:
-            break
-    if not res:
-        print('AI unavailable: keep old file'); return
-    posts, drop, total, why, thin = [], 0, 0, {}, 0
+def process(res, ids, EV, by, why):
+    """ตรวจคำตอบของหนึ่ง batch หลังแทนค่าตัวเลขจริง · ตัดทิ้งเฉพาะบรรทัดที่ผิดกฎ (ตัวเลขแต่งเอง/คำต้องห้าม/ชื่อแบรนด์)
+    คืน (posts, dropped, total, thin)"""
+    posts, drop, total, thin = [], 0, 0, 0
     for p in res.get('posts', []):
         try:
-            e = EV[int(p.get('id'))]
+            i = int(p.get('id'))
+            if i not in ids:
+                continue
+            e = EV[i]
         except Exception:
             continue
         s, c = e['s'], e['cast']
@@ -416,13 +435,53 @@ def main():
         if sum(x['t'] in got for x in (c['flex'], c['banter'], c['nerd'])) < 2:
             thin += 1; continue
         posts.append({'t': s['t'], 'kind': e['kind'], 'sec': e.get('sec'), 'chg': s['chg'], 'text': txt, 'replies': reps})
+    return posts, drop, total, thin
+
+
+def main():
+    global BRAND, SPX
+    dry = os.environ.get('DRYRUN') == '1'
+    if not KEY and not dry:
+        print('GEMINI_KEY not set: skip'); return
+    D = load('data.json'); LOG = load('feedlog.json', {})
+    if not D:
+        print('no data.json'); return
+    BRAND = brand_re(D)
+    R = roles()
+    EV, by = events(D, LOG)
+    if not EV:
+        print('no events today'); return
+    mac = D.get('macro', {}).get('num', {})
+    SPX = mac.get('spx', {}).get('d1', 0) or 0
+    def mk(idx):
+        return PROMPT.format(spx=pct(mac.get('spx', {}).get('d1', 0)), ndx=pct(mac.get('ndx', {}).get('d1', 0)), gifs='/'.join(GIFS),
+                             events='\n\n'.join('เรื่องที่ %d\n%s' % (i, describe(EV[i], R)) for i in idx))
+    batches = [list(range(i, min(i + BATCH, len(EV)))) for i in range(0, len(EV), BATCH)]
+    if dry:
+        for b in batches:
+            print('=== batch', b, '===\n' + mk(b))
+        return
+    t0, mlist, used = time.time(), models()[:6], []
+    posts, drop, total, why, thin = [], 0, 0, {}, 0
+    for b in batches:
+        res, m = ask_retry(mk(b), mlist, t0)
+        if not res:
+            print('batch', b, 'failed: skip'); continue
+        mlist = [m] + [x for x in mlist if x != m]   # รุ่นที่เพิ่งสำเร็จ ลองก่อนในคำขอถัดไป
+        used.append(m)
+        P, d0, t1, th = process(res, b, EV, by, why)
+        posts += P; drop += d0; total += t1; thin += th
+        print('batch', b, 'model', m, '· posts', len(P))
+    used = ','.join(sorted(set(used))) or None
     print('dropped by reason:', why, '· thin threads cut:', thin)
     print('model %s · posts %d · dropped %d/%d lines' % (used, len(posts), drop, total))
     if len(posts) < 3:
         print('too few usable posts: keep old file'); return
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, 'w', encoding='utf-8') as f:
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(OUT), suffix='.tmp')   # เขียนไฟล์ชั่วคราวก่อน แล้วสลับทีเดียว
+    with os.fdopen(fd, 'w', encoding='utf-8') as f:
         json.dump({'date': session_date(), 'model': used, 'posts': posts}, f, ensure_ascii=False, separators=(',', ':'))
+    os.replace(tmp, OUT)
     # พิมพ์ตัวอย่างลง log ให้คนอ่าน
     for p in posts:
         print('\n■ @%s: %s' % (p['t'].lower(), p['text']))
