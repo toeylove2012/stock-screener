@@ -765,6 +765,60 @@ body.yedit .yo{cursor:grab}body.yedit .yo:hover{filter:brightness(1.08)}.yo.drag
 .hubh{margin:12px 6px 4px;font-size:12.5px;font-weight:800;color:var(--sv-muted,#5d6490)}.hubh:first-child{margin-top:2px}
 .dpad .zh{grid-column:2;grid-row:2;font-size:16px}#heatFab.on{background:var(--sv-accent)!important;color:#fff!important;border-color:var(--sv-accent)!important}
 @media (max-width:700px){.dpad .zh{grid-column:2;grid-row:1}}
+
+/* ===== การ์ดหุ้นแบบแยกชั้น (ทุกขนาดจอ) ===== */
+.pcard .phead{display:flex;gap:10px;align-items:center;margin:0 0 8px}
+.pcard .phead .por{flex:0 0 112px;height:112px;border-radius:var(--sv-radius)}
+.pcard .phead .por .ch{width:112px;height:112px}
+.pcard .pid{min-width:0;flex:1}
+.pcard .prole{font-size:19px;font-weight:900;line-height:1.2;color:var(--sv-ink)}
+.pcard .psub{font-size:12px;color:var(--sv-muted);margin:2px 0 6px;line-height:1.35}
+.pcard .ppx{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.pcard .ppx b{font-size:22px;font-weight:800;color:var(--sv-ink)}
+.pcard .pchg{font-size:13px;font-weight:800;padding:2px 8px;border-radius:var(--sv-r-pill)}
+.pcard .pchg.up{background:var(--sv-up-bg);color:var(--sv-up)}.pcard .pchg.dn{background:var(--sv-dn-bg);color:var(--sv-dn)}
+.pcard .pmood{margin-top:0!important}
+.pcard .pdeep{margin-top:10px;border:1px solid var(--sv-line);border-radius:var(--sv-radius);overflow:hidden;background:var(--sv-surface)}
+.pcard .pdx{border-top:1px solid var(--sv-line);padding:0 12px}.pcard .pdx:first-child{border-top:0}
+.pcard .pdx>summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:1px;padding:11px 22px 11px 0;position:relative;font-size:13.5px;font-weight:800;color:var(--sv-ink)}
+.pcard .pdx>summary::-webkit-details-marker{display:none}
+.pcard .pdx>summary::after{content:'›';position:absolute;right:2px;top:50%;transform:translateY(-50%) rotate(90deg);font-size:18px;color:var(--sv-accent);transition:transform .15s}
+.pcard .pdx[open]>summary::after{transform:translateY(-50%) rotate(-90deg)}
+.pcard .pdx>summary small{font-size:11px;font-weight:500;color:var(--sv-muted)}
+.pcard .pdx[open]{padding-bottom:10px}
+.pcard .pmini{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+.pcard .pmini>*{flex:1 1 auto;font:inherit;font-size:12.5px;font-weight:700;padding:8px 10px;border-radius:var(--sv-r-sm);border:1px solid var(--sv-line);background:var(--sv-surface);color:var(--sv-ink);cursor:pointer;text-align:center;text-decoration:none;white-space:nowrap}
+.pop .pacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pop .pacts .btn{font-size:11.5px}.pop .pacts .btn i{font-style:normal;font-size:17px}
+#pf[aria-pressed=true]{background:var(--sv-accent);color:#fff}
+/* ===== ค้นหา ===== */
+.svsearch input[type=search]{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border-radius:var(--sv-r-sm);border:2px solid var(--sv-line);background:var(--sv-surface);color:var(--sv-ink)}
+.svsearch input[type=search]:focus{outline:0;border-color:var(--sv-accent)}
+.svsearch .sres{margin-top:8px;display:flex;flex-direction:column;gap:4px;min-height:44px}
+.svsearch .sr{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;text-align:left;font:inherit;border:0;background:var(--sv-card);border-radius:var(--sv-r-sm);padding:10px;cursor:pointer;color:var(--sv-ink)}
+.svsearch .sr span{font-size:12.5px;color:var(--sv-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svsearch .sr em{font-style:normal;font-weight:800;font-size:12.5px;font-variant-numeric:tabular-nums}.svsearch .sr em.up{color:var(--sv-up)}.svsearch .sr em.dn{color:var(--sv-dn)}
+.svsearch .shint{font-size:12.5px;color:var(--sv-muted);padding:8px 2px}
+.svsearch .scity{display:flex;flex-wrap:wrap;gap:6px}.svsearch .scity button{font:inherit;font-size:12.5px;font-weight:700;padding:8px 10px;border-radius:var(--sv-r-pill);border:1px solid var(--sv-line);background:var(--sv-surface);color:var(--sv-ink);cursor:pointer}
+.dpad .zs{display:none}
+/* ===== มือถือ: HUD โล่ง + แผ่นสไลด์จากล่าง ===== */
+@media (max-width:700px){
+  .hud .glass.maps{display:none!important}          /* ใช้แท็บล่างชุดเดียวกับทุกหน้า (nav.js) */
+  #citynav,#mmap,#phoneBtn{display:none!important}  /* ไปที่เมือง/ดูทั้งประเทศ อยู่ในปุ่ม 🔍 · มือถือในเกมเปิดจากแท็บ "ฟีด" */
+  #world{touch-action:none}
+  .dpad.on{display:flex!important;flex-direction:column;align-items:flex-end;width:auto;gap:10px;right:12px;bottom:calc(86px + var(--sv-safe-b));grid-template-columns:none;grid-template-rows:none}
+  .dpad.on>button{display:none}
+  .dpad.on>.zs,.dpad.on>.zh{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.96);box-shadow:var(--sv-shadow);font-size:20px;color:var(--sv-ink)}
+  .dpad.on>.zh.on{background:var(--sv-accent);color:#fff}
+  .modal{align-items:flex-end;padding:0;background:rgba(10,15,30,.32)}
+  .modal>.pop,.modal>.glass.pop{width:100%;max-width:none;max-height:88vh;border-radius:var(--sv-r-lg) var(--sv-r-lg) 0 0;padding:20px 16px calc(16px + var(--sv-safe-b));background:var(--sv-surface);border:0;box-shadow:var(--sv-shadow-lg);position:relative;animation:svup .24s cubic-bezier(.2,.9,.3,1)}
+  .modal>.pop::before{content:'';position:absolute;top:7px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--sv-line)}
+  .modal.out>.pop{transform:translateY(105%);transition:transform .17s ease-in}
+  .pop .acts{bottom:calc(-16px - var(--sv-safe-b));padding-bottom:calc(12px + var(--sv-safe-b))}
+  .modal{z-index:95}                                  /* แผ่นการ์ดอยู่เหนือแท็บล่าง ปุ่มในระยะนิ้วโป้งไม่โดนบัง */
+  #phone{bottom:calc(64px + var(--sv-safe-b));padding-bottom:6px}   /* มือถือในเกมจบเหนือแท็บล่าง */
+}
+@keyframes svup{from{transform:translateY(100%)}to{transform:none}}
 </style>
 </head>
 <body>
@@ -787,6 +841,7 @@ body.yedit .yo{cursor:grab}body.yedit .yo:hover{filter:brightness(1.08)}.yo.drag
 <div class="evtoast" id="evtoast" role="status" aria-live="polite"></div>
 
 <script src="ui.js"></script>
+<script src="nav.js"></script>
 <script src="sky.js"></script>
 <script src="perf.js"></script>
 <script src="power.js"></script>

@@ -247,6 +247,6 @@ render();
 <script src="vendor/supabase.js"></script>
 <script src="auth.js"></script>
 <script src="backtrap.js"></script>
-<script>BackTrap(()=>(document.getElementById('modal')&&document.getElementById('modal').classList.contains('on')?1:0),()=>{ const x=document.getElementById('mx'); if(x) x.click(); else document.getElementById('modal').classList.remove('on'); });</script>
+<script>BackTrap(()=>(window.SVNAV&&SVNAV.isOn()?1:0)+(document.getElementById('modal')&&document.getElementById('modal').classList.contains('on')?1:0),()=>{ if(window.SVNAV&&SVNAV.isOn()){ SVNAV.close(); return; } const x=document.getElementById('mx'); if(x) x.click(); else document.getElementById('modal').classList.remove('on'); });</script>
 </body>
 </html>

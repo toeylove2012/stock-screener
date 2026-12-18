@@ -899,6 +899,7 @@ function panCity(dx,dy){ CITY_PX+=dx; CITY_PY+=dy; positionCity(); placeLabel();
 (function(){ let sx=null, sy=0, px=0, py=0, moved=false, ptype='mouse';
   world.addEventListener('pointerdown',e=>{ ptype=e.pointerType; if(map!=='city'||e.button>0) return; sx=e.clientX; sy=e.clientY; px=CITY_PX; py=CITY_PY; moved=false; });
   addEventListener('pointermove',e=>{
+    if(sx!=null&&window.__PINCH){ sx=null; moved=true; }
     if(sx!=null){ const dx=e.clientX-sx, dy=e.clientY-sy; if(!moved&&Math.hypot(dx,dy)>6){ moved=true; world.classList.add('grabbing'); }
       if(moved){ CITY_PX=px+dx; CITY_PY=py+dy; positionCity(); placeLabel(); return; } }
     if(map==='city'&&e.pointerType==='mouse'&&!$('#modal').classList.contains('on')){ const k=(e.target===world||e.target.closest&&e.target.closest('#world'))?hitPlace(e.clientX,e.clientY):null; if(k!==HOV) setHover(k); } });
@@ -919,10 +920,18 @@ function panCity(dx,dy){ CITY_PX+=dx; CITY_PY+=dy; positionCity(); placeLabel();
   const dp=document.createElement('div'); dp.className='dpad'; dp.id='dpad'; dp.setAttribute('aria-label','เลื่อนแผนที่');
   [['u','▲','ArrowUp','ขึ้น'],['l','◀','ArrowLeft','ซ้าย'],['r','▶','ArrowRight','ขวา'],['d','▼','ArrowDown','ลง']].forEach(([c,t,k,n])=>{ const b=document.createElement('button'); b.type='button'; b.className=c; b.textContent=t; b.setAttribute('aria-label','เลื่อน'+n);
     b.addEventListener('pointerdown',e=>{ e.preventDefault(); press(k); }); ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>held.delete(k))); dp.appendChild(b); });
-  { const hb=document.createElement('button'); hb.type='button'; hb.className='zh'; hb.id='heatFab'; hb.textContent='🌡️'; hb.title='สีวันนี้: ระบายตึกตาม % วันนี้'; hb.setAttribute('aria-label','สีวันนี้บนแผนที่'); hb.onclick=()=>{ heatToggle(); hb.classList.toggle('on',!!window.HEAT_ON); }; dp.appendChild(hb); }
+  { const hb=document.createElement('button'); hb.type='button'; hb.className='zh'; hb.id='heatFab'; hb.textContent='🌡️'; hb.title='สีวันนี้: ระบายตึกตาม % วันนี้'; hb.setAttribute('aria-label','สีวันนี้บนแผนที่'); hb.setAttribute('aria-pressed',!!window.HEAT_ON); hb.onclick=()=>heatToggle(); dp.appendChild(hb); }
+  { const sb=document.createElement('button'); sb.type='button'; sb.className='zs'; sb.id='searchFab'; sb.textContent='🔍'; sb.title='ค้นหาหุ้น / ไปที่เมือง'; sb.setAttribute('aria-label','ค้นหาหุ้นหรือไปที่เมือง'); sb.onclick=()=>openSearch(); dp.appendChild(sb); }
   [['zi','＋',1.2,'ซูมเข้า'],['zo','－',1/1.2,'ซูมออก']].forEach(([c,t,f,n])=>{ const b=document.createElement('button'); b.type='button'; b.className=c; b.textContent=t; b.setAttribute('aria-label',n); b.onclick=()=>{ zoomCity(f,innerWidth/2,innerHeight/2); placeLabel(); }; dp.appendChild(b); });
   document.body.appendChild(dp);
   world.addEventListener('wheel',e=>{ if(map!=='city') return; e.preventDefault(); zoomCity(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY); placeLabel(); },{passive:false}); })();
+/* 🤏 สองนิ้วถ่าง/หุบ = ซูม (แทนปุ่ม ＋/－ บนมือถือ) */
+(function(){ const P=new Map(); let d0=0;
+  const two=()=>{ const [a,b]=[...P.values()]; return [Math.hypot(a[0]-b[0],a[1]-b[1]),(a[0]+b[0])/2,(a[1]+b[1])/2]; };
+  world.addEventListener('pointerdown',e=>{ if(e.pointerType!=='touch'||map!=='city') return; P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size===2){ d0=two()[0]; window.__PINCH=true; } });
+  addEventListener('pointermove',e=>{ if(!P.has(e.pointerId)) return; P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size<2||!d0) return; const [d,cx,cy]=two(), f=d/d0; if(Math.abs(f-1)>.03){ zoomCity(f,cx,cy); placeLabel(); d0=d; } });
+  const up=e=>{ P.delete(e.pointerId); if(P.size<2){ d0=0; if(!P.size) setTimeout(()=>{ window.__PINCH=false; },60); } };
+  addEventListener('pointerup',up); addEventListener('pointercancel',up); })();
 /* ---------- maps ---------- */
 function show(m){
   map=m; if(typeof sndScene==='function') sndScene(m); document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
@@ -975,18 +984,21 @@ function openP(d){
   questHit('top',d); questHit('low',d);
   const th=TH[d.sec]||TH.all, inHome=getW().has(d.t), P0=personaOf(d), w=walkers.find(x=>x.d.t===d.t);
   const plan=w&&w.plans&&map==='city'?w.plans.slice(0,2).map(x=>whyEasy(x[0],x[1])).filter(Boolean):[];
-  $('#modal').innerHTML='<div class="glass pop">'
-   +'<div class="por">'+charSVG(d)+'</div>'
-   +'<div style="text-align:center;margin:-4px 0 8px"><div style="font-size:20px;font-weight:900">'+(P0?P0.role:d.t)+'</div><div style="font-size:12px;color:#7a8396">'+d.n+' ('+d.t+') · '+th.e+' '+d.sec+'</div></div>'
-   +(P0?'<div style="font-size:14px;line-height:1.55;background:#f4f1ff;border-radius:12px;padding:9px 12px;margin:0 0 8px">🏢 <b>ทำธุรกิจอะไร:</b> '+P0.desc+'</div>':'')
-   +'<div style="font-size:14px;line-height:1.55;border-radius:12px;padding:9px 12px;margin:0 0 8px;background:'+(d.chg==null?'#f4f6fb':d.chg>=0?'#e9f8ef':'#fdecee')+'">'+moodLine(d)+'</div>'
-   +(plan.length?'<div style="font-size:13.5px;line-height:1.6;background:#eef5ff;border-radius:12px;padding:9px 12px;margin:0 0 8px"><b>📍 วันนี้ทำอะไร</b><br>'+plan.join('<br>')+'</div>':'')
-   +'<div style="font-size:13px;font-weight:800;margin:6px 0 2px">สุขภาพของบริษัท</div>'+easyBars(d)
+  $('#modal').innerHTML='<div class="glass pop pcard">'
+   /* ชั้น 1: ภาพรวม (เห็นทันที) */
+   +'<div class="phead"><div class="por">'+charSVG(d)+'</div><div class="pid"><div class="prole">'+(P0?P0.role:d.t)+'</div>'
+   +'<div class="psub">'+d.n+' ('+d.t+') · '+th.e+' '+d.sec+'</div>'
+   +'<div class="ppx"><b>$'+d.px.toFixed(2)+'</b>'+(d.chg==null?'':'<span class="pchg '+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'▲ +':'▼ ')+d.chg.toFixed(2)+'%</span>')+'</div></div></div>'
+   +'<div class="pmood" style="font-size:14px;line-height:1.55;border-radius:12px;padding:9px 12px;margin:0 0 8px;background:'+(d.chg==null?'var(--sv-bg)':d.chg>=0?'var(--sv-up-bg)':'var(--sv-dn-bg)')+'">'+moodLine(d)+'</div>'
+   +(P0?'<div style="font-size:14px;line-height:1.55;background:var(--sv-accent-2);border-radius:12px;padding:9px 12px;margin:0 0 8px">🏢 <b>ทำธุรกิจอะไร:</b> '+P0.desc+'</div>':'')
+   +(plan.length?'<div style="font-size:13.5px;line-height:1.6;background:var(--sv-bg);border-radius:12px;padding:9px 12px;margin:0 0 8px"><b>📍 วันนี้ทำอะไร</b><br>'+plan.join('<br>')+'</div>':'')
    +(()=>{ const h=window.VIEW?null:PF.held(d.t); if(!h) return ''; const g=h.q*d.px-h.cost, gp=h.cost?g/h.cost*100:0; return '<div style="font-size:13.5px;line-height:1.55;border-radius:12px;padding:9px 12px;margin:8px 0 0;background:var(--sv-accent-2)">🔑 <b>ลูกบ้านของคุณ</b> · ถือ '+(+h.q.toFixed(4))+' หุ้น ทุนเฉลี่ย $'+h.avg.toFixed(2)+' · ตอนนี้ <b style="color:'+(g>=0?'#15965a':'#d23b4a')+'">'+(gp>=0?'+':'')+gp.toFixed(2)+'%</b><br>'+(gp>=10?'“ขอบคุณที่เชื่อใจกันนะ!” 🥰':gp>=0?'“จะพยายามต่อไป!” 💪':'“ขอโทษที่ทำให้ติดลบ จะสู้ใหม่” 🥲')+'</div>'; })()
-   +'<div style="display:flex;gap:6px;margin:10px 0 0"><button class="btn alt" id="ppr" style="flex:1">🔮 ทายพรุ่งนี้</button><a class="btn alt" href="portfolio.html?add='+encodeURIComponent(d.t)+'" style="flex:1;text-align:center;text-decoration:none">📒 ซื้อแล้ว</a><button class="btn alt" id="pgf" style="flex:1">🎁 ส่งให้เพื่อน</button></div>'
-   +'<details id="plv" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:var(--sv-accent)">⚖️ ตาชั่งกราฟ · 🛡️ ด่านรับ · หุ้นประเภทไหน</summary><div id="plvb" style="font-size:12px;opacity:.7">กำลังโหลด…</div></details>'
-   +'<details id="pdia" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:var(--sv-accent)">📔 ไดอารี่ 7 วันที่ผ่านมา</summary><div id="pdiab" style="font-size:12px;opacity:.7">กำลังเปิดไดอารี่…</div></details>'
-   +'<details style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:var(--sv-accent)">📊 ดูข้อมูลแบบนักลงทุน</summary>'
+   /* ชั้น 2: สายจริงจัง (พับไว้ แตะเปิดได้ใน 1 ครั้ง) */
+   +'<div class="pdeep">'
+   +'<details class="pdx"><summary>💪 สุขภาพของบริษัท <small>รายได้ กำไร หนี้ แบบเข้าใจง่าย</small></summary>'+easyBars(d)+'</details>'
+   +'<details class="pdx" id="plv"><summary>⚖️ ตาชั่งกราฟ · 🛡️ ด่านรับ · แผนเก็บกำไร <small>สายกราฟ · เส้น 200 วัน · หุ้นประเภทไหน</small></summary><div id="plvb" style="font-size:12px;opacity:.7">กำลังโหลด…</div></details>'
+   +'<details class="pdx" id="pdia"><summary>📔 ไดอารี่ 7 วันที่ผ่านมา</summary><div id="pdiab" style="font-size:12px;opacity:.7">กำลังเปิดไดอารี่…</div></details>'
+   +'<details class="pdx"><summary>📊 ดูข้อมูลแบบนักลงทุน</summary>'
    +'<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--sv-muted);margin:8px 0"><span>'+(d.pwRank?'อันดับ #'+d.pwRank+' จาก '+P.PWN:'')+'</span><span>PWR '+n0(d.pw)+' <span class="tb t'+TCLS(d.tier)+'">'+d.tier+'</span></span></div>'
    +(w&&w.plans&&map==='city'?'<div style="font-size:12px;line-height:1.6;margin:0 0 8px">'+w.plans.slice(0,3).map(x=>plName(x[0])+' — '+x[1]).join('<br>')+'</div>':'')
    +lifeBarsHTML(d,true)
@@ -994,7 +1006,11 @@ function openP(d){
    +(()=>{ const rs=relsFor(d.t).filter(r=>DATA.some(x=>x.t===r.other)); if(!rs.length) return ''; const f=rs.filter(r=>r.type==='f'), r=rs.filter(r=>r.type==='r'); const li=a=>a.map(x=>'<span title="'+x.note+'" style="border-bottom:1px dotted;cursor:help">'+x.other+'</span>').join(', ');
      return '<div style="font-size:12.5px;line-height:1.6;margin:8px 0">'+(f.length?'🤝 <b>เพื่อนซี้:</b> '+li(f):'')+(f.length&&r.length?'<br>':'')+(r.length?'⚔️ <b>คู่ปรับ:</b> '+li(r):'')+'</div>'; })()
    +'<div style="margin-top:8px"><b style="font-size:13px">📰 ข่าวล่าสุด (ภาษาอังกฤษ)</b><div id="pnews" style="font-size:12px;opacity:.7">กำลังโหลด…</div></div></details>'
-   +'<div class="acts"><a class="btn" href="./#'+encodeURIComponent(d.t)+'"><i>📈</i>กราฟ</a><button class="btn alt" id="pa"><i>✨</i>โชว์ท่า</button>'+(map==='city'&&HQ_AT[d.t]&&HQ_AT[d.t].open?'<button class="btn alt" id="phq"><i>📍</i>บริษัท</button>':'')+'<button class="btn alt" id="pf"><i>'+(inHome?'★':'☆')+'</i>'+(inHome?'เลิกติดดาว':'ติดดาว')+'</button><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
+   +'</div>'
+   +'<div class="pmini"><button type="button" id="ppr">🔮 ทายพรุ่งนี้</button><button type="button" id="pa">✨ โชว์ท่า</button>'+(map==='city'&&HQ_AT[d.t]&&HQ_AT[d.t].open?'<button type="button" id="phq">📍 บริษัท</button>':'')+'<a href="./#'+encodeURIComponent(d.t)+'">📈 กราฟเต็ม</a></div>'
+   +'<div class="acts pacts"><button class="btn'+(inHome?'':' alt')+'" id="pf" aria-pressed="'+inHome+'"><i>'+(inHome?'★':'☆')+'</i>'+(inHome?'ติดดาวแล้ว':'ติดดาว')+'</button>'
+   +'<a class="btn alt" href="portfolio.html?add='+encodeURIComponent(d.t)+'"><i>📒</i>'+((window.VIEW?null:PF.held(d.t))?'ถืออยู่ ✓':'ถืออยู่')+'</a>'
+   +'<button class="btn alt" id="pgf"><i>🔗</i>แชร์</button><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#px').focus();
   loadNews(d.t).then(n=>{ const b=document.getElementById('pnews'); if(b){ b.style.cssText=''; b.innerHTML=newsListHTML(n,3); } });
   $('#ppr').onclick=()=>predict(d.t,roleOf(d)+' ('+d.t+')',d.px); $('#pgf').onclick=()=>copyText(shareLink('gift='+encodeURIComponent(d.t)));
@@ -1288,7 +1304,7 @@ function phoneNotes(all){ const N=[], t=menuTodo(), o=onbState();
 /* แจ้งเตือนที่ปัดทิ้ง: จำไว้ตามรหัส (ถ้าเรื่องเปลี่ยน เช่นจดหมายเพิ่ม รหัสเปลี่ยน ก็เด้งใหม่) */
 function phDis(){ try{ return JSON.parse(localStorage.getItem('phDis')||'[]'); }catch(e){ return []; } }
 function phDismiss(id){ const a=phDis().concat([id]).slice(-60); try{ localStorage.setItem('phDis',JSON.stringify(a)); }catch(e){} }
-function phoneBadge(){ const b=document.getElementById('phoneBtn'); let N=[]; try{ N=phoneNotes(); }catch(e){} if(b){ const c=b.querySelector('.cnt'); if(c){ c.textContent=N.length; c.hidden=!N.length; } const pn=b.querySelector('.pkn'); if(pn) pn.innerHTML=N.slice(0,2).map(n=>'<i>'+n.e+'</i>').join('')+(N.length>2?'<i>+'+(N.length-2)+'</i>':''); }
+function phoneBadge(){ const b=document.getElementById('phoneBtn'); let N=[]; try{ N=phoneNotes(); }catch(e){} if(window.SVNAV) SVNAV.badge('feed',N.length); if(b){ const c=b.querySelector('.cnt'); if(c){ c.textContent=N.length; c.hidden=!N.length; } const pn=b.querySelector('.pkn'); if(pn) pn.innerHTML=N.slice(0,2).map(n=>'<i>'+n.e+'</i>').join('')+(N.length>2?'<i>+'+(N.length-2)+'</i>':''); }
   // แจ้งเตือนใหม่ที่ไม่เคยเห็น: เด้งแบนเนอร์จากขอบบน (ไม่เด้งตอนมือถือเปิดอยู่ / มีหน้าต่างอื่นเปิด)
   let seen=[]; try{ seen=JSON.parse(localStorage.getItem('phSeen')||'[]'); }catch(e){}
   const fresh=N.filter(n=>!seen.includes(n.id)); if(!fresh.length) return;
@@ -1438,7 +1454,7 @@ function heatOverlay(){ const fx=$('#fxl'); if(!fx) return; let s=fx.querySelect
     if(q.open){ const m=iso(c.gx+c.W/2,c.gy+c.D/2,0), txt=(d.chg>0?'+':'')+d.chg.toFixed(1)+'%', w=txt.length*15+22;
       h+='<g transform="translate('+m[0].toFixed(0)+','+(m[1]+28).toFixed(0)+')"><rect x="'+(-w/2)+'" y="-17" width="'+w+'" height="34" rx="17" fill="'+(d.chg>=0?'#138a4c':'#c62f2f')+'"/><text y="7" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">'+txt+'</text></g>'; } });
   s.innerHTML=h; fx.appendChild(s); }
-function heatToggle(){ window.HEAT_ON=!window.HEAT_ON; heatOverlay(); const b=$('#heatBtn'); if(b){ b.setAttribute('aria-pressed',window.HEAT_ON); b.classList.toggle('on',window.HEAT_ON); }
+function heatToggle(){ window.HEAT_ON=!window.HEAT_ON; heatOverlay(); { const f=$('#heatFab'); if(f){ f.classList.toggle('on',!!window.HEAT_ON); f.setAttribute('aria-pressed',!!window.HEAT_ON); } } const b=$('#heatBtn'); if(b){ b.setAttribute('aria-pressed',window.HEAT_ON); b.classList.toggle('on',window.HEAT_ON); }
   if(window.HEAT_ON){ const m='🌡️ สีวันนี้: เขียว = ขึ้น · แดง = ลง (ยิ่งเข้มยิ่งแรง)'; if(window.UIQ) UIQ.toast(m); } window.track&&track('heatmode'); }
 /* 🥊 ศึกสุดสัปดาห์: ตลาดปิด (เสาร์-อาทิตย์ตามเวลานิวยอร์ก) จับคู่ปรับจริง 1 คู่ต่อสัปดาห์ ชกด้วยตัวเลขพื้นฐานจากราคาปิดวันศุกร์ */
 function arenaPair(){ const my=MY_T(), wk=(()=>{ const d=new Date(feedSession()+'T12:00:00Z'); return Math.floor(d/6048e5); })(), BY=socNet().BY, L=[];
@@ -1728,7 +1744,7 @@ function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Dat
   if(fresh||page==='lock'||page==='home'){ PH_STACK=[]; PH_SCROLL={}; } if(PH_STACK[PH_STACK.length-1]!==page) PH_STACK.push(page); if(PH_STACK.length>30) PH_STACK.shift(); bkLater();
   if(fresh){ el=document.createElement('div'); el.id='phone'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','มือถือ'); el.innerHTML='<div class="phbg"></div><div class="phdev"><div class="phnotch"></div><div class="phscr"></div></div>'; document.body.appendChild(el);
     el.querySelector('.phbg').onclick=()=>{ PH_RET=null; closePhone(); }; requestAnimationFrame(()=>el.classList.add('on')); if(typeof sfx==='function') sfx('pop'); }
-  const scr=el.querySelector('.phscr'); scr.style.background=wp; scr.dataset.p=page;
+  const scr=el.querySelector('.phscr'); scr.style.background=wp; scr.dataset.p=page; if(window.SVNAV) SVNAV.active(/^feed/.test(page)?'feed':page==='alerts'?'my':'city');
   const tm=now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}), coin=COIN.get(), st=LSget('streak',{n:0});
   const bar='<div class="phstat"><b>'+tm+'</b><span>🪙 '+coin+' · 🔥 '+(st.n||0)+'</span></div><button type="button" class="phx" aria-label="ปิด">✕</button>';
   if(page==='lock'){ const N=phoneNotes();
@@ -1824,22 +1840,23 @@ function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Dat
 /* ◀️ ปุ่มย้อนกลับของมือถือ/เบราว์เซอร์: ย้อนทีละชั้นภายในเกม (โพสต์ → ฟีด → หน้าแรกมือถือ → ปิดมือถือ) ไม่หลุดออกไปหน้าอื่น
    วิธี: นับจำนวน "ชั้น" ที่เปิดอยู่ แล้วให้ประวัติของเบราว์เซอร์มีรายการเท่ากันเสมอ */
 var BK={n:0,ign:0,busy:false}, BK_T=null; window.__BK=BK;
-function bkDepth(){ let n=0; ['wrap','fight','mzoom','story'].forEach(id=>{ const e=document.getElementById(id); if(e&&!e.classList.contains('out')) n++; });
+function bkDepth(){ let n=(window.SVNAV&&SVNAV.isOn())?1:0; ['wrap','fight','mzoom','story'].forEach(id=>{ const e=document.getElementById(id); if(e&&!e.classList.contains('out')) n++; });
   if($('#modal')&&$('#modal').classList.contains('on')) n++;
   const ph=document.getElementById('phone'); if(ph&&!ph.classList.contains('out')) n+=Math.max(1,PH_STACK.length); return n; }
 function bkSync(){ if(BK.busy) return; if(BK.ign>0){ bkLater(); return; } const d=bkDepth();
   while(BK.n<d){ try{ history.pushState({bk:BK.n+1},''); }catch(e){ break; } BK.n++; }
   if(BK.n>d){ const k=BK.n-d; BK.n=d; BK.ign+=1; try{ history.go(-k); }catch(e){ BK.ign--; } } }
 function bkLater(){ clearTimeout(BK_T); BK_T=setTimeout(bkSync,80); }
-new MutationObserver(bkLater).observe(document.body,{childList:true});
+new MutationObserver(bkLater).observe(document.body,{childList:true}); addEventListener('svnav',bkLater);
 new MutationObserver(bkLater).observe($('#modal'),{attributes:true,attributeFilter:['class']});
 window.addEventListener('popstate',()=>{ if(BK.ign>0){ BK.ign--; bkLater(); return; } if(BK.n<=0) return; BK.n--; BK.busy=true;
   const q=s=>document.querySelector(s), click=s=>{ const b=q(s); if(b){ b.click(); return true; } return false; };
   const ph=q('#phone'), mOn=$('#modal').classList.contains('on'), phTop=ph&&(!mOn||+getComputedStyle(ph).zIndex>=+getComputedStyle($('#modal')).zIndex);
+  if(window.SVNAV&&SVNAV.isOn()){ SVNAV.close(); setTimeout(()=>{ BK.busy=false; BK.n=Math.min(BK.n,bkDepth()); bkSync(); },200); return; }
   const ok=(q('#wrap')&&click('#wrap .stx'))||(q('#fight')&&click('#fight .itx'))||(q('#mzoom')&&click('#mzoom .mzx'))||(q('#story')&&click('#story .stx'));
   if(!ok){ if(phTop){ if(PH_STACK.length>1){ PH_STACK.pop(); const prev=PH_STACK.pop(); openPhone(prev||'home'); } else { PH_RET=null; closePhone(); } } else if(mOn) closeP(); else if(ph) closePhone(); }
   setTimeout(()=>{ BK.busy=false; BK.n=Math.min(BK.n,bkDepth()); bkSync(); },260); });
-function closePhone(now){ const el=document.getElementById('phone'); if(!el) return; if(now){ el.remove(); return; } el.classList.remove('on'); el.classList.add('out'); setTimeout(()=>el.remove(),220); }
+function closePhone(now){ const el=document.getElementById('phone'); if(!el) return; if(window.SVNAV) SVNAV.active('city'); if(now){ el.remove(); return; } el.classList.remove('on'); el.classList.add('out'); setTimeout(()=>el.remove(),220); }
 addEventListener('keydown',e=>{ if(e.key==='Escape') closePhone(); });
 /* 📱 มือถือโผล่จากมุมขวาล่าง (แตะ/ปัดขึ้นเพื่อยกขึ้นมา) + 🪙 แถบสถานะมุมขวาบน */
 (function(){ const pk=document.createElement('button'); pk.type='button'; pk.id='phoneBtn'; pk.className='phpeek'; pk.setAttribute('aria-label','มือถือ (เมนูและแจ้งเตือน)');
@@ -1884,6 +1901,22 @@ function openTour(i){ i=i||0; const t=TOUR[i], last=i===TOUR.length-1;
   $('#modal').classList.add('on'); $('#tnext').focus();
   const done=()=>{ try{ localStorage.setItem('tour1','1'); }catch(e){} closeP(); };
   $('#tnext').onclick=()=>last?done():openTour(i+1); $('#tskip').onclick=()=>last?openTour(0):done(); }
+function openSearch(){ const nav=$('#citynav select'), opts=nav?[...nav.options].filter(o=>o.value):[];
+  $('#modal').innerHTML='<div class="glass pop svsearch"><h2 style="margin:0 0 8px;font-size:18px">🔍 ค้นหาในหมู่บ้าน</h2>'
+   +'<input id="sq" type="search" autocomplete="off" placeholder="ชื่อหุ้นหรือบริษัท เช่น NVDA" aria-label="ค้นหาหุ้น">'
+   +'<div id="sres" class="sres"></div>'
+   +(opts.length?'<h3 style="margin:12px 0 6px;font-size:13px;color:var(--sv-muted)">📍 ไปที่เมือง</h3><div class="scity">'+opts.map(o=>'<button type="button" data-v="'+o.value+'">'+o.textContent+'</button>').join('')+'</div>':'')
+   +'<div class="acts"><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
+  $('#modal').classList.add('on'); $('#px').onclick=closeP;
+  const q=$('#sq'), R=$('#sres');
+  const draw=()=>{ const v=q.value.trim().toUpperCase(); if(!v){ R.innerHTML='<div class="shint">พิมพ์อย่างน้อย 1 ตัวอักษร · แตะผลลัพธ์เพื่อเปิดการ์ดหุ้น</div>'; return; }
+    const L=DATA.map(d=>{ const P0=personaOf(d), nm=(d.n||'').toUpperCase(), rl=((P0&&P0.role)||'').toUpperCase(); const sc=d.t===v?0:d.t.startsWith(v)?1:nm.startsWith(v)?2:(nm.includes(v)||rl.includes(v))?3:9; return [sc,d,P0]; }).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||(b[1].mc||0)-(a[1].mc||0)).slice(0,8);
+    R.innerHTML=L.length?L.map(([,d,P0])=>'<button type="button" class="sr" data-t="'+d.t+'"><b>'+d.t+'</b><span>'+(P0?P0.role+' · ':'')+d.n+'</span>'+(d.chg==null?'':'<em class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'+':'')+d.chg.toFixed(2)+'%</em>')+'</button>').join(''):'<div class="shint">ไม่เจอหุ้นที่ตรงกับ "'+q.value.replace(/[<>&"]/g,'')+'"</div>';
+    R.querySelectorAll('.sr').forEach(b=>b.onclick=()=>{ const d=DATA.find(x=>x.t===b.dataset.t); if(d) openP(d); }); };
+  q.oninput=draw; draw(); setTimeout(()=>{ try{ q.focus({preventScroll:true}); }catch(e){} },250);
+  $('#modal').querySelectorAll('.scity button').forEach(b=>b.onclick=()=>{ closeP(); if(map!=='city') show('city'); setTimeout(()=>{ const s=$('#citynav select'); if(s){ s.value=b.dataset.v; s.onchange({target:s}); } },map==='city'?180:600); }); }
+/* แผ่นสไลด์จากล่างบนมือถือ: ปัดลงที่หัวการ์ดเพื่อปิด */
+new MutationObserver(()=>{ const m=$('#modal'), p=m.firstElementChild; if(!m.classList.contains('on')||!p||p.dataset.sw||!window.SVNAV||innerWidth>700) return; p.dataset.sw=1; SVNAV.dragClose(p,()=>{ const x=p.querySelector('#px'); if(x) x.click(); else closeP(); }); }).observe($('#modal'),{attributes:true,attributeFilter:['class'],childList:true});
 function closeP(){ const m=$('#modal'); if(!m.classList.contains('on')||m.classList.contains('out')) return; const el=m.firstElementChild; m.classList.add('out'); setTimeout(()=>{ m.classList.remove('out'); if(m.firstElementChild===el) m.classList.remove('on'); },170); }   // ปิดแบบนุ่ม (ถ้ามีหน้าต่างใหม่เปิดต่อทันที จะไม่ปิดทับ)
 $('#modal').onclick=e=>{ if(e.target.id==='modal') closeP(); };
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeP(); });
@@ -2061,7 +2094,17 @@ function applySky(){ SKY=applyTint(); const el=document.getElementById('skytint'
   document.documentElement.style.setProperty('--ct',ct); const ttl=document.getElementById('msub'); if(ttl&&!/🕒/.test(ttl.textContent)) ttl.textContent+=' · 🕒 '+SKY.label; }
 applySky(); setInterval(()=>{ applySky(); },60000);
 setInterval(()=>{ const m=map; if(m==='city'){ /* เมืองไม่เปลี่ยนตามเวลา ไม่ต้องวาดใหม่ */ } else if(m==='home'){ rerenderHome(); } else $('#scene').innerHTML=hallScene(); },300000);
+const SV_H0=window.SV_HASH0||location.hash.slice(1);   // hash ตอนเปิดหน้า (nav.js จำไว้ก่อนเกมเปลี่ยน)
 show(location.hash==='#hall'?'hall':location.hash==='#home'?'home':'city');
+/* 🧭 ทางเข้าจากแท็บด้านล่าง (nav.js) และลิงก์ home.html#feed / #my / … จากหน้าอื่น */
+window.SVHOME={ go(k){ const ph=()=>{ const m=$('#modal'); if(m.classList.contains('on')) closeP(); };
+  const A={ city:()=>{ ph(); if(document.getElementById('phone')) closePhone(); if(map!=='city') show('city'); },
+    home:()=>{ ph(); if(document.getElementById('phone')) closePhone(); show('home'); }, hall:()=>{ ph(); if(document.getElementById('phone')) closePhone(); show('hall'); },
+    feed:()=>{ ph(); openPhone('feed'); }, my:()=>{ ph(); openPhone('alerts'); }, world:()=>{ ph(); openPhone('world'); }, set:()=>{ ph(); openPhone('set'); },
+    wrap:()=>{ ph(); openWrapped(); }, school:()=>{ ph(); phOpenApp('learn'); }, tour:()=>{ ph(); if(document.getElementById('phone')) closePhone(); openTour(0); }, search:()=>openSearch() };
+  if(!A[k]) return false; window.track&&track('tab-'+k); A[k](); return true; } };
+function svHash(ms,h){ h=h||location.hash.slice(1); if(/^(feed|my|world|wrap|school|tour|set)$/.test(h)){ try{ if(location.hash.slice(1)===h) history.replaceState(null,'',location.pathname+location.search+'#city'); }catch(e){} setTimeout(()=>SVHOME.go(h),ms); } }
+svHash(900,SV_H0); addEventListener('hashchange',()=>svHash(0));
 { const sp=document.getElementById('splash'); if(sp){ sp.classList.add('bye'); setTimeout(()=>sp.remove(),600); } }
 setTimeout(onbStart,2600);
 loop();
