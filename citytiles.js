@@ -49,9 +49,11 @@ function ctDraw(){ if(!CT.on) return; const now0=performance.now();
   CT_DL=now0; ctDrawNow(); }
 function ctDrawNow(){ if(!CT.on) return; const f=cityFit(), L=ctLevel(f.s), r=CT_LV[L], T=CT_P/r, m=T*.4;
   const x0=(-f.ox)/f.s-m, y0=(-f.oy)/f.s-m, x1=(innerWidth-f.ox)/f.s+m, y1=(innerHeight-f.oy)/f.s+m, now=performance.now();
-  CT.cache.forEach(t=>{ const v=t.x1>=x0&&t.x0<=x1&&t.y1>=y0&&t.y0<=y1&&t.L<=L+1&&t.L>=L-2; if(v!==t.v){ t.v=v; t.c.style.display=v?'':'none'; } if(v) t.last=now; });
   const need=[], cx=(x0+x1)/2, cy=(y0+y1)/2;
   for(let i=Math.max(0,Math.floor(x0/T));i<=Math.floor(Math.min(CW,x1)/T);i++) for(let j=Math.max(0,Math.floor(y0/T));j<=Math.floor(Math.min(CH,y1)/T);j++){ const k=L+':'+i+':'+j; if(!CT.cache.has(k)) need.push({k,L,i,j,d:Math.hypot((i+.5)*T-cx,(j+.5)*T-cy)}); }
+  // กันภาพกระพริบตอนซูม/เลื่อน: แผ่นที่วาดไว้แล้วแต่คนละระดับซูม ยังโชว์ต่อจนกว่าแผ่นของระดับใหม่จะวาดครบ (แผ่นคมกว่าอยู่ชั้นบนอยู่แล้ว)
+  const busy=need.length>0||document.body.classList.contains('panning');
+  CT.cache.forEach(t=>{ const inView=t.x1>=x0&&t.x0<=x1&&t.y1>=y0&&t.y0<=y1, v=inView&&t.L>=L-2&&(t.L<=L+1||busy); if(v!==t.v){ t.v=v; t.c.style.display=v?'':'none'; } if(v) t.last=now; });
   if(L!==CT.L){ CT.L=L; CT_LT=performance.now(); }
   need.sort((a,b)=>a.d-b.d); CT.queue=need; ctPump();
   if(!need.length&&!CT.ready){ CT.ready=true; if(CT.svg){ CT.svg.style.visibility='hidden'; CT.svg.classList.add('ctdone'); } } }
@@ -65,7 +67,7 @@ async function ctPump(){ if(CT.busy) return; CT.busy=true; let did=0;
       CT.box.appendChild(ctPlace(c,x,y,T,T,1+q.L)); CT.cache.set(q.k,{c,L:q.L,x0:x,y0:y,x1:x+T,y1:y+T,v:true,last:performance.now()}); did++; ctEvict();
       await new Promise(res=>requestAnimationFrame(res)); } }
   finally{ CT.busy=false; }
-  if(did&&CT.on&&!CT.queue.length) ctDrawNow(); }
+  if(CT.on&&!CT.queue.length) setTimeout(()=>{ if(CT.on&&!CT.busy&&!document.body.classList.contains('panning')) ctDrawNow(); },did?0:250); }
 function ctEvict(){ const max=CT_MAX(); if(CT.cache.size<=max) return; [...CT.cache.entries()].filter(([k,t])=>!t.v).sort((a,b)=>(a[1].L===CT.L)-(b[1].L===CT.L)||a[1].last-b[1].last).slice(0,CT.cache.size-max).forEach(([k,t])=>{ ctFree(t.c); CT.cache.delete(k); }); }
 function ctInvalidate(x0,y0,x1,y1){ if(!CT.on) return; [...CT.cache.entries()].forEach(([k,t])=>{ if(t.x1>=x0&&t.x0<=x1&&t.y1>=y0&&t.y0<=y1){ ctFree(t.c); CT.cache.delete(k); } }); ctDraw(); }
 function ctHideEl(el,on){ if(!CT.idx) return; const it=CT.idx.items.find(x=>x.el===el); if(!it) return; if(on) CT.hidden.add(el); else CT.hidden.delete(el); ctInvalidate(it.x0,it.y0,it.x1,it.y1); }

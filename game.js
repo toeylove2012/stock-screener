@@ -929,7 +929,9 @@ function panCity(dx,dy){ CITY_PX+=dx; CITY_PY+=dy; positionCity(); placeLabel();
 (function(){ const P=new Map(); let d0=0;
   const two=()=>{ const [a,b]=[...P.values()]; return [Math.hypot(a[0]-b[0],a[1]-b[1]),(a[0]+b[0])/2,(a[1]+b[1])/2]; };
   world.addEventListener('pointerdown',e=>{ if(e.pointerType!=='touch'||map!=='city') return; P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size===2){ d0=two()[0]; window.__PINCH=true; } });
-  addEventListener('pointermove',e=>{ if(!P.has(e.pointerId)) return; P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size<2||!d0) return; const [d,cx,cy]=two(), f=d/d0; if(Math.abs(f-1)>.03){ zoomCity(f,cx,cy); placeLabel(); d0=d; } });
+  let raf=0;   // ซูมไม่เกินเฟรมละครั้ง (นิ้วส่งตำแหน่งถี่กว่าจอวาด)
+  addEventListener('pointermove',e=>{ if(!P.has(e.pointerId)) return; P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size<2||!d0||raf) return;
+    raf=requestAnimationFrame(()=>{ raf=0; if(P.size<2||!d0) return; const [d,cx,cy]=two(), f=d/d0; if(Math.abs(f-1)>.02){ zoomCity(f,cx,cy); placeLabel(); d0=d; } }); });
   const up=e=>{ P.delete(e.pointerId); if(P.size<2){ d0=0; if(!P.size) setTimeout(()=>{ window.__PINCH=false; },60); } };
   addEventListener('pointerup',up); addEventListener('pointercancel',up); })();
 /* ---------- maps ---------- */
