@@ -933,7 +933,24 @@ function panCity(dx,dy){ CITY_PX+=dx; CITY_PY+=dy; positionCity(); placeLabel();
   const up=e=>{ P.delete(e.pointerId); if(P.size<2){ d0=0; if(!P.size) setTimeout(()=>{ window.__PINCH=false; },60); } };
   addEventListener('pointerup',up); addEventListener('pointercancel',up); })();
 /* ---------- maps ---------- */
-function show(m){
+/* ===== 5 วินาทีแรก: ฟองคำพูดของหุ้นเด่นวันนี้ 1 ตัว (แตะ = เปิดการ์ด) + ปุ่ม Wrapped · วางใต้แถบตลาด ไม่บังกลางฉาก ===== */
+function heroPick(){ const big=DATA.filter(d=>d.chg!=null&&d.mc).sort((a,b)=>b.mc-a.mc).slice(0,120); return big.sort((a,b)=>Math.abs(b.chg)-Math.abs(a.chg))[0]||null; }
+function heroLine(d){ try{ const rv=typeof relsFor==='function'?relsFor(d.t).filter(r=>r.type==='r').map(r=>DATA.find(x=>x.t===r.other)).filter(Boolean)[0]:null;
+    if(rv){ const b=banter(d,rv); if(b&&b[0]&&!/\d{3,}/.test(b[0])) return '<i class="hto">ถึง '+rv.t+':</i> '+b[0].replace(/^[⚔️🤝]+\s*/u,''); } }catch(e){}
+  return moodLine(d); }
+function heroStart(){ if(window.VIEW||document.getElementById('svhero')) return; const d=heroPick(), today=new Date().toISOString().slice(0,10), H=LSget('hero',{});
+  const showWrap=typeof wrapSeason==='function'&&wrapSeason()&&!LSget('wrapSeen',0), showBub=d&&H.d!==today;
+  if(!showWrap&&!showBub) return;
+  const P0=d&&personaOf(d), fresh=!localStorage.getItem('coach')&&!localStorage.getItem('tour1');
+  const el=document.createElement('div'); el.id='svhero'; el.hidden=map!=='city';
+  el.innerHTML=(showBub?'<div class="hrow"><button type="button" class="hbub" id="hbub" aria-label="เปิดการ์ด '+d.t+'"><span class="hav">'+charSVG(d)+'</span><span class="htx"><b>'+(P0?P0.role:d.t)+' <em class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'+':'')+d.chg.toFixed(1)+'%</em></b><span>'+heroLine(d)+'</span>'+(fresh?'<small>แตะเพื่อทำความรู้จัก ›</small>':'')+'</span></button><button type="button" class="hx" id="hbx" aria-label="ซ่อนฟองคำพูด">✕</button></div>':'')
+    +(showWrap?'<button type="button" class="hwrap" id="hwrap">🎁 <b>Wrapped '+WRAP_Y+'</b> สรุปปีของคุณ ›</button>':'');
+  document.body.appendChild(el);
+  const done=()=>{ LSset('hero',{d:today}); const r=el.querySelector('.hrow'); if(r) r.remove(); if(!el.children.length) el.remove(); };
+  const b=el.querySelector('#hbub'); if(b) b.onclick=()=>{ window.track&&track('hero-open'); done(); openP(d); };
+  const x=el.querySelector('#hbx'); if(x) x.onclick=done;
+  const w=el.querySelector('#hwrap'); if(w) w.onclick=()=>{ window.track&&track('hero-wrap'); w.remove(); if(!el.children.length) el.remove(); openWrapped(); }; }
+function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden=m!=='city'; }
   map=m; if(typeof sndScene==='function') sndScene(m); document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
   $('#emptyBox').innerHTML='';
   let list;
@@ -2085,7 +2102,8 @@ function coachDraw(s){ let el=document.getElementById('coach'); if(!el){ el=docu
   place(); window.COACH_T=setInterval(place,200); }
 
 { const q=new URLSearchParams(location.search); if(q.get('friend')) setTimeout(()=>visitFriend(q.get('friend')),900); else if(q.get('gift')) setTimeout(()=>giftOffer(q.get('gift')),1200); }
-try{ if(!localStorage.getItem('tour1')&&!localStorage.getItem('coach')) setTimeout(()=>{ if(!$('#modal').classList.contains('on')&&!window.VIEW) coachStart(); },1500); }catch(e){}
+/* ครั้งแรก: ไม่เด้งไกด์สอนเล่นทับฉาก ให้หมู่บ้านนำสายตาเอง (ฟองคำพูดหุ้นเด่น + Wrapped) · ไกด์ยังเปิดได้จาก เพิ่มเติม › วิธีเล่น */
+setTimeout(heroStart,2800);   // หลังป้ายเช็กอินรายวันหายไป จะได้ไม่ทับกัน
 $('#roomBtn').onclick=()=>openRoom(0);
 $('#mornBtn').onclick=()=>{ if(!openMorning()){ myCardsEmpty(); return; } if(false){ $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 6px">📰 ข่าวเช้า</h2><p>ยังไม่มีข่าวของหุ้นในบ้าน ลองกด ⭐ เพิ่มหุ้นก่อน</p><button class="btn alt" id="px">ปิด</button></div>'; $('#modal').classList.add('on'); $('#px').onclick=closeP; } };
 setInterval(showToast,75000); setTimeout(showToast,12000);
@@ -2101,7 +2119,7 @@ window.SVHOME={ go(k){ const ph=()=>{ const m=$('#modal'); if(m.classList.contai
   const A={ city:()=>{ ph(); if(document.getElementById('phone')) closePhone(); if(map!=='city') show('city'); },
     home:()=>{ ph(); if(document.getElementById('phone')) closePhone(); show('home'); }, hall:()=>{ ph(); if(document.getElementById('phone')) closePhone(); show('hall'); },
     feed:()=>{ ph(); openPhone('feed'); }, my:()=>{ ph(); openPhone('alerts'); }, world:()=>{ ph(); openPhone('world'); }, set:()=>{ ph(); openPhone('set'); },
-    wrap:()=>{ ph(); openWrapped(); }, school:()=>{ ph(); phOpenApp('learn'); }, tour:()=>{ ph(); if(document.getElementById('phone')) closePhone(); openTour(0); }, search:()=>openSearch() };
+    wrap:()=>{ ph(); openWrapped(); }, school:()=>{ ph(); phOpenApp('learn'); }, tour:()=>{ ph(); coachStart(); }, search:()=>openSearch() };
   if(!A[k]) return false; window.track&&track('tab-'+k); A[k](); return true; } };
 function svHash(ms,h){ h=h||location.hash.slice(1); if(/^(feed|my|world|wrap|school|tour|set)$/.test(h)){ try{ if(location.hash.slice(1)===h) history.replaceState(null,'',location.pathname+location.search+'#city'); }catch(e){} setTimeout(()=>SVHOME.go(h),ms); } }
 svHash(900,SV_H0); addEventListener('hashchange',()=>svHash(0));

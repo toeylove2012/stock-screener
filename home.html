@@ -819,6 +819,26 @@ body.yedit .yo{cursor:grab}body.yedit .yo:hover{filter:brightness(1.08)}.yo.drag
   #phone{bottom:calc(64px + var(--sv-safe-b));padding-bottom:6px}   /* มือถือในเกมจบเหนือแท็บล่าง */
 }
 @keyframes svup{from{transform:translateY(100%)}to{transform:none}}
+
+/* ===== 5 วินาทีแรก ===== */
+#svhero{position:fixed;left:12px;top:calc(var(--hero-top,112px) + env(safe-area-inset-top,0px));z-index:52;display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:min(330px,calc(100vw - 24px));pointer-events:none}
+#svhero[hidden]{display:none}
+#svhero>*{pointer-events:auto}
+#svhero .hbub{position:relative;display:flex;gap:10px;align-items:center;text-align:left;font:inherit;border:0;cursor:pointer;background:var(--sv-surface);color:var(--sv-ink);border-radius:var(--sv-r-lg) var(--sv-r-lg) var(--sv-r-lg) 6px;padding:8px 30px 8px 8px;box-shadow:var(--sv-shadow);animation:hin .45s cubic-bezier(.2,1.2,.4,1) both}
+#svhero .hav{flex:0 0 48px;width:48px;height:48px;border-radius:50%;background:var(--sv-accent-2);overflow:hidden;display:flex;align-items:center;justify-content:center}
+#svhero .hav .ch,#svhero .hav svg{width:60px;height:60px;margin-top:8px}
+#svhero .htx{display:flex;flex-direction:column;gap:1px;min-width:0}
+#svhero .htx b{font-size:13.5px;font-weight:800}#svhero .htx b em{font-style:normal;font-variant-numeric:tabular-nums;font-size:12px;margin-left:4px}
+#svhero .htx b em.up{color:var(--sv-up)}#svhero .htx b em.dn{color:var(--sv-dn)}
+#svhero .htx>span{font-size:12.5px;line-height:1.4;color:var(--sv-ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#svhero .hto{font-style:normal;font-weight:700;color:var(--sv-muted)}
+#svhero .htx small{font-size:11px;font-weight:700;color:var(--sv-accent);margin-top:2px}
+#svhero .hrow{position:relative}
+#svhero .hx{position:absolute;top:2px;right:2px;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:var(--sv-faint);font-size:12px;cursor:pointer}
+#svhero .hwrap{font:inherit;font-size:12.5px;font-weight:700;border:0;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--sv-accent),#9b7bff);border-radius:var(--sv-r-pill);padding:8px 14px;box-shadow:var(--sv-shadow);animation:hin .45s .15s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes hin{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
+html.lite #svhero .hbub,html.lite #svhero .hwrap{animation:none}
+@media (min-width:701px){#svhero{--hero-top:132px}}
 </style>
 </head>
 <body>
