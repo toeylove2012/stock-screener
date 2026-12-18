@@ -1759,7 +1759,7 @@ function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Dat
     if(kind==='feed'||kind==='feedmine') html=feedHTML(kind==='feedmine');
     else if(kind==='chats'){ title='💬 แชท'; html=chatsHTML(); }
     else if(kind==='hub'){ title=arg==='intro'?'🎙️ หุ้นแนะนำตัว':(HUBS[arg]||[''])[0]; html=hubHTML(arg); }
-    else if(kind==='world'){ title='🌍 ภาพรวมโลกวันนี้'; html=window.WORLD?WORLD.overviewHTML({mac:(J.macro&&J.macro.num)||{},my:myStocks()}):''; }
+    else if(kind==='world'){ title='🌍 ภาพรวมโลกวันนี้'; html=window.WORLD?WORLD.overviewHTML({mac:(J.macro&&J.macro.num)||{},my:myStocks(),all:J.stocks}):''; }
     else if(kind==='alerts'){ title='🔔 หุ้นของฉันวันนี้'; html=window.WORLD?WORLD.alertsHTML(myAlerts(),0,{none:!myStocks().length,cta:'<a href="index.html">ไปเลือกหุ้นในตาราง ›</a>'}):''; }
     else if(kind==='heat'){ title='🗺️ แผนที่ร้อน-หนาว'; html='<div id="hmph" style="padding:8px 10px"></div><button type="button" class="btn" id="hmsh" style="margin:0 10px 12px">📤 แชร์แผนที่ (9:16)</button>'; }
     else if(kind==='doctor'){ title='🩺 หมอพอร์ต'; html=doctorHTML(DATA,(J.macro&&J.macro.num)||{}); }

@@ -829,10 +829,11 @@ $('#copyCsv').onclick=async()=>{
   const MYS=()=>{ const m=new Set(W); (window.MY_HELD?MY_HELD():[]).forEach(t=>m.add(t)); return m; }, my=()=>{ const m=MYS(); return DATA.filter(d=>m.has(d.t)); };
   const pick=t=>{ if(DATA.find(x=>x.t===t)) openD(t); };
   $('#hmsec').addEventListener('toggle',()=>{ if($('#hmsec').open&&!hm) hm=HEAT.mount($('#hmbox'),{data:DATA,mine:MYS(),onPick:pick}); });
-  const drawW=()=>{ $('#wbox').innerHTML=WORLD.overviewHTML({mac:(J.macro&&J.macro.num)||{},my:my()}); WORLD.bind($('#wbox'),my()); };
+  const drawW=()=>{ $('#wbox').innerHTML=WORLD.overviewHTML({mac:(J.macro&&J.macro.num)||{},my:my(),all:DATA}); WORLD.bind($('#wbox'),my()); };
   const drawA=()=>{ const M=my(), L=WORLD.alerts(M,EVJ&&EVJ.ev); $('#wminec').textContent=M.length?'('+L.length+' เรื่องจาก '+M.length+' ตัว · ติดดาว + ถืออยู่)':'(ยังไม่มีหุ้นของฉัน)'; $('#wmineb').innerHTML=WORLD.alertsHTML(L,0,{none:!M.length,cta:'<button type="button" id="wgo">ไปเลือกหุ้นในตาราง ›</button>'}); const g=$('#wgo'); if(g) g.onclick=()=>{ const t=document.querySelector('table'); if(t) t.scrollIntoView({behavior:'smooth'}); };
     $('#wmineb').querySelectorAll('b').forEach(b=>{ const t=b.textContent.split(' · ')[0]; if(DATA.find(x=>x.t===t)){ b.style.cursor='pointer'; b.onclick=()=>pick(t); } }); };
   $('#wsec').addEventListener('toggle',()=>{ if($('#wsec').open) drawW(); });
+  { const R=WORLD.mrMarket&&WORLD.mrMarket((J.macro&&J.macro.num)||{},DATA); const sm=$('#wsec summary'); if(R&&sm){ const x=document.createElement('span'); x.className='dim'; x.style.cssText='display:block;font-weight:700'; x.textContent='🎩 Mr. Market วันนี้: '+R.ic+' '+R.lab+' ('+R.sc+'/100)'; sm.appendChild(x); } }
   Promise.all([WORLD.loadFed(),window.LVL?LVL.load():null,fetch('events.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([,,e])=>{ EVJ=e; drawA(); if($('#wsec').open) drawW(); if(my().length&&WORLD.alerts(my(),EVJ&&EVJ.ev).some(a=>a.sev>=2)) $('#wmine').open=true; });
 })();
 (function(){ const M=J.macro, it=macroBannerItems(M); if(!it.length) return; const el=$('#mstrip'); el.hidden=false;

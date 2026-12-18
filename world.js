@@ -74,7 +74,7 @@ W.overviewHTML=function(ctx){ const M=(ctx&&ctx.mac)||{}, my=(ctx&&ctx.my)||[], 
     ['😱','ความกลัว (VIX)',vix.v!=null?vix.v.toFixed(1):'–',pc(vix.d1)+' วันนี้','ต่ำกว่า 16 = ชิล · 16–22 ปกติ · เกิน 25 = ตกใจ'],
     ['🇹🇭','ดอลลาร์/บาท',g('thb').v!=null?g('thb').v.toFixed(2)+' บาท':'–',pc(g('thb').d1)+' วันนี้','บาทอ่อน = พอร์ตหุ้นสหรัฐคิดเป็นบาทได้มากขึ้น']];
   const act=W.active(M);
-  return '<div class="wbox"><div class="wh"><b>🌍 ภาพรวมโลกวันนี้</b><span>'+mood[0]+' '+mood[1]+' · S&amp;P 500 '+pc(spx.d1)+'</span></div>'
+  return (ctx&&ctx.all?W.mrMarketHTML(M,ctx.all):'')+'<div class="wbox"><div class="wh"><b>🌍 ภาพรวมโลกวันนี้</b><span>'+mood[0]+' '+mood[1]+' · S&amp;P 500 '+pc(spx.d1)+'</span></div>'
    +R.map(r=>'<div class="wrow"><span class="wic">'+r[0]+'</span><div><b>'+r[1]+' <span class="wv">'+r[2]+'</span></b><small>'+(r[3]?r[3]+' · ':'')+r[4]+'</small></div></div>').join('')
    +'<div class="wsub">⚡ เหตุการณ์ที่เกิดจริงวันนี้</div>'
    +(act.length?act.map(a=>'<div class="wact"><div class="wah">'+EV[a[0]][0]+' <b>'+EV[a[0]][1]+'</b><small>'+esc(a[1])+' · '+EV[a[0]][2]+'</small></div>'+rowsHTML(a[0],my)+'</div>').join('')
@@ -111,6 +111,37 @@ W.alertsHTML=function(list,max,opt){ opt=opt||{};
    +(max&&list.length>max?'<button type="button" class="wmore" data-wall="1">ดูทั้งหมด '+list.length+' เรื่อง ›</button>':'')
    +'<div class="wnote">บอกว่าเกิดอะไรขึ้นจากข้อมูลจริง ไม่ใช่คำแนะนำให้ซื้อหรือขาย</div></div>'; };
 
+
+/* 🎩 Mr. Market: ตัวละครสมมติจากหนังสือลงทุนคลาสสิก (ปี 1949) ที่มาเสนอราคาหุ้นทุกวันตามอารมณ์
+   คะแนน 0–100 จากข้อมูลจริง 5 อย่าง (เฉลี่ยเท่ากัน): VIX · หุ้นขึ้นวันนี้ · เหนือเส้น 50 วัน · เหนือเส้น 200 วัน · S&P 500 ห้าวัน
+   บอกแค่ "อารมณ์ตลาด" ไม่ใช่สัญญาณซื้อ/ขาย */
+const clamp=v=>Math.max(0,Math.min(100,v));
+const MOODS=[[20,'😱','ตกใจสุดขีด','เขาวิ่งมาตะโกนเสนอราคาต่ำลงเรื่อยๆ เหมือนโลกจะแตก แต่ธุรกิจจริงไม่ได้เปลี่ยนเร็วเท่าอารมณ์ของเขา'],
+  [40,'😟','กังวล','เขาหน้าเครียดและเสนอราคาต่ำกว่าปกติ อารมณ์แบบนี้เปลี่ยนได้ในไม่กี่วัน'],
+  [60,'😐','เฉยๆ','วันนี้เขาอารมณ์ปกติ เสนอราคาแบบไม่ตื่นเต้นไปทางไหน'],
+  [80,'😄','คึกคัก','เขาอารมณ์ดีและเสนอราคาสูงขึ้น ราคาที่สูงขึ้นไม่ได้แปลว่าธุรกิจดีขึ้นเท่ากันเสมอ'],
+  [101,'🤩','ฟินสุดขีด','เขามั่นใจสุดๆ จนเสนอราคาสูงลิ่ว คนรอบตัวมักพูดถึงหุ้นกันเยอะในช่วงแบบนี้']];
+W.mrMarket=function(M,all){ M=M||{}; all=(all||[]).filter(d=>d&&d.px!=null); const P=[];
+  const vix=(M.vix||{}).v, spx=(M.spx||{}).d5;
+  if(vix!=null) P.push(['😱','ความกลัว VIX',vix.toFixed(1),clamp((35-vix)/(35-12)*100)]);
+  if(all.length>50){ const n=all.length, f=k=>all.filter(k).length/n*100;
+    const up=f(d=>(d.chg||0)>0), a50=f(d=>d.tech&&d.tech.a50), a200=f(d=>d.tech&&d.tech.a200);
+    P.push(['📈','หุ้นขึ้นวันนี้',Math.round(up)+'%',clamp(up)],['〰️','อยู่เหนือเส้น 50 วัน',Math.round(a50)+'%',clamp(a50)],['🏔️','อยู่เหนือเส้น 200 วัน',Math.round(a200)+'%',clamp(a200)]); }
+  if(spx!=null) P.push(['🗓️','S&amp;P 500 ห้าวัน',(spx>0?'+':'')+spx.toFixed(1)+'%',clamp((spx+5)*10)]);
+  if(P.length<3) return null; const sc=Math.round(P.reduce((a,p)=>a+p[3],0)/P.length), m=MOODS.find(x=>sc<x[0]);
+  return {sc,ic:m[1],lab:m[2],say:m[3],parts:P}; };
+W.mrMarketHTML=function(M,all){ const R=W.mrMarket(M,all); if(!R) return '';
+  let hist=[]; try{ const k='mrMkt', d=new Date().toISOString().slice(0,10), H=JSON.parse(localStorage.getItem(k)||'{}'); H[d]=R.sc;
+    hist=Object.keys(H).sort().slice(-7); const keep={}; hist.forEach(x=>keep[x]=H[x]); localStorage.setItem(k,JSON.stringify(keep)); hist=hist.map(x=>[x,keep[x]]); }catch(e){}
+  const bar=v=>'<i style="display:block;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--sv-dn) 0%,#f2c94c 50%,var(--sv-up) 100%);position:relative"><i style="position:absolute;left:calc('+v+'% - 5px);top:-3px;width:10px;height:12px;border-radius:4px;background:var(--sv-ink);border:2px solid var(--sv-card)"></i></i>';
+  return '<div class="wbox mrm"><div class="wh"><b>🎩 อารมณ์ Mr. Market วันนี้</b><span>คะแนน '+R.sc+'/100</span></div>'
+   +'<div class="mrmh"><span class="mrmf">'+R.ic+'</span><div><b>'+R.lab+'</b><small>'+R.say+'</small></div></div>'+bar(R.sc)
+   +'<div class="mrml"><span>กลัว</span><span>เฉยๆ</span><span>โลภ</span></div>'
+   +(hist.length>1?'<div class="mrmd">'+hist.map(h=>'<span title="'+h[0]+'">'+(MOODS.find(x=>h[1]<x[0])||[])[1]+'<small>'+h[0].slice(8)+'</small></span>').join('')+'</div>':'')
+   +'<details class="mrmx"><summary>วัดจากอะไร</summary>'+R.parts.map(p=>'<div class="wrow"><span class="wic">'+p[0]+'</span><div><b>'+p[1]+' <span class="wv">'+p[2]+'</span></b>'+bar(Math.round(p[3]))+'</div></div>').join('')
+   +'<div class="wnote">นับจากหุ้น S&amp;P 500 + Nasdaq-100 ทุกตัวในเว็บ แต่ละอย่างแปลงเป็นคะแนน 0–100 แล้วเฉลี่ย</div></details>'
+   +'<details class="mrmx"><summary>Mr. Market คือใคร</summary><div class="wnote">ตัวละครสมมติจากหนังสือลงทุนคลาสสิกปี 1949 · ลองนึกว่าคุณมีหุ้นส่วนธุรกิจคนหนึ่ง ทุกวันเขาจะมาเสนอราคาขอซื้อหรือขายหุ้นส่วนของคุณ บางวันอารมณ์ดีเสนอแพง บางวันตกใจเสนอถูก ราคาที่เขาเสนอขึ้นกับอารมณ์ของเขามากกว่าตัวธุรกิจ และคุณ<b>ไม่จำเป็นต้องตอบรับข้อเสนอทุกวัน</b> · บทเรียนคือให้แยก "อารมณ์ตลาด" ออกจาก "ธุรกิจจริง"</div></details>'
+   +'<div class="wnote">บอกอารมณ์ตลาดจากข้อมูลจริง ไม่ใช่การทำนายและไม่ใช่คำแนะนำการลงทุน</div></div>'; };
 const css='.wbox{box-sizing:border-box;margin:10px 0;padding:12px;border-radius:14px;background:var(--sv-card);border:1px solid var(--sv-line);color:var(--sv-ink);font-size:13px;text-align:left}'
 +'.wh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}.wh b{font-size:15px}.wh span{font-size:12px;color:var(--sv-muted)}'
 +'.wrow,.wfx,.walr{display:grid;grid-template-columns:28px 1fr auto;gap:4px 8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--sv-line)}.wrow{grid-template-columns:28px 1fr}'
@@ -121,6 +152,9 @@ const css='.wbox{box-sizing:border-box;margin:10px 0;padding:12px;border-radius:
 +'.wexp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}.wexp button{font:inherit;font-size:12.5px;padding:8px;border-radius:10px;border:1px solid var(--sv-line);background:#fff;color:var(--sv-ink);cursor:pointer;text-align:left}'
 +'.wexp button[aria-pressed=true]{border-color:var(--sv-accent);background:var(--sv-accent-2);color:var(--sv-accent);font-weight:700}.wexr{background:#fff;border-radius:12px;padding:4px 10px}'
 +'.walr.s3{background:#fff4f4}.walr.s2{background:#fffaf0}.walr{padding:8px 6px;border-radius:10px;margin:4px 0;border:0}.wnote{font-size:12px;color:var(--sv-muted);margin:6px 0;line-height:1.5}'
++'.mrmh{display:flex;gap:10px;align-items:center;margin:4px 0 10px}.mrmf{font-size:40px;line-height:1}.mrmh b{font-size:16px;display:block}.mrmh small{display:block;font-size:12.5px;color:var(--sv-muted);line-height:1.5}'
++'.mrml{display:flex;justify-content:space-between;font-size:11px;color:var(--sv-muted);margin:4px 0 6px}.mrmd{display:flex;gap:6px;justify-content:center;margin:6px 0}.mrmd span{font-size:18px;text-align:center}.mrmd small{display:block;font-size:10px;color:var(--sv-muted)}'
++'.mrmx{margin:6px 0}.mrmx summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--sv-accent);padding:4px 0}.mrmx .wrow b{margin-bottom:4px}'
 +'.wmore{width:100%;margin-top:6px;padding:8px;border:0;border-radius:10px;background:var(--sv-accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}';
 try{ const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st); }catch(e){}
 window.WORLD=W;
