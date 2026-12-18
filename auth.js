@@ -25,7 +25,7 @@
   addEventListener('pagehide',()=>{ if(user){ if(LS.getItem('sbDirty')) push(); if(LS.getItem('sbDirtyP')) pushPriv(); } });
   const readPriv=()=>{ const o={}; PRIV.forEach(k=>{ const v=LS.getItem(k); if(v!=null) o[k]=v; }); return o; };
   function syncToast(){ if(document.getElementById('sbtoast')) return; const t=document.createElement('div'); t.id='sbtoast'; t.setAttribute('role','status');
-  t.style.cssText='position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;background:#1d2230;color:#fff;font-family:inherit;font-weight:700;font-size:14px;line-height:1.3;padding:11px 14px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;max-width:92vw;cursor:pointer';
+  t.style.cssText='position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;background:var(--sv-ink);color:#fff;font-family:inherit;font-weight:700;font-size:14px;line-height:1.3;padding:11px 14px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;max-width:92vw;cursor:pointer';
   t.innerHTML='<span>🔄 พบข้อมูลอัปเดตจากบัญชี — แตะเพื่อรีเฟรช</span><button type="button" aria-label="ปิด" style="border:0;background:none;color:#aab;font-size:16px;cursor:pointer">✕</button>';
   t.onclick=e=>{ if(e.target.tagName==='BUTTON'){ t.remove(); return; } sessionStorage.setItem('sbReloaded','1'); sessionStorage.setItem('sbReloadAt',String(Date.now())); location.reload(); };
   sessionStorage.setItem('sbReloadAt',String(Date.now())); (document.body||document.documentElement).appendChild(t); }
@@ -53,10 +53,10 @@ async function pushPriv(){ if(!user||!privOK) return; const { error }=await sb.f
     const last=+sessionStorage.getItem('sbReloadAt')||0;
     if(changed&&Date.now()-last>120000) syncToast();   // ไม่รีเฟรชเอง (เคยทำหน้ากระพริบ/ค้าง) ให้ผู้ใช้แตะเองเมื่อพร้อม
   }
-  function toast(t){ const e=document.createElement('div'); e.textContent=t; e.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;background:#1d2230;color:#fff;font:700 13px system-ui,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25)'; document.body.appendChild(e); setTimeout(()=>e.remove(),3200); }
+  function toast(t){ const e=document.createElement('div'); e.textContent=t; e.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;background:var(--sv-ink);color:#fff;font:700 13px system-ui,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25)'; document.body.appendChild(e); setTimeout(()=>e.remove(),3200); }
   // ปุ่มล็อกอิน
   const btn=document.createElement('button'); btn.type='button'; btn.id='authBtn';
-  btn.style.cssText='font:inherit;font-size:12px;font-weight:700;border:0;cursor:pointer;padding:6px 12px 6px 8px;border-radius:999px;background:#fff;color:#1d2230;box-shadow:0 2px 10px rgba(20,30,60,.15);display:inline-flex;align-items:center;gap:6px;white-space:nowrap';
+  btn.style.cssText='font:inherit;font-size:12px;font-weight:700;border:0;cursor:pointer;padding:6px 12px 6px 8px;border-radius:999px;background:#fff;color:var(--sv-ink);box-shadow:0 2px 10px rgba(20,30,60,.15);display:inline-flex;align-items:center;gap:6px;white-space:nowrap';
   const G='<svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
   function render(){ if(user){ const m=user.user_metadata||{}, pic=m.avatar_url||m.picture, nm=(m.full_name||m.name||user.email||'').split(' ')[0];
       btn.innerHTML=(pic?'<img src="'+pic+'" alt="" referrerpolicy="no-referrer" style="width:20px;height:20px;border-radius:50%">':'👤')+'<span>'+nm.replace(/[<>&]/g,'')+'</span>'; btn.title='ล็อกอินอยู่ · กดเพื่อออกจากระบบ'; }

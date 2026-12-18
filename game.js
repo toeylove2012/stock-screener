@@ -293,7 +293,7 @@ function openEvent(d){ const x=d.nwx, P0=personaOf(d), rv=relsFor(d.t).filter(r=
   const tp=(typeof TOPIC_TH!=='undefined'&&TOPIC_TH[x.tp])||'ทั่วไป', up=x.imp>=0;
   $('#modal').innerHTML='<div class="glass pop"><div class="por">'+charSVG(d)+'</div><h2 style="margin:0 0 6px;font-size:19px;text-align:center">'+(up?'🎉 ':'😱 ')+(P0?P0.role:d.t)+(up?' มีข่าวดี!':' เจอข่าวร้าย!')+'</h2>'
    +'<p style="font-size:14px;line-height:1.6;margin:0 0 8px">มีข่าวเรื่อง<b>'+tp+'</b>ของ '+d.n+' แล้ววันที่ตลาดรับข่าว ราคาหุ้น<b class="'+(up?'up':'dn')+'">'+(up?'ขึ้น ':'ลง ')+Math.abs(x.imp).toFixed(1)+'%</b>'+(x.mk!=null?' (ทั้งตลาด '+sgn(x.mk)+')':'')+'</p>'
-   +'<p style="font-size:12px;color:#5b6477;margin:0 0 8px">หัวข่าว: '+(x.t||'').replace(/[<>&]/g,'')+' · '+(x.p||'')+'</p>'
+   +'<p style="font-size:12px;color:var(--sv-muted);margin:0 0 8px">หัวข่าว: '+(x.t||'').replace(/[<>&]/g,'')+' · '+(x.p||'')+'</p>'
    +(rv.length?'<p style="font-size:13px;margin:0 0 8px">⚔️ คู่แข่งอย่าง '+rv.slice(0,2).map(r=>(personaOf(r)?personaOf(r).role:r.t)+' ('+sgn(r.chg)+')').join(', ')+' แอบมองอยู่</p>':'')
    +'<div class="acts"><button class="btn" id="pe1"><i>👀</i>ดูตัวละคร</button><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#px').onclick=closeP; $('#pe1').onclick=()=>openP(d); questHit('event'); }
@@ -312,8 +312,8 @@ function questHit(id,d){ const s=qState(), q=questDefs().find(x=>x.id===id); if(
   qSave(s); questBtn(); }
 function questBtn(){ const b=$('#questBtn'); if(!b) return; const s=qState(), Q=questDefs(), n=Q.filter(q=>s.done[q.id]).length; b.innerHTML='<i>🎯</i><span class="lbl">ภารกิจ</span><b class="cnt">'+n+'/'+Q.length+'</b>'; }
 function openQuest(){ const s=qState(), Q=questDefs(), tr=+(localStorage.getItem('trophy')||0);
-  $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 4px;font-size:20px">🎯 ภารกิจวันนี้</h2><p style="font-size:12.5px;color:#5b6477;margin:0 0 10px">เปลี่ยนทุกวันตามข้อมูลจริง · ทำครบได้ถ้วยรางวัล 🏆 (มีแล้ว '+tr+' ใบ)</p>'
-   +Q.map(q=>'<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;margin:0 0 6px;background:'+(s.done[q.id]?'#e9f8ef':'#f4f6fb')+'"><span style="font-size:20px">'+(s.done[q.id]?'✅':'⬜')+'</span><div style="flex:1"><b style="font-size:14px">'+q.t+(q.need?' ('+Math.min(s.cnt[q.id]||0,q.need)+'/'+q.need+')':'')+'</b><div style="font-size:12px;color:#5b6477">💡 '+q.hint+'</div></div>'+(s.done[q.id]?'':'<button class="btn qgo" data-q="'+q.id+'" style="align-self:center;padding:8px 12px;white-space:nowrap">พาไป 👉</button>')+'</div>').join('')
+  $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 4px;font-size:20px">🎯 ภารกิจวันนี้</h2><p style="font-size:12.5px;color:var(--sv-muted);margin:0 0 10px">เปลี่ยนทุกวันตามข้อมูลจริง · ทำครบได้ถ้วยรางวัล 🏆 (มีแล้ว '+tr+' ใบ)</p>'
+   +Q.map(q=>'<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;margin:0 0 6px;background:'+(s.done[q.id]?'#e9f8ef':'#f4f6fb')+'"><span style="font-size:20px">'+(s.done[q.id]?'✅':'⬜')+'</span><div style="flex:1"><b style="font-size:14px">'+q.t+(q.need?' ('+Math.min(s.cnt[q.id]||0,q.need)+'/'+q.need+')':'')+'</b><div style="font-size:12px;color:var(--sv-muted)">💡 '+q.hint+'</div></div>'+(s.done[q.id]?'':'<button class="btn qgo" data-q="'+q.id+'" style="align-self:center;padding:8px 12px;white-space:nowrap">พาไป 👉</button>')+'</div>').join('')
    +'<div class="acts"><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#px').onclick=closeP; $('#modal').querySelectorAll('.qgo').forEach(b=>b.onclick=()=>questGo(b.dataset.q)); }
 /* พาไปทำภารกิจ: บินกล้องไปที่เป้าหมาย แล้วมีลูกศรเด้งชี้ให้แตะ */
@@ -382,7 +382,7 @@ const roleOf=d=>personaOf(d)?personaOf(d).role:d.t;
 function xToast(t){ if(window.UIQ){ UIQ.toast(t,'hqfx',3200); return; } const e=document.createElement('div'); e.className='hqfx'; e.style.left='50%'; e.style.top='140px'; e.innerHTML='<b>'+t+'</b>'; document.body.appendChild(e); setTimeout(()=>e.remove(),3200); }
 /* ----- ตั้งชื่อเมือง ----- */
 const cityName=()=>LSget('cityName','')||'เมืองหุ้น';
-function renameCity(){ $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 8px;font-size:19px">✏️ ตั้งชื่อเมืองของคุณ</h2><input id="cnm" maxlength="24" value="'+cityName().replace(/"/g,'')+'" style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border:2px solid #1d2230;border-radius:10px"><div class="acts"><button class="btn" id="cok"><i>💾</i>บันทึก</button><button class="btn alt" id="px"><i>✕</i>ยกเลิก</button></div></div>';
+function renameCity(){ $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 8px;font-size:19px">✏️ ตั้งชื่อเมืองของคุณ</h2><input id="cnm" maxlength="24" value="'+cityName().replace(/"/g,'')+'" style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border:2px solid var(--sv-ink);border-radius:10px"><div class="acts"><button class="btn" id="cok"><i>💾</i>บันทึก</button><button class="btn alt" id="px"><i>✕</i>ยกเลิก</button></div></div>';
   $('#modal').classList.add('on'); $('#cnm').focus(); $('#px').onclick=closeP; $('#cok').onclick=()=>{ const v=$('#cnm').value.trim().replace(/[<>&]/g,''); LSset('cityName',v); closeP(); show(map); }; }
 /* ----- ทายผลพรุ่งนี้ (เกมทาย ไม่ใช่คำแนะนำลงทุน) ----- */
 function predResolve(){ const P0=LSget('pred',{list:[],streak:0,best:0,win:0,n:0}); let res=[];
@@ -394,10 +394,10 @@ function predResolve(){ const P0=LSget('pred',{list:[],streak:0,best:0,win:0,n:0
   LSset('pred',P0); if(res.length) setTimeout(()=>{ const w=res.filter(r=>r.ok).length; if(w) COIN.add(w*10,'ทายพรุ่งนี้ถูก'); xToast('🔮 ผลทาย: ถูก '+w+'/'+res.length+' ข้อ'+(P0.streak>=2?' · 🔥 ถูกติดกัน '+P0.streak+' ครั้ง':'')); },2500);
   CFX.predRes=res; return P0; }
 function predict(t,label,px){ const P0=LSget('pred',{list:[],streak:0,best:0,win:0,n:0}), cur=P0.list.find(p=>p.t===t);
-  $('#modal').innerHTML='<div class="glass pop" style="text-align:center"><div style="font-size:44px">🔮</div><h2 style="margin:4px 0 6px;font-size:19px">ทายพรุ่งนี้: '+label+'</h2><p style="font-size:13px;color:#5b6477;margin:0 0 12px">เฉลยด้วยราคาจริงในรอบอัปเดตถัดไป · เป็นเกมทายเล่นๆ ไม่ใช่คำแนะนำซื้อขาย</p>'
+  $('#modal').innerHTML='<div class="glass pop" style="text-align:center"><div style="font-size:44px">🔮</div><h2 style="margin:4px 0 6px;font-size:19px">ทายพรุ่งนี้: '+label+'</h2><p style="font-size:13px;color:var(--sv-muted);margin:0 0 12px">เฉลยด้วยราคาจริงในรอบอัปเดตถัดไป · เป็นเกมทายเล่นๆ ไม่ใช่คำแนะนำซื้อขาย</p>'
    +(cur?'<p style="font-size:14px;margin:0 0 10px">ทายไว้แล้วว่า <b>'+(cur.dir==='up'?'📈 ขึ้น':'📉 ลง')+'</b> · เปลี่ยนใจได้</p>':'')
    +'<div style="display:flex;gap:8px"><button class="btn" id="pu" style="flex:1;background:#1a9a55;font-size:16px">📈 ขึ้น</button><button class="btn" id="pd" style="flex:1;background:#e2455f;font-size:16px">📉 ลง</button></div>'
-   +'<p style="font-size:12px;color:#5b6477;margin:10px 0 0">สถิติ: ถูก '+P0.win+'/'+P0.n+' · ติดกัน 🔥'+P0.streak+' · ดีที่สุด '+P0.best+'</p><div class="acts"><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
+   +'<p style="font-size:12px;color:var(--sv-muted);margin:10px 0 0">สถิติ: ถูก '+P0.win+'/'+P0.n+' · ติดกัน 🔥'+P0.streak+' · ดีที่สุด '+P0.best+'</p><div class="acts"><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#px').onclick=closeP;
   const pick=dir=>{ P0.list=P0.list.filter(p=>p.t!==t).concat([{t,dir,px,day:DATA_DAY}]); LSset('pred',P0); closeP(); xToast('🔮 ทาย '+label+' '+(dir==='up'?'📈 ขึ้น':'📉 ลง')+' แล้ว · มาดูผลพรุ่งนี้เช้า'); };
   $('#pu').onclick=()=>pick('up'); $('#pd').onclick=()=>pick('down'); }
@@ -406,7 +406,7 @@ const WD=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
 async function diaryHTML(d){ const k=d.t.replace('.','-'), H=await bundleGet('hb',k), N=await loadNews(d.t)||[]; if(!H||!H.c||H.c.length<8) return '<div style="font-size:12px;opacity:.7">ยังไม่มีข้อมูลย้อนหลัง</div>';
   const n=H.c.length, rows=[]; for(let i=n-7;i<n;i++){ const ch=(H.c[i]/H.c[i-1]-1)*100, day=H.d[i], dt=new Date(day+'T12:00:00'), nw=N.find(x=>x.day===day&&x.rel!==0);
     const act=ch>=3?'🎉 ราคาพุ่ง ไปปาร์ตี้ที่เวกัส':ch>=1?'😄 อารมณ์ดี ทำงานอย่างขยัน':ch>-1?'💼 วันธรรมดา ทำงานตามปกติ':ch>-3?'😕 เซ็งนิดหน่อย ราคาลง':'🍦 โดนเทขายหนัก ไปกินไอติมทำใจ';
-    rows.push('<div style="display:grid;grid-template-columns:62px 1fr auto;gap:6px;font-size:12.5px;padding:4px 0;border-bottom:1px dashed #e4e8f0"><b>'+WD[dt.getDay()]+' '+dt.getDate()+'</b><span>'+act+(nw?'<br><small style="color:#5b6477">📰 มีข่าวเรื่อง'+((typeof TOPIC_TH!=='undefined'&&TOPIC_TH[nw.tp])||'ทั่วไป')+'</small>':'')+'</span><span class="'+(ch>=0?'up':'dn')+'">'+sgn(ch)+'</span></div>'); }
+    rows.push('<div style="display:grid;grid-template-columns:62px 1fr auto;gap:6px;font-size:12.5px;padding:4px 0;border-bottom:1px dashed #e4e8f0"><b>'+WD[dt.getDay()]+' '+dt.getDate()+'</b><span>'+act+(nw?'<br><small style="color:var(--sv-muted)">📰 มีข่าวเรื่อง'+((typeof TOPIC_TH!=='undefined'&&TOPIC_TH[nw.tp])||'ทั่วไป')+'</small>':'')+'</span><span class="'+(ch>=0?'up':'dn')+'">'+sgn(ch)+'</span></div>'); }
   return rows.reverse().join(''); }
 /* ----- หนังสือพิมพ์เมืองหุ้นประจำวัน ----- */
 /* ===== หนังสือพิมพ์รายสัปดาห์ (ออกทุกเช้าวันเสาร์ หลังตลาดอเมริกาปิดวันศุกร์) · บก.นกพิราบ =====
@@ -450,7 +450,7 @@ function openPaper(old){
   const topRow='<div class="npgrid">'
     +col(panel('#5161b5',T?charSVG(T):'','🏆'),T?'#1: หุ้นแห่งสัปดาห์<br><b>'+roleOf(T)+'</b> ('+T.t+') '+wlab+' '+pc(I.top.r):'#1: หุ้นแห่งสัปดาห์: ยังไม่มีข้อมูล')
     +col(panel('#a8714e',L?charSVG(L):'','🌧️'),L?'#2: สัปดาห์ซวย<br><b>'+roleOf(L)+'</b> ('+L.t+') '+wlab+' '+pc(I.low.r):'#2: สัปดาห์ซวย: ยังไม่มีข้อมูล')
-    +col(panel('#e2a93a','<div style="text-align:center;font-size:44px;line-height:1">🏙️<div style="font-size:20px;margin-top:6px;color:#1d2230">'+(C1?C1.n:'—')+'</div></div>','🎉'),C1?'#3: เมืองแห่งสัปดาห์<br><b>'+C1.n+'</b> เฉลี่ย '+pc(I.city.avg)+(C2?' · เหงาสุด '+C2.n+' '+pc(I.cityLow.avg):''):'#3: เมืองแห่งสัปดาห์: —')
+    +col(panel('#e2a93a','<div style="text-align:center;font-size:44px;line-height:1">🏙️<div style="font-size:20px;margin-top:6px;color:var(--sv-ink)">'+(C1?C1.n:'—')+'</div></div>','🎉'),C1?'#3: เมืองแห่งสัปดาห์<br><b>'+C1.n+'</b> เฉลี่ย '+pc(I.city.avg)+(C2?' · เหงาสุด '+C2.n+' '+pc(I.cityLow.avg):''):'#3: เมืองแห่งสัปดาห์: —')
     +'</div>';
   const nextL=I.next.length?'<ul class="nplist">'+I.next.map(x=>'<li><b>'+x.t+'</b> '+(x.k==='e'?'📊 ประกาศงบ':'💌 ขึ้น XD')+' · '+dTH(x.dt)+'</li>').join('')+'</ul>':'<div class="nptxt">สัปดาห์หน้ายังไม่มีนัดประกาศงบ/ปันผลของบริษัทใหญ่ในปฏิทิน</div>';
   const K=KNOW[I.know]||KNOW.gen;
@@ -482,7 +482,7 @@ function friendCode(uid){ if(!uid) return ''; let h=2166136261; for(const ch of 
 async function openFriends(){ const share=String(LSget('share','0'))==='1', uid=myUid(); let fr=LSget('friends',[]);
   const code=uid?friendCode(uid):''; if(uid&&LSget('fcode','')!==code) LSset('fcode',code);
   $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 8px;font-size:20px">👥 เพื่อน</h2>'
-   +(uid?'<div style="display:flex;gap:8px;align-items:center;background:#f1edff;border-radius:14px;padding:9px 12px;margin-bottom:8px"><div style="flex:1"><small style="color:#5b6477;font-size:11.5px">รหัสเพื่อนของคุณ</small><div style="font-size:22px;font-weight:900;letter-spacing:3px">'+code+'</div></div><button class="btn alt" id="cpc" style="padding:8px 10px">📋 คัดลอก</button><button class="btn" id="lns" style="padding:8px 10px;background:#06c755">LINE</button></div>'
+   +(uid?'<div style="display:flex;gap:8px;align-items:center;background:var(--sv-accent-2);border-radius:14px;padding:9px 12px;margin-bottom:8px"><div style="flex:1"><small style="color:var(--sv-muted);font-size:11.5px">รหัสเพื่อนของคุณ</small><div style="font-size:22px;font-weight:900;letter-spacing:3px">'+code+'</div></div><button class="btn alt" id="cpc" style="padding:8px 10px">📋 คัดลอก</button><button class="btn" id="lns" style="padding:8px 10px;background:var(--sv-accent)">LINE</button></div>'
       +'<label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin:0 0 8px"><input type="checkbox" id="shr" '+(share?'checked':'')+'> เปิดให้เพื่อนเข้ามาดูบ้านฉันได้ (ต้องเปิด เพื่อนถึงจะเพิ่มคุณได้)</label>'
       +'<div style="display:flex;gap:6px;margin-bottom:10px"><input id="fci" maxlength="6" placeholder="ใส่รหัสเพื่อน เช่น K7Q2MX" style="flex:1;font:inherit;font-size:15px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:9px 12px;border-radius:12px;border:2px solid #dde1ea"><button class="btn" id="fca" style="padding:8px 12px;white-space:nowrap">➕ เพิ่ม</button></div>'
      :'<p style="font-size:13.5px;background:#fff6dc;border-radius:10px;padding:8px 10px">เข้าสู่ระบบด้วย Google ก่อน ถึงจะเพิ่มเพื่อน ไปบ้านเพื่อน และร่วมลีกได้</p>')
@@ -511,7 +511,7 @@ async function openFriends(){ const share=String(LSget('share','0'))==='1', uid=
       +'<div style="width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center">'+(d?charSVG(d):'<span style="font-size:22px">🏡</span>')+'</div>'
       +'<div style="flex:1;min-width:0"><b style="font-size:13.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+String(r.name).replace(/[<>&]/g,'')+'</b><small style="color:#7a8396;font-size:11px">'+(r.locked?'🔒 ปิดแชร์บ้านอยู่':r.has?'🔑 ลูกบ้าน '+r.n+' ตัว':'ยังไม่ได้จดหุ้น')+'</small></div>'
       +(r.has?pc(r.d,'วันนี้')+pc(r.m,'เดือนนี้'):'')+(r.me?'':'<button class="frx" data-x="'+r.uid+'" title="ลบเพื่อน" style="border:0;background:none;font-size:13px;color:#9aa3b5;padding:4px;cursor:pointer">✕</button><span style="font-size:18px">›</span>')+'</div>'; }).join('')
-    +(list.length<2?'<p style="font-size:12.5px;color:#5b6477">ยังไม่มีเพื่อนบ้าน · ส่งรหัสเพื่อนให้เพื่อน หรือใส่รหัสของเพื่อนด้านบน</p>':'')
+    +(list.length<2?'<p style="font-size:12.5px;color:var(--sv-muted)">ยังไม่มีเพื่อนบ้าน · ส่งรหัสเพื่อนให้เพื่อน หรือใส่รหัสของเพื่อนด้านบน</p>':'')
     +'<p style="font-size:11px;color:#7a8396;margin:4px 0 0">% จากหุ้นที่ซื้อจริงในบัญชีบ้าน · ไม่เห็นจำนวนเงินของใคร</p>';
   L.querySelectorAll('.frx').forEach(b=>b.onclick=e=>{ e.stopPropagation(); if(confirmRemove(b.dataset.x)) openFriends(); });
   L.querySelectorAll('.frw[data-uid]').forEach(x=>{ const u=x.dataset.uid; if(!u) return; x.onclick=()=>{ closeP(); setTimeout(()=>visitFriend(u),180); };
@@ -620,12 +620,12 @@ function mcardHTML(c,i,n){
   const col=c.eff==null?'#5c6b80':c.eff>=0?'#1a9a55':'#c43b30', bg=c.mood>0?'linear-gradient(160deg,#5fd49a,#1a9a55)':c.mood<0?'linear-gradient(160deg,#ff7a7a,#c43b30)':'linear-gradient(160deg,#8fb3ff,#4a6fd6)';
   let art=c.big?'<span class="big">'+c.big+'</span>':'';
   if(c.d){ art=charSVG(c.d).replace(/x-[nhs]"/,(c.mood>0?'x-h':c.mood<0?'x-s':'x-o')+'"'); }
-  return '<div class="mcard" data-i="'+i+'"><div class="badge">'+c.badge+'</div><div class="art" style="background:'+bg+'">'+art+'</div><div class="ttl">'+c.title+'</div><div class="desc">'+c.desc+(c.act?'<div class="mact">'+c.act.map(x=>'<a href="'+x[1]+'">'+x[0]+'</a>').join('')+'</div>':'')+'</div><div class="eff"><span class="ic" style="background:'+col+'">'+(c.eff==null?'⏳':c.eff>=0?'▲':'▼')+'</span><span style="color:'+col+';white-space:nowrap;font-size:'+(c.effTxt.length>9?'19px':'26px')+'">'+c.effTxt+'</span><small>'+(c.sub||'')+'</small></div><div style="position:absolute;right:14px;top:10px;font-size:12px;color:#5b6477;font-weight:700">'+(i+1)+'/'+n+'</div></div>';
+  return '<div class="mcard" data-i="'+i+'"><div class="badge">'+c.badge+'</div><div class="art" style="background:'+bg+'">'+art+'</div><div class="ttl">'+c.title+'</div><div class="desc">'+c.desc+(c.act?'<div class="mact">'+c.act.map(x=>'<a href="'+x[1]+'">'+x[0]+'</a>').join('')+'</div>':'')+'</div><div class="eff"><span class="ic" style="background:'+col+'">'+(c.eff==null?'⏳':c.eff>=0?'▲':'▼')+'</span><span style="color:'+col+';white-space:nowrap;font-size:'+(c.effTxt.length>9?'19px':'26px')+'">'+c.effTxt+'</span><small>'+(c.sub||'')+'</small></div><div style="position:absolute;right:14px;top:10px;font-size:12px;color:var(--sv-muted);font-weight:700">'+(i+1)+'/'+n+'</div></div>';
 }
 function openMorning(){
   const C=morningCards(); if(!C.length) return false;
   let k=0;
-  $('#modal').innerHTML='<div><div class="mstack" id="ms">'+C.map((c,i)=>mcardHTML(c,i,C.length)).reverse().join('')+'</div><div class="mctl"><span id="mcount"></span><button type="button" id="mnext" style="background:#ffd23f">เปิดใบต่อไป ▶</button><button type="button" id="mskip" style="background:#eef1f7">ข้าม</button></div></div>';
+  $('#modal').innerHTML='<div><div class="mstack" id="ms">'+C.map((c,i)=>mcardHTML(c,i,C.length)).reverse().join('')+'</div><div class="mctl"><span id="mcount"></span><button type="button" id="mnext" style="background:#ffd23f">เปิดใบต่อไป ▶</button><button type="button" id="mskip" style="background:var(--sv-line)">ข้าม</button></div></div>';
   $('#modal').classList.add('on');
   const cardsEl=()=>[...document.querySelectorAll('#ms .mcard')].sort((a,b)=>a.dataset.i-b.dataset.i);
   const lay=()=>{ cardsEl().forEach((e,i)=>{ e.classList.remove('behind1','behind2'); if(i<k) e.classList.add('gone'); else if(i===k+1) e.classList.add('behind1'); else if(i>=k+2) e.classList.add('behind2'); e.style.zIndex=100-i; e.style.visibility=i>k+2?'hidden':''; }); $('#mcount').textContent='ข่าวเช้า '+Math.min(k+1,C.length)+'/'+C.length; $('#mnext').textContent=k>=C.length-1?'เข้าบ้าน 🏠':'เปิดใบต่อไป ▶'; };
@@ -877,10 +877,10 @@ function openPlace(k){
   onbHit('tap');
   if(k==='univ'||k==='tutor'||(PLACES[k]&&PLACES[k].local==='lib')){ openSchool(); return; }
   if(k.startsWith('hq:')){ const d=DATA.find(x=>x.t===k.slice(3)); if(d) openP(d); return; }
-  if(k.startsWith('lm:')){ const L2=LANDMARKS[k.slice(3)], LV=lmVisit(k.slice(3)); $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 6px;font-size:20px">'+L2.e+' '+L2.n+'</h2><p style="font-size:13.5px;line-height:1.55;margin:0 0 10px">'+L2.d+'</p><p style="font-size:12.5px;color:#5c4aa8;font-weight:700;margin:0 0 10px">🗺️ สมุดสะสม: เยี่ยมแล้ว '+LV.n+'/'+LV.of+' แห่ง'+(LV.fresh?' · ✨ ใหม่!':'')+'</p><div class="acts"><button class="btn alt" id="px">ปิด</button></div></div>'; $('#modal').classList.add('on'); $('#px').onclick=closeP; $('#px').focus(); return; }
+  if(k.startsWith('lm:')){ const L2=LANDMARKS[k.slice(3)], LV=lmVisit(k.slice(3)); $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 6px;font-size:20px">'+L2.e+' '+L2.n+'</h2><p style="font-size:13.5px;line-height:1.55;margin:0 0 10px">'+L2.d+'</p><p style="font-size:12.5px;color:var(--sv-accent);font-weight:700;margin:0 0 10px">🗺️ สมุดสะสม: เยี่ยมแล้ว '+LV.n+'/'+LV.of+' แห่ง'+(LV.fresh?' · ✨ ใหม่!':'')+'</p><div class="acts"><button class="btn alt" id="px">ปิด</button></div></div>'; $('#modal').classList.add('on'); $('#px').onclick=closeP; $('#px').focus(); return; }
   const inN=walkers.filter(w=>w.in&&w.at===k);
   const P=PLACES[k], here=walkers.filter(w=>w.plans&&w.plans.slice(0,3).some(x=>x[0]===k));
-  $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 4px;font-size:20px">'+P.e+' '+P.n+'</h2><p style="font-size:12px;color:#5b6477;margin:0 0 10px">'+(inN.length?'อยู่ข้างในตอนนี้: <b>'+inN.map(w=>w.d.t).join(', ')+'</b><br>':'')+'ใครแวะที่นี่วันนี้ และเพราะอะไร (จากตัวเลขจริง)</p>'
+  $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 4px;font-size:20px">'+P.e+' '+P.n+'</h2><p style="font-size:12px;color:var(--sv-muted);margin:0 0 10px">'+(inN.length?'อยู่ข้างในตอนนี้: <b>'+inN.map(w=>w.d.t).join(', ')+'</b><br>':'')+'ใครแวะที่นี่วันนี้ และเพราะอะไร (จากตัวเลขจริง)</p>'
    +(here.length?here.map(w=>'<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #e4e8f0;cursor:pointer" data-t="'+w.d.t+'"><div style="width:46px;height:46px;flex:none">'+charSVG(w.d)+'</div><div style="font-size:13px"><b>'+w.d.t+'</b><br>'+w.plans.find(x=>x[0]===k)[1]+'</div></div>').join(''):'<p style="font-size:13px">วันนี้ยังไม่มีใครแวะมา</p>')
    +'<div class="acts"><button class="btn alt" id="px">ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#px').onclick=closeP; $('#px').focus();
@@ -899,6 +899,7 @@ function panCity(dx,dy){ CITY_PX+=dx; CITY_PY+=dy; positionCity(); placeLabel();
 (function(){ let sx=null, sy=0, px=0, py=0, moved=false, ptype='mouse';
   world.addEventListener('pointerdown',e=>{ ptype=e.pointerType; if(map!=='city'||e.button>0) return; sx=e.clientX; sy=e.clientY; px=CITY_PX; py=CITY_PY; moved=false; });
   addEventListener('pointermove',e=>{
+    if(sx!=null&&window.__PINCH){ sx=null; moved=true; }
     if(sx!=null){ const dx=e.clientX-sx, dy=e.clientY-sy; if(!moved&&Math.hypot(dx,dy)>6){ moved=true; world.classList.add('grabbing'); }
       if(moved){ CITY_PX=px+dx; CITY_PY=py+dy; positionCity(); placeLabel(); return; } }
     if(map==='city'&&e.pointerType==='mouse'&&!$('#modal').classList.contains('on')){ const k=(e.target===world||e.target.closest&&e.target.closest('#world'))?hitPlace(e.clientX,e.clientY):null; if(k!==HOV) setHover(k); } });
@@ -919,12 +920,37 @@ function panCity(dx,dy){ CITY_PX+=dx; CITY_PY+=dy; positionCity(); placeLabel();
   const dp=document.createElement('div'); dp.className='dpad'; dp.id='dpad'; dp.setAttribute('aria-label','เลื่อนแผนที่');
   [['u','▲','ArrowUp','ขึ้น'],['l','◀','ArrowLeft','ซ้าย'],['r','▶','ArrowRight','ขวา'],['d','▼','ArrowDown','ลง']].forEach(([c,t,k,n])=>{ const b=document.createElement('button'); b.type='button'; b.className=c; b.textContent=t; b.setAttribute('aria-label','เลื่อน'+n);
     b.addEventListener('pointerdown',e=>{ e.preventDefault(); press(k); }); ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>held.delete(k))); dp.appendChild(b); });
-  { const hb=document.createElement('button'); hb.type='button'; hb.className='zh'; hb.id='heatFab'; hb.textContent='🌡️'; hb.title='สีวันนี้: ระบายตึกตาม % วันนี้'; hb.setAttribute('aria-label','สีวันนี้บนแผนที่'); hb.onclick=()=>{ heatToggle(); hb.classList.toggle('on',!!window.HEAT_ON); }; dp.appendChild(hb); }
+  { const hb=document.createElement('button'); hb.type='button'; hb.className='zh'; hb.id='heatFab'; hb.textContent='🌡️'; hb.title='สีวันนี้: ระบายตึกตาม % วันนี้'; hb.setAttribute('aria-label','สีวันนี้บนแผนที่'); hb.setAttribute('aria-pressed',!!window.HEAT_ON); hb.onclick=()=>heatToggle(); dp.appendChild(hb); }
+  { const sb=document.createElement('button'); sb.type='button'; sb.className='zs'; sb.id='searchFab'; sb.textContent='🔍'; sb.title='ค้นหาหุ้น / ไปที่เมือง'; sb.setAttribute('aria-label','ค้นหาหุ้นหรือไปที่เมือง'); sb.onclick=()=>openSearch(); dp.appendChild(sb); }
   [['zi','＋',1.2,'ซูมเข้า'],['zo','－',1/1.2,'ซูมออก']].forEach(([c,t,f,n])=>{ const b=document.createElement('button'); b.type='button'; b.className=c; b.textContent=t; b.setAttribute('aria-label',n); b.onclick=()=>{ zoomCity(f,innerWidth/2,innerHeight/2); placeLabel(); }; dp.appendChild(b); });
   document.body.appendChild(dp);
   world.addEventListener('wheel',e=>{ if(map!=='city') return; e.preventDefault(); zoomCity(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY); placeLabel(); },{passive:false}); })();
+/* 🤏 สองนิ้วถ่าง/หุบ = ซูม (แทนปุ่ม ＋/－ บนมือถือ) */
+(function(){ const P=new Map(); let d0=0;
+  const two=()=>{ const [a,b]=[...P.values()]; return [Math.hypot(a[0]-b[0],a[1]-b[1]),(a[0]+b[0])/2,(a[1]+b[1])/2]; };
+  world.addEventListener('pointerdown',e=>{ if(e.pointerType!=='touch'||map!=='city') return; P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size===2){ d0=two()[0]; window.__PINCH=true; } });
+  addEventListener('pointermove',e=>{ if(!P.has(e.pointerId)) return; P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size<2||!d0) return; const [d,cx,cy]=two(), f=d/d0; if(Math.abs(f-1)>.03){ zoomCity(f,cx,cy); placeLabel(); d0=d; } });
+  const up=e=>{ P.delete(e.pointerId); if(P.size<2){ d0=0; if(!P.size) setTimeout(()=>{ window.__PINCH=false; },60); } };
+  addEventListener('pointerup',up); addEventListener('pointercancel',up); })();
 /* ---------- maps ---------- */
-function show(m){
+/* ===== 5 วินาทีแรก: ฟองคำพูดของหุ้นเด่นวันนี้ 1 ตัว (แตะ = เปิดการ์ด) + ปุ่ม Wrapped · วางใต้แถบตลาด ไม่บังกลางฉาก ===== */
+function heroPick(){ const big=DATA.filter(d=>d.chg!=null&&d.mc).sort((a,b)=>b.mc-a.mc).slice(0,120); return big.sort((a,b)=>Math.abs(b.chg)-Math.abs(a.chg))[0]||null; }
+function heroLine(d){ try{ const rv=typeof relsFor==='function'?relsFor(d.t).filter(r=>r.type==='r').map(r=>DATA.find(x=>x.t===r.other)).filter(Boolean)[0]:null;
+    if(rv){ const b=banter(d,rv); if(b&&b[0]&&!/\d{3,}/.test(b[0])) return '<i class="hto">ถึง '+rv.t+':</i> '+b[0].replace(/^[⚔️🤝]+\s*/u,''); } }catch(e){}
+  return moodLine(d); }
+function heroStart(){ if(window.VIEW||document.getElementById('svhero')) return; const d=heroPick(), today=new Date().toISOString().slice(0,10), H=LSget('hero',{});
+  const showWrap=typeof wrapSeason==='function'&&wrapSeason()&&!LSget('wrapSeen',0), showBub=d&&H.d!==today;
+  if(!showWrap&&!showBub) return;
+  const P0=d&&personaOf(d), fresh=!localStorage.getItem('coach')&&!localStorage.getItem('tour1');
+  const el=document.createElement('div'); el.id='svhero'; el.hidden=map!=='city';
+  el.innerHTML=(showBub?'<div class="hrow"><button type="button" class="hbub" id="hbub" aria-label="เปิดการ์ด '+d.t+'"><span class="hav">'+charSVG(d)+'</span><span class="htx"><b>'+(P0?P0.role:d.t)+' <em class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'+':'')+d.chg.toFixed(1)+'%</em></b><span>'+heroLine(d)+'</span>'+(fresh?'<small>แตะเพื่อทำความรู้จัก ›</small>':'')+'</span></button><button type="button" class="hx" id="hbx" aria-label="ซ่อนฟองคำพูด">✕</button></div>':'')
+    +(showWrap?'<button type="button" class="hwrap" id="hwrap">🎁 <b>Wrapped '+WRAP_Y+'</b> สรุปปีของคุณ ›</button>':'');
+  document.body.appendChild(el);
+  const done=()=>{ LSset('hero',{d:today}); const r=el.querySelector('.hrow'); if(r) r.remove(); if(!el.children.length) el.remove(); };
+  const b=el.querySelector('#hbub'); if(b) b.onclick=()=>{ window.track&&track('hero-open'); done(); openP(d); };
+  const x=el.querySelector('#hbx'); if(x) x.onclick=done;
+  const w=el.querySelector('#hwrap'); if(w) w.onclick=()=>{ window.track&&track('hero-wrap'); w.remove(); if(!el.children.length) el.remove(); openWrapped(); }; }
+function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden=m!=='city'; }
   map=m; if(typeof sndScene==='function') sndScene(m); document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
   $('#emptyBox').innerHTML='';
   let list;
@@ -967,7 +993,7 @@ const whyEasy=(k,why)=>(PLACES[k]&&PLACES[k].local==='branch'&&why&&why.includes
 const LEVEL=v=>v==null?'ไม่มีข้อมูล':v>=80?'ดีมาก':v>=60?'ดี':v>=40?'ปานกลาง':v>=20?'ค่อนข้างแย่':'แย่';
 const EASY_BAR={cash:'บริษัทมีเงินเหลือเก็บแค่ไหน',health:'ธุรกิจทำกำไรได้ดีแค่ไหน',edu:'บริษัทกำลังโตแค่ไหน',happy:'ช่วงนี้ราคาหุ้นขึ้นหรือลง'};
 function easyBars(d){ return LIFE.map(([k,e,n,c])=>{ const v=d.life&&d.life[k];
-  return '<div style="display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:6px;margin:5px 0"><span style="font-size:17px">'+e+'</span><div><div style="display:flex;justify-content:space-between;font-size:12.5px"><b>'+n+'</b><span style="color:#5b6477">'+LEVEL(v)+'</span></div><div style="height:7px;background:#e8ecf2;border-radius:9px;overflow:hidden;margin:2px 0"><i style="display:block;height:100%;width:'+(v==null?0:v)+'%;background:'+c+'"></i></div><div style="font-size:11px;color:#7a8396">'+EASY_BAR[k]+'</div></div></div>'; }).join(''); }
+  return '<div style="display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:6px;margin:5px 0"><span style="font-size:17px">'+e+'</span><div><div style="display:flex;justify-content:space-between;font-size:12.5px"><b>'+n+'</b><span style="color:var(--sv-muted)">'+LEVEL(v)+'</span></div><div style="height:7px;background:#e8ecf2;border-radius:9px;overflow:hidden;margin:2px 0"><i style="display:block;height:100%;width:'+(v==null?0:v)+'%;background:'+c+'"></i></div><div style="font-size:11px;color:#7a8396">'+EASY_BAR[k]+'</div></div></div>'; }).join(''); }
 function moodLine(d){ if(d.chg==null) return ''; const a=Math.abs(d.chg).toFixed(1);
   return d.chg>=3?'🚀 เมื่อวานราคาหุ้นพุ่งขึ้น '+a+'% ดีใจสุดๆ':d.chg>=.5?'🙂 เมื่อวานราคาหุ้นขึ้น '+a+'%':d.chg>-.5?'😐 เมื่อวานราคาหุ้นแทบไม่เปลี่ยน':d.chg>-3?'😕 เมื่อวานราคาหุ้นลง '+a+'%':'😭 เมื่อวานราคาหุ้นร่วงหนัก '+a+'%'; }
 function openP(d){
@@ -975,26 +1001,33 @@ function openP(d){
   questHit('top',d); questHit('low',d);
   const th=TH[d.sec]||TH.all, inHome=getW().has(d.t), P0=personaOf(d), w=walkers.find(x=>x.d.t===d.t);
   const plan=w&&w.plans&&map==='city'?w.plans.slice(0,2).map(x=>whyEasy(x[0],x[1])).filter(Boolean):[];
-  $('#modal').innerHTML='<div class="glass pop">'
-   +'<div class="por">'+charSVG(d)+'</div>'
-   +'<div style="text-align:center;margin:-4px 0 8px"><div style="font-size:20px;font-weight:900">'+(P0?P0.role:d.t)+'</div><div style="font-size:12px;color:#7a8396">'+d.n+' ('+d.t+') · '+th.e+' '+d.sec+'</div></div>'
-   +(P0?'<div style="font-size:14px;line-height:1.55;background:#f4f1ff;border-radius:12px;padding:9px 12px;margin:0 0 8px">🏢 <b>ทำธุรกิจอะไร:</b> '+P0.desc+'</div>':'')
-   +'<div style="font-size:14px;line-height:1.55;border-radius:12px;padding:9px 12px;margin:0 0 8px;background:'+(d.chg==null?'#f4f6fb':d.chg>=0?'#e9f8ef':'#fdecee')+'">'+moodLine(d)+'</div>'
-   +(plan.length?'<div style="font-size:13.5px;line-height:1.6;background:#eef5ff;border-radius:12px;padding:9px 12px;margin:0 0 8px"><b>📍 วันนี้ทำอะไร</b><br>'+plan.join('<br>')+'</div>':'')
-   +'<div style="font-size:13px;font-weight:800;margin:6px 0 2px">สุขภาพของบริษัท</div>'+easyBars(d)
-   +(()=>{ const h=window.VIEW?null:PF.held(d.t); if(!h) return ''; const g=h.q*d.px-h.cost, gp=h.cost?g/h.cost*100:0; return '<div style="font-size:13.5px;line-height:1.55;border-radius:12px;padding:9px 12px;margin:8px 0 0;background:#f1edff">🔑 <b>ลูกบ้านของคุณ</b> · ถือ '+(+h.q.toFixed(4))+' หุ้น ทุนเฉลี่ย $'+h.avg.toFixed(2)+' · ตอนนี้ <b style="color:'+(g>=0?'#15965a':'#d23b4a')+'">'+(gp>=0?'+':'')+gp.toFixed(2)+'%</b><br>'+(gp>=10?'“ขอบคุณที่เชื่อใจกันนะ!” 🥰':gp>=0?'“จะพยายามต่อไป!” 💪':'“ขอโทษที่ทำให้ติดลบ จะสู้ใหม่” 🥲')+'</div>'; })()
-   +'<div style="display:flex;gap:6px;margin:10px 0 0"><button class="btn alt" id="ppr" style="flex:1">🔮 ทายพรุ่งนี้</button><a class="btn alt" href="portfolio.html?add='+encodeURIComponent(d.t)+'" style="flex:1;text-align:center;text-decoration:none">📒 ซื้อแล้ว</a><button class="btn alt" id="pgf" style="flex:1">🎁 ส่งให้เพื่อน</button></div>'
-   +'<details id="plv" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#5c4aa8">⚖️ ตาชั่งกราฟ · 🛡️ ด่านรับ · หุ้นประเภทไหน</summary><div id="plvb" style="font-size:12px;opacity:.7">กำลังโหลด…</div></details>'
-   +'<details id="pdia" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#5c4aa8">📔 ไดอารี่ 7 วันที่ผ่านมา</summary><div id="pdiab" style="font-size:12px;opacity:.7">กำลังเปิดไดอารี่…</div></details>'
-   +'<details style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#5c4aa8">📊 ดูข้อมูลแบบนักลงทุน</summary>'
-   +'<div style="display:flex;justify-content:space-between;font-size:12px;color:#5b6477;margin:8px 0"><span>'+(d.pwRank?'อันดับ #'+d.pwRank+' จาก '+P.PWN:'')+'</span><span>PWR '+n0(d.pw)+' <span class="tb t'+TCLS(d.tier)+'">'+d.tier+'</span></span></div>'
+  $('#modal').innerHTML='<div class="glass pop pcard">'
+   /* ชั้น 1: ภาพรวม (เห็นทันที) */
+   +'<div class="phead"><div class="por">'+charSVG(d)+'</div><div class="pid"><div class="prole">'+(P0?P0.role:d.t)+'</div>'
+   +'<div class="psub">'+d.n+' ('+d.t+') · '+th.e+' '+d.sec+'</div>'
+   +'<div class="ppx"><b>$'+d.px.toFixed(2)+'</b>'+(d.chg==null?'':'<span class="pchg '+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'▲ +':'▼ ')+d.chg.toFixed(2)+'%</span>')+'</div></div></div>'
+   +'<div class="pmood" style="font-size:14px;line-height:1.55;border-radius:12px;padding:9px 12px;margin:0 0 8px;background:'+(d.chg==null?'var(--sv-bg)':d.chg>=0?'var(--sv-up-bg)':'var(--sv-dn-bg)')+'">'+moodLine(d)+'</div>'
+   +(P0?'<div style="font-size:14px;line-height:1.55;background:var(--sv-accent-2);border-radius:12px;padding:9px 12px;margin:0 0 8px">🏢 <b>ทำธุรกิจอะไร:</b> '+P0.desc+'</div>':'')
+   +(plan.length?'<div style="font-size:13.5px;line-height:1.6;background:var(--sv-bg);border-radius:12px;padding:9px 12px;margin:0 0 8px"><b>📍 วันนี้ทำอะไร</b><br>'+plan.join('<br>')+'</div>':'')
+   +(()=>{ const h=window.VIEW?null:PF.held(d.t); if(!h) return ''; const g=h.q*d.px-h.cost, gp=h.cost?g/h.cost*100:0; return '<div style="font-size:13.5px;line-height:1.55;border-radius:12px;padding:9px 12px;margin:8px 0 0;background:var(--sv-accent-2)">🔑 <b>ลูกบ้านของคุณ</b> · ถือ '+(+h.q.toFixed(4))+' หุ้น ทุนเฉลี่ย $'+h.avg.toFixed(2)+' · ตอนนี้ <b style="color:'+(g>=0?'#15965a':'#d23b4a')+'">'+(gp>=0?'+':'')+gp.toFixed(2)+'%</b><br>'+(gp>=10?'“ขอบคุณที่เชื่อใจกันนะ!” 🥰':gp>=0?'“จะพยายามต่อไป!” 💪':'“ขอโทษที่ทำให้ติดลบ จะสู้ใหม่” 🥲')+'</div>'; })()
+   /* ชั้น 2: สายจริงจัง (พับไว้ แตะเปิดได้ใน 1 ครั้ง) */
+   +'<div class="pdeep">'
+   +'<details class="pdx"><summary>💪 สุขภาพของบริษัท <small>รายได้ กำไร หนี้ แบบเข้าใจง่าย</small></summary>'+easyBars(d)+'</details>'
+   +'<details class="pdx" id="plv"><summary>⚖️ ตาชั่งกราฟ · 🛡️ ด่านรับ · แผนเก็บกำไร <small>สายกราฟ · เส้น 200 วัน · หุ้นประเภทไหน</small></summary><div id="plvb" style="font-size:12px;opacity:.7">กำลังโหลด…</div></details>'
+   +'<details class="pdx" id="pdia"><summary>📔 ไดอารี่ 7 วันที่ผ่านมา</summary><div id="pdiab" style="font-size:12px;opacity:.7">กำลังเปิดไดอารี่…</div></details>'
+   +'<details class="pdx"><summary>📊 ดูข้อมูลแบบนักลงทุน</summary>'
+   +'<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--sv-muted);margin:8px 0"><span>'+(d.pwRank?'อันดับ #'+d.pwRank+' จาก '+P.PWN:'')+'</span><span>PWR '+n0(d.pw)+' <span class="tb t'+TCLS(d.tier)+'">'+d.tier+'</span></span></div>'
    +(w&&w.plans&&map==='city'?'<div style="font-size:12px;line-height:1.6;margin:0 0 8px">'+w.plans.slice(0,3).map(x=>plName(x[0])+' — '+x[1]).join('<br>')+'</div>':'')
    +lifeBarsHTML(d,true)
    +'<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:15px"><span>$'+d.px.toFixed(2)+'</span>'+(d.chg==null?'':'<span class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'▲ +':'▼ ')+d.chg.toFixed(2)+'%</span>')+'</div>'
    +(()=>{ const rs=relsFor(d.t).filter(r=>DATA.some(x=>x.t===r.other)); if(!rs.length) return ''; const f=rs.filter(r=>r.type==='f'), r=rs.filter(r=>r.type==='r'); const li=a=>a.map(x=>'<span title="'+x.note+'" style="border-bottom:1px dotted;cursor:help">'+x.other+'</span>').join(', ');
      return '<div style="font-size:12.5px;line-height:1.6;margin:8px 0">'+(f.length?'🤝 <b>เพื่อนซี้:</b> '+li(f):'')+(f.length&&r.length?'<br>':'')+(r.length?'⚔️ <b>คู่ปรับ:</b> '+li(r):'')+'</div>'; })()
    +'<div style="margin-top:8px"><b style="font-size:13px">📰 ข่าวล่าสุด (ภาษาอังกฤษ)</b><div id="pnews" style="font-size:12px;opacity:.7">กำลังโหลด…</div></div></details>'
-   +'<div class="acts"><a class="btn" href="./#'+encodeURIComponent(d.t)+'"><i>📈</i>กราฟ</a><button class="btn alt" id="pa"><i>✨</i>โชว์ท่า</button>'+(map==='city'&&HQ_AT[d.t]&&HQ_AT[d.t].open?'<button class="btn alt" id="phq"><i>📍</i>บริษัท</button>':'')+'<button class="btn alt" id="pf"><i>'+(inHome?'★':'☆')+'</i>'+(inHome?'เลิกติดดาว':'ติดดาว')+'</button><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
+   +'</div>'
+   +'<div class="pmini"><button type="button" id="ppr">🔮 ทายพรุ่งนี้</button><button type="button" id="pa">✨ โชว์ท่า</button>'+(map==='city'&&HQ_AT[d.t]&&HQ_AT[d.t].open?'<button type="button" id="phq">📍 บริษัท</button>':'')+'<a href="./#'+encodeURIComponent(d.t)+'">📈 กราฟเต็ม</a></div>'
+   +'<div class="acts pacts"><button class="btn'+(inHome?'':' alt')+'" id="pf" aria-pressed="'+inHome+'"><i>'+(inHome?'★':'☆')+'</i>'+(inHome?'ติดดาวแล้ว':'ติดดาว')+'</button>'
+   +'<a class="btn alt" href="portfolio.html?add='+encodeURIComponent(d.t)+'"><i>📒</i>'+((window.VIEW?null:PF.held(d.t))?'ถืออยู่ ✓':'ถืออยู่')+'</a>'
+   +'<button class="btn alt" id="pgf"><i>🔗</i>แชร์</button><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#px').focus();
   loadNews(d.t).then(n=>{ const b=document.getElementById('pnews'); if(b){ b.style.cssText=''; b.innerHTML=newsListHTML(n,3); } });
   $('#ppr').onclick=()=>predict(d.t,roleOf(d)+' ('+d.t+')',d.px); $('#pgf').onclick=()=>copyText(shareLink('gift='+encodeURIComponent(d.t)));
@@ -1041,7 +1074,7 @@ async function setupMail(){ const b=$('#mailBtn'); if(!b) return; if(window.VIEW
   mailHotUpd(); phoneBadge();
   items.filter(x=>x.fx&&!rd.includes(x.id)).forEach((x,i)=>setTimeout(()=>{ xToast(x.e+' '+x.t); if(x.fx==='in'&&typeof fx3dConfetti==='function') fx3dConfetti(innerWidth/2,170); },1500+i*3200)); }
 function openMail(){ let rd=[]; try{ rd=JSON.parse(localStorage.getItem('mailRead')||'[]'); }catch(e){}
-  $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 10px">📮 ตู้จดหมายหน้าบ้าน</h2>'+(MAIL.length?MAIL.map(x=>'<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;margin-bottom:6px;background:'+(rd.includes(x.id)?'#f4f6fb':'#fff6dc')+'"><span style="font-size:20px">'+x.e+'</span><span style="font-size:13.5px;line-height:1.5">'+x.t+'<br><small style="color:#7a8396">'+x.d.split('-').reverse().join('/')+'</small></span></div>').join(''):'<p style="color:#5b6477">ยังไม่มีจดหมาย · เมื่อมีลูกบ้านย้ายเข้า/ออก ปันผลเข้า ราคาถึงที่ตั้งเตือนไว้ หรือบริษัทใกล้ประกาศงบ จะมีจดหมายมาที่นี่</p>')
+  $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 10px">📮 ตู้จดหมายหน้าบ้าน</h2>'+(MAIL.length?MAIL.map(x=>'<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;margin-bottom:6px;background:'+(rd.includes(x.id)?'#f4f6fb':'#fff6dc')+'"><span style="font-size:20px">'+x.e+'</span><span style="font-size:13.5px;line-height:1.5">'+x.t+'<br><small style="color:#7a8396">'+x.d.split('-').reverse().join('/')+'</small></span></div>').join(''):'<p style="color:var(--sv-muted)">ยังไม่มีจดหมาย · เมื่อมีลูกบ้านย้ายเข้า/ออก ปันผลเข้า ราคาถึงที่ตั้งเตือนไว้ หรือบริษัทใกล้ประกาศงบ จะมีจดหมายมาที่นี่</p>')
    +'<div class="acts"><a class="btn" href="portfolio.html"><i>📒</i>บัญชีบ้าน</a><button class="btn alt" id="mx"><i>✕</i>ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#mx').onclick=closeP;
   localStorage.setItem('mailRead',JSON.stringify([...new Set([...rd,...MAIL.map(x=>x.id)])].slice(-200))); setupMailBadge(); }
@@ -1059,7 +1092,7 @@ function checkIn(){ if(window.VIEW) return; const s=LSget('streak',{last:null,n:
   const g=STREAK_GIFT[s.n]; let bonus=5, item=null; if(g){ bonus+=g[0]; item=g[1]; if(item){ const D=LSget('decor',[]); if(!D.includes(item)){ D.push(item); LSset('decor',D); } } }
   const strip=Array.from({length:7},(_,i)=>{ const day=s.n-((s.n-1)%7)+i; return '<div style="flex:1;text-align:center;padding:6px 0;border-radius:10px;background:'+(day<=s.n?'#ffd23f':'#eef0f6')+';font-size:11px;font-weight:800">'+(STREAK_GIFT[day]?'🎁':'🔥')+'<br>'+day+'</div>'; }).join('');
   if(s.days<=1&&!LSget('onb',{}).done){ COIN.add(bonus,'เช็กอินวันแรก'); return; }   // วันแรก: ไม่เด้งหน้าต่างซ้อน ให้หน้าเริ่มต้นได้ขึ้นก่อน
-  setTimeout(()=>{ pop('<div style="text-align:center"><div style="font-size:46px">🔥</div><h2 style="margin:0 0 4px">เช็กอินวันที่ '+s.n+' ติดกัน!</h2><p style="font-size:13px;color:#5b6477;margin:0 0 10px">เข้าหมู่บ้านทุกวัน ยิ่งติดกันนาน ยิ่งได้ของ (สถิติสูงสุด '+s.best+' วัน)</p></div><div style="display:flex;gap:4px;margin-bottom:10px">'+strip+'</div>'
+  setTimeout(()=>{ pop('<div style="text-align:center"><div style="font-size:46px">🔥</div><h2 style="margin:0 0 4px">เช็กอินวันที่ '+s.n+' ติดกัน!</h2><p style="font-size:13px;color:var(--sv-muted);margin:0 0 10px">เข้าหมู่บ้านทุกวัน ยิ่งติดกันนาน ยิ่งได้ของ (สถิติสูงสุด '+s.best+' วัน)</p></div><div style="display:flex;gap:4px;margin-bottom:10px">'+strip+'</div>'
     +'<div style="text-align:center;font-size:14px;margin-bottom:6px">วันนี้ได้ <b>🪙 '+bonus+' เหรียญ</b>'+(item?' + ของแต่งบ้าน <b>'+SHOP.find(x=>x.k===item).e+' '+SHOP.find(x=>x.k===item).n+'</b>':'')+'</div>'
     +'<div class="note" style="font-size:12px;color:#7a8396;text-align:center">ติดกันครบ 7 · 14 · 30 · 60 · 100 วัน ได้ของแต่งบ้านฟรี</div><div class="acts"><button class="btn" data-close><i>👍</i>เยี่ยม</button></div>'); COIN.add(bonus,'เช็กอิน'); if(typeof fx3dConfetti==='function') fx3dConfetti(innerWidth/2,200); },900); }
 /* ----- 📺 ละครเมื่อวาน (เล่าจากตัวเลขจริง) ----- */
@@ -1132,7 +1165,7 @@ const LESSONS=[
 function schoolState(){ return LSget('school',{read:[],last:null}); }
 function lessonOpen(i){ const st=schoolState(); return i===0||(st.read.includes(i-1)&&(st.last!==TODAY||st.read.includes(i))); }
 function openSchool(i){ if(window.LVL) LVL.load(); const st=schoolState();
-  if(i==null){ pop('<h2 style="margin:0 0 4px">🏫 โรงเรียนหุ้น</h2><p style="font-size:13px;color:#5b6477;margin:0 0 10px">บทละ 1 นาที ตัวอย่างเป็นบริษัทจริงจากข้อมูลวันนี้ · ปลดล็อกวันละบท · อ่านจบได้ 🪙 15</p>'
+  if(i==null){ pop('<h2 style="margin:0 0 4px">🏫 โรงเรียนหุ้น</h2><p style="font-size:13px;color:var(--sv-muted);margin:0 0 10px">บทละ 1 นาที ตัวอย่างเป็นบริษัทจริงจากข้อมูลวันนี้ · ปลดล็อกวันละบท · อ่านจบได้ 🪙 15</p>'
       +LESSONS.map((L,k)=>{ const ok=lessonOpen(k), rd=st.read.includes(k); return '<button class="btn alt ls" data-i="'+k+'" style="width:100%;margin-bottom:6px;justify-content:flex-start;text-align:left;display:flex;gap:8px;align-items:center"'+(ok?'':' disabled')+'><span style="font-size:20px">'+(ok?L[0]:'🔒')+'</span><span style="flex:1">บทที่ '+(k+1)+' · '+L[1]+'</span>'+(rd?'✅':'')+'</button>'; }).join('')
       +'<div class="acts"><button class="btn alt" data-close><i>✕</i>ปิด</button></div>'); document.querySelectorAll('.ls').forEach(b=>b.onclick=()=>openSchool(+b.dataset.i)); return; }
   const L=LESSONS[i]; let body=''; try{ body=L[2](); }catch(e){ body='(ข้อมูลตัวอย่างยังไม่พร้อม)'; }
@@ -1161,7 +1194,7 @@ window.decorDraw=(k,x,y,N)=>{ let s=''; { const sh='<ellipse cx="'+x+'" cy="'+y+
   } return s; };
 
 function openShop(){ const own=LSget('decor',[]), c=COIN.get(), cups=+(localStorage.getItem('cups')||0);
-  pop('<h2 style="margin:0 0 4px">🛍️ ร้านแต่งบ้าน</h2><p style="font-size:13px;color:#5b6477;margin:0 0 10px">ใช้ 🪙 เหรียญในเกม (ได้จากเช็กอิน ทายใจ เรียน ภารกิจ ทายพรุ่งนี้) · ไม่ใช่เงินจริง · ของจะไปวางในสนามหน้าบ้าน<br>มีอยู่ <b style="font-size:16px">🪙 '+c+'</b></p>'
+  pop('<h2 style="margin:0 0 4px">🛍️ ร้านแต่งบ้าน</h2><p style="font-size:13px;color:var(--sv-muted);margin:0 0 10px">ใช้ 🪙 เหรียญในเกม (ได้จากเช็กอิน ทายใจ เรียน ภารกิจ ทายพรุ่งนี้) · ไม่ใช่เงินจริง · ของจะไปวางในสนามหน้าบ้าน<br>มีอยู่ <b style="font-size:16px">🪙 '+c+'</b></p>'
     +'<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">'+SHOP.map(x=>{ const has=x.k==='cup'&&cups>0, nb=(yardSt().buys||[]).filter(b=>b.k===x.k).length; return '<button class="btn alt shb" data-k="'+x.k+'" style="display:flex;align-items:center;gap:2px;flex-direction:column;height:auto;padding:8px"'+(x.only||c<x.p?' disabled':'')+'><span style="font-size:26px">'+x.e+'</span><b style="font-size:12.5px">'+x.n+'</b><small>'+(has?'✅ มีแล้ว':x.only?x.only:'🪙 '+x.p+(nb?' · มี '+nb:''))+'</small></button>'; }).join('')+'</div><div class="acts"><button class="btn alt" data-close><i>✕</i>ปิด</button></div>');
   document.querySelectorAll('.shb').forEach(b=>b.onclick=()=>{ const it=SHOP.find(x=>x.k===b.dataset.k); if(COIN.get()<it.p) return; localStorage.setItem('coins',String(COIN.get()-it.p)); const D=LSget('decor',[]); D.push(it.k); LSset('decor',D); const y=yardSt(), sp=yardFree(), id='b:'+it.k+':'+Date.now(); y.buys.push({id,k:it.k,gx:sp[0],gy:sp[1]}); LSset('yard',y);
     if(typeof sfx==='function') sfx('pop'); xToast(it.e+' '+it.n+' · ลากไปวางตรงไหนก็ได้ แล้วกด ✅ เสร็จ'); closeP(); const go=()=>yardEdit(true,id); if(map!=='home'){ show('home'); setTimeout(go,400); } else go(); }); }
@@ -1188,7 +1221,7 @@ function yardBar(){ let b=document.getElementById('ybar'); if(!window.YEDIT){ if
     else if(a==='store'){ if(!y.inv.includes(YSEL)) y.inv.push(YSEL); LSset('yard',y); if(typeof sfx==='function') sfx('pop'); YSEL=null; rerenderHome(); yardBar(); } }); }
 const yardCur=id=>{ const g=document.querySelector('#scene .yo[data-id="'+id+'"]'); return g?[+g.dataset.gx,+g.dataset.gy,0]:[6,9,0]; };
 function yardInv(){ const y=yardSt();
-  pop('<h2 style="margin:0 0 6px">📦 คลังของ</h2><p style="font-size:13px;color:#5b6477;margin:0 0 10px">ของที่เก็บไว้ แตะเพื่อเอาออกมาวางในสนาม</p>'+(y.inv.length?'<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">'+y.inv.map(id=>'<button type="button" class="btn alt yiv" data-id="'+id+'" style="height:auto;padding:10px">'+YNAME(id)+'</button>').join('')+'</div>':'<p style="text-align:center;color:#8a93a6">คลังว่าง · เลือกของในสนามแล้วกด 📦 เก็บเข้าคลัง</p>')+'<div class="acts"><button class="btn alt" data-close><i>✕</i>ปิด</button></div>');
+  pop('<h2 style="margin:0 0 6px">📦 คลังของ</h2><p style="font-size:13px;color:var(--sv-muted);margin:0 0 10px">ของที่เก็บไว้ แตะเพื่อเอาออกมาวางในสนาม</p>'+(y.inv.length?'<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">'+y.inv.map(id=>'<button type="button" class="btn alt yiv" data-id="'+id+'" style="height:auto;padding:10px">'+YNAME(id)+'</button>').join('')+'</div>':'<p style="text-align:center;color:var(--sv-faint)">คลังว่าง · เลือกของในสนามแล้วกด 📦 เก็บเข้าคลัง</p>')+'<div class="acts"><button class="btn alt" data-close><i>✕</i>ปิด</button></div>');
   document.querySelectorAll('.yiv').forEach(b=>b.onclick=()=>{ const y=yardSt(), id=b.dataset.id; y.inv=y.inv.filter(x=>x!==id); const sp=yardFree(); y.pos[id]=[sp[0],sp[1],(y.pos[id]||[])[2]||0]; LSset('yard',y); closeP(); YSEL=id; rerenderHome(); yardBar(); }); }
 function yardBind(){ const svg=document.querySelector('#scene svg'); if(!svg) return; const pt=svg.createSVGPoint();
   const toSvg=e=>{ pt.x=e.clientX; pt.y=e.clientY; const q=pt.matrixTransform(svg.getScreenCTM().inverse()); return [q.x,q.y]; };
@@ -1248,7 +1281,7 @@ function menuTodo(){ const s=LSget('streak',{}), q=LSget('quiz',{}), sc=schoolSt
   return {quiz:q.day!==TODAY, drama:LSget('dramaDay','')!==TODAY, school:nextL>=0&&lessonOpen(nextL)}; }
 function menuDot(){ const b=$('#menuBtn'); if(!b) return; const t=menuTodo(), n=Object.values(t).filter(Boolean).length; b.innerHTML='<i>🎒</i><span class="lbl">เมนู</span>'+(n?'<b class="cnt red">'+n+'</b>':''); }
 function openMenu(){ const t=menuTodo(), c=COIN.get(), s=LSget('streak',{n:0}), snd=typeof SND!=='undefined'?SND.mode:'off';
-  const tile=(id,e,n,sub,dot)=>'<button class="btn alt mt" data-id="'+id+'" style="display:flex;align-items:center;gap:2px;flex-direction:column;height:auto;padding:10px 4px;position:relative"><span style="font-size:24px">'+e+'</span><b style="font-size:12.5px">'+n+'</b>'+(sub?'<small style="font-size:10.5px;opacity:.75">'+sub+'</small>':'')+(dot?'<i style="position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:#e2455f"></i>':'')+'</button>';
+  const tile=(id,e,n,sub,dot)=>'<button class="btn alt mt" data-id="'+id+'" style="display:flex;align-items:center;gap:2px;flex-direction:column;height:auto;padding:10px 4px;position:relative"><span style="font-size:24px">'+e+'</span><b style="font-size:12.5px">'+n+'</b>'+(sub?'<small style="font-size:10.5px;opacity:.75">'+sub+'</small>':'')+(dot?'<i style="position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--sv-accent)"></i>':'')+'</button>';
   const sec=(h,items)=>'<div style="font-size:12px;font-weight:800;color:#7a8396;margin:10px 0 4px">'+h+'</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+items.join('')+'</div>';
   pop('<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🎒 เมนู</h2><span style="font-weight:800">🪙 '+c+' · 🔥 '+(s.n||0)+' วัน</span></div>'
     +sec('วันนี้',[tile('quiz','❓','ทายใจเมือง','วันละข้อ',t.quiz),tile('drama','📺','ข่าวเช้า','รายการข่าวการ์ตูน',t.drama),tile('deck','🃏','การ์ดของฉัน','หุ้นที่ติดดาว/ถือ',0),tile('paper','🗞️','หนังสือพิมพ์','ออกทุกเสาร์',0),tile('quest','🎯','ภารกิจ','',0)])
@@ -1288,7 +1321,7 @@ function phoneNotes(all){ const N=[], t=menuTodo(), o=onbState();
 /* แจ้งเตือนที่ปัดทิ้ง: จำไว้ตามรหัส (ถ้าเรื่องเปลี่ยน เช่นจดหมายเพิ่ม รหัสเปลี่ยน ก็เด้งใหม่) */
 function phDis(){ try{ return JSON.parse(localStorage.getItem('phDis')||'[]'); }catch(e){ return []; } }
 function phDismiss(id){ const a=phDis().concat([id]).slice(-60); try{ localStorage.setItem('phDis',JSON.stringify(a)); }catch(e){} }
-function phoneBadge(){ const b=document.getElementById('phoneBtn'); let N=[]; try{ N=phoneNotes(); }catch(e){} if(b){ const c=b.querySelector('.cnt'); if(c){ c.textContent=N.length; c.hidden=!N.length; } const pn=b.querySelector('.pkn'); if(pn) pn.innerHTML=N.slice(0,2).map(n=>'<i>'+n.e+'</i>').join('')+(N.length>2?'<i>+'+(N.length-2)+'</i>':''); }
+function phoneBadge(){ const b=document.getElementById('phoneBtn'); let N=[]; try{ N=phoneNotes(); }catch(e){} if(window.SVNAV) SVNAV.badge('feed',N.length); if(b){ const c=b.querySelector('.cnt'); if(c){ c.textContent=N.length; c.hidden=!N.length; } const pn=b.querySelector('.pkn'); if(pn) pn.innerHTML=N.slice(0,2).map(n=>'<i>'+n.e+'</i>').join('')+(N.length>2?'<i>+'+(N.length-2)+'</i>':''); }
   // แจ้งเตือนใหม่ที่ไม่เคยเห็น: เด้งแบนเนอร์จากขอบบน (ไม่เด้งตอนมือถือเปิดอยู่ / มีหน้าต่างอื่นเปิด)
   let seen=[]; try{ seen=JSON.parse(localStorage.getItem('phSeen')||'[]'); }catch(e){}
   const fresh=N.filter(n=>!seen.includes(n.id)); if(!fresh.length) return;
@@ -1438,7 +1471,7 @@ function heatOverlay(){ const fx=$('#fxl'); if(!fx) return; let s=fx.querySelect
     if(q.open){ const m=iso(c.gx+c.W/2,c.gy+c.D/2,0), txt=(d.chg>0?'+':'')+d.chg.toFixed(1)+'%', w=txt.length*15+22;
       h+='<g transform="translate('+m[0].toFixed(0)+','+(m[1]+28).toFixed(0)+')"><rect x="'+(-w/2)+'" y="-17" width="'+w+'" height="34" rx="17" fill="'+(d.chg>=0?'#138a4c':'#c62f2f')+'"/><text y="7" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">'+txt+'</text></g>'; } });
   s.innerHTML=h; fx.appendChild(s); }
-function heatToggle(){ window.HEAT_ON=!window.HEAT_ON; heatOverlay(); const b=$('#heatBtn'); if(b){ b.setAttribute('aria-pressed',window.HEAT_ON); b.classList.toggle('on',window.HEAT_ON); }
+function heatToggle(){ window.HEAT_ON=!window.HEAT_ON; heatOverlay(); { const f=$('#heatFab'); if(f){ f.classList.toggle('on',!!window.HEAT_ON); f.setAttribute('aria-pressed',!!window.HEAT_ON); } } const b=$('#heatBtn'); if(b){ b.setAttribute('aria-pressed',window.HEAT_ON); b.classList.toggle('on',window.HEAT_ON); }
   if(window.HEAT_ON){ const m='🌡️ สีวันนี้: เขียว = ขึ้น · แดง = ลง (ยิ่งเข้มยิ่งแรง)'; if(window.UIQ) UIQ.toast(m); } window.track&&track('heatmode'); }
 /* 🥊 ศึกสุดสัปดาห์: ตลาดปิด (เสาร์-อาทิตย์ตามเวลานิวยอร์ก) จับคู่ปรับจริง 1 คู่ต่อสัปดาห์ ชกด้วยตัวเลขพื้นฐานจากราคาปิดวันศุกร์ */
 function arenaPair(){ const my=MY_T(), wk=(()=>{ const d=new Date(feedSession()+'T12:00:00Z'); return Math.floor(d/6048e5); })(), BY=socNet().BY, L=[];
@@ -1550,7 +1583,7 @@ function feedHTML(mineOnly,tag){ let P=socPosts().filter(p=>!mineOnly||p.mine); 
   return ring+(tag?'':'<div class="sseg"><button type="button" data-f="all" aria-pressed="'+!mineOnly+'">ทั้งเมือง</button><button type="button" data-f="mine" aria-pressed="'+!!mineOnly+'">⭐ หุ้นของฉัน</button></div>')
    +(top.length?'<div class="strend">'+(tag?'':'<span>🔥 กำลังมา</span>')+top.map(([t,c])=>'<button type="button" class="stag'+(tag&&t==='#'+tag?' on':'')+'" data-g="'+t.slice(1)+'">'+t+' <small>'+c+'</small></button>').join('')+'</div>':'')
    +(!mineOnly&&!tag?cityPinHTML()+feedSpecialHTML():'')
-   +(P.length?P.map(p=>postHTML(p,false)).join(''):'<div class="phempty" style="color:#8a93a6">'+(mineOnly?'ยังไม่มีโพสต์จากหุ้นที่คุณติดตาม<br><small>กดติดตาม (= ติดดาว) ในโปรไฟล์หุ้นได้เลย</small>':'ยังไม่มีโพสต์')+'</div>')
+   +(P.length?P.map(p=>postHTML(p,false)).join(''):'<div class="phempty" style="color:var(--sv-faint)">'+(mineOnly?'ยังไม่มีโพสต์จากหุ้นที่คุณติดตาม<br><small>กดติดตาม (= ติดดาว) ในโปรไฟล์หุ้นได้เลย</small>':'ยังไม่มีโพสต์')+'</div>')
    +'<div class="snote">โพสต์ รูปการ์ตูน คอมเมนต์ และการกดใจของตัวละคร สร้างจากราคา/ข่าวจริงและความสัมพันธ์จริงของบริษัท (คู่แข่ง/คู่ค้า) เขียนเป็นคำพูดตัวการ์ตูน ไม่ใช่คำพูดของบริษัทหรือผู้บริหาร</div>'; }
 /* โปรไฟล์หุ้น (ในมือถือ) · ติดตาม = ติดดาว */
 function profHTML(t,tab){ const N=socNet(), d=N.BY[t]; if(!d) return '<div class="phempty">ไม่พบ</div>'; const m=socMood(d), W=getW(), fol=[...N.fol[t]].map(x=>N.BY[x]).filter(Boolean), fan=[...N.fan[t]].map(x=>N.BY[x]).filter(Boolean), me=W.has(t);
@@ -1706,7 +1739,7 @@ HUBS.news[2].unshift(['alerts','🔔','หุ้นของฉันวัน�
 const PH_LOCK={chat:2,learn:3,me:4};   // ปลดล็อกตามจำนวนวันที่เข้าเล่น (กดปลดล็อกเองได้)
 const phUnlocked=a=>!PH_LOCK[a]||(LSget('streak',{}).days||0)>=PH_LOCK[a]||LSget('unlk',[]).includes(a);
 function phOpenApp(a){ window.track&&track('app-'+a); if(!phUnlocked(a)){ const n=PH_LOCK[a], d=LSget('streak',{}).days||0, ap=PH_APPS.find(x=>x[0]===a);
-    pop('<div style="text-align:center"><div style="font-size:44px">🔒</div><h2 style="margin:4px 0 6px">'+ap[1]+' '+ap[2]+'</h2><p style="font-size:14px;color:#4a5368">ปลดล็อกเมื่อเข้าเล่นครบ '+n+' วัน (ตอนนี้ '+d+' วัน)<br><small>ค่อยๆ เปิดทีละอย่าง จะได้ไม่งง · แต่ถ้าอยากลองเลยก็กดได้</small></p></div><div class="acts"><button class="btn" id="unlk"><i>🔓</i>ปลดล็อกเลย</button><button class="btn alt" data-close><i>✕</i>ไว้ก่อน</button></div>');
+    pop('<div style="text-align:center"><div style="font-size:44px">🔒</div><h2 style="margin:4px 0 6px">'+ap[1]+' '+ap[2]+'</h2><p style="font-size:14px;color:var(--sv-muted)">ปลดล็อกเมื่อเข้าเล่นครบ '+n+' วัน (ตอนนี้ '+d+' วัน)<br><small>ค่อยๆ เปิดทีละอย่าง จะได้ไม่งง · แต่ถ้าอยากลองเลยก็กดได้</small></p></div><div class="acts"><button class="btn" id="unlk"><i>🔓</i>ปลดล็อกเลย</button><button class="btn alt" data-close><i>✕</i>ไว้ก่อน</button></div>');
     $('#unlk').onclick=()=>{ const u=LSget('unlk',[]); u.push(a); LSset('unlk',u); closeP(); openPhone('home'); }; return; }
   if(a==='feed') openPhone('feed'); else if(a==='chat') openPhone('chats'); else if(a==='me') openPhone('me'); else openPhone('hub:'+a); }
 function hubHTML(k){ if(k==='intro'){ const my=[...MY_T()], L=(my.length?my.map(t=>DATA.find(d=>d.t===t)):DATA.slice().sort((a,b)=>(b.mc||0)-(a.mc||0)).slice(0,12)).filter(Boolean);
@@ -1728,7 +1761,7 @@ function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Dat
   if(fresh||page==='lock'||page==='home'){ PH_STACK=[]; PH_SCROLL={}; } if(PH_STACK[PH_STACK.length-1]!==page) PH_STACK.push(page); if(PH_STACK.length>30) PH_STACK.shift(); bkLater();
   if(fresh){ el=document.createElement('div'); el.id='phone'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','มือถือ'); el.innerHTML='<div class="phbg"></div><div class="phdev"><div class="phnotch"></div><div class="phscr"></div></div>'; document.body.appendChild(el);
     el.querySelector('.phbg').onclick=()=>{ PH_RET=null; closePhone(); }; requestAnimationFrame(()=>el.classList.add('on')); if(typeof sfx==='function') sfx('pop'); }
-  const scr=el.querySelector('.phscr'); scr.style.background=wp; scr.dataset.p=page;
+  const scr=el.querySelector('.phscr'); scr.style.background=wp; scr.dataset.p=page; if(window.SVNAV) SVNAV.active(/^feed/.test(page)?'feed':page==='alerts'?'my':'city');
   const tm=now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}), coin=COIN.get(), st=LSget('streak',{n:0});
   const bar='<div class="phstat"><b>'+tm+'</b><span>🪙 '+coin+' · 🔥 '+(st.n||0)+'</span></div><button type="button" class="phx" aria-label="ปิด">✕</button>';
   if(page==='lock'){ const N=phoneNotes();
@@ -1824,22 +1857,23 @@ function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Dat
 /* ◀️ ปุ่มย้อนกลับของมือถือ/เบราว์เซอร์: ย้อนทีละชั้นภายในเกม (โพสต์ → ฟีด → หน้าแรกมือถือ → ปิดมือถือ) ไม่หลุดออกไปหน้าอื่น
    วิธี: นับจำนวน "ชั้น" ที่เปิดอยู่ แล้วให้ประวัติของเบราว์เซอร์มีรายการเท่ากันเสมอ */
 var BK={n:0,ign:0,busy:false}, BK_T=null; window.__BK=BK;
-function bkDepth(){ let n=0; ['wrap','fight','mzoom','story'].forEach(id=>{ const e=document.getElementById(id); if(e&&!e.classList.contains('out')) n++; });
+function bkDepth(){ let n=(window.SVNAV&&SVNAV.isOn())?1:0; ['wrap','fight','mzoom','story'].forEach(id=>{ const e=document.getElementById(id); if(e&&!e.classList.contains('out')) n++; });
   if($('#modal')&&$('#modal').classList.contains('on')) n++;
   const ph=document.getElementById('phone'); if(ph&&!ph.classList.contains('out')) n+=Math.max(1,PH_STACK.length); return n; }
 function bkSync(){ if(BK.busy) return; if(BK.ign>0){ bkLater(); return; } const d=bkDepth();
   while(BK.n<d){ try{ history.pushState({bk:BK.n+1},''); }catch(e){ break; } BK.n++; }
   if(BK.n>d){ const k=BK.n-d; BK.n=d; BK.ign+=1; try{ history.go(-k); }catch(e){ BK.ign--; } } }
 function bkLater(){ clearTimeout(BK_T); BK_T=setTimeout(bkSync,80); }
-new MutationObserver(bkLater).observe(document.body,{childList:true});
+new MutationObserver(bkLater).observe(document.body,{childList:true}); addEventListener('svnav',bkLater);
 new MutationObserver(bkLater).observe($('#modal'),{attributes:true,attributeFilter:['class']});
 window.addEventListener('popstate',()=>{ if(BK.ign>0){ BK.ign--; bkLater(); return; } if(BK.n<=0) return; BK.n--; BK.busy=true;
   const q=s=>document.querySelector(s), click=s=>{ const b=q(s); if(b){ b.click(); return true; } return false; };
   const ph=q('#phone'), mOn=$('#modal').classList.contains('on'), phTop=ph&&(!mOn||+getComputedStyle(ph).zIndex>=+getComputedStyle($('#modal')).zIndex);
+  if(window.SVNAV&&SVNAV.isOn()){ SVNAV.close(); setTimeout(()=>{ BK.busy=false; BK.n=Math.min(BK.n,bkDepth()); bkSync(); },200); return; }
   const ok=(q('#wrap')&&click('#wrap .stx'))||(q('#fight')&&click('#fight .itx'))||(q('#mzoom')&&click('#mzoom .mzx'))||(q('#story')&&click('#story .stx'));
   if(!ok){ if(phTop){ if(PH_STACK.length>1){ PH_STACK.pop(); const prev=PH_STACK.pop(); openPhone(prev||'home'); } else { PH_RET=null; closePhone(); } } else if(mOn) closeP(); else if(ph) closePhone(); }
   setTimeout(()=>{ BK.busy=false; BK.n=Math.min(BK.n,bkDepth()); bkSync(); },260); });
-function closePhone(now){ const el=document.getElementById('phone'); if(!el) return; if(now){ el.remove(); return; } el.classList.remove('on'); el.classList.add('out'); setTimeout(()=>el.remove(),220); }
+function closePhone(now){ const el=document.getElementById('phone'); if(!el) return; if(window.SVNAV) SVNAV.active('city'); if(now){ el.remove(); return; } el.classList.remove('on'); el.classList.add('out'); setTimeout(()=>el.remove(),220); }
 addEventListener('keydown',e=>{ if(e.key==='Escape') closePhone(); });
 /* 📱 มือถือโผล่จากมุมขวาล่าง (แตะ/ปัดขึ้นเพื่อยกขึ้นมา) + 🪙 แถบสถานะมุมขวาบน */
 (function(){ const pk=document.createElement('button'); pk.type='button'; pk.id='phoneBtn'; pk.className='phpeek'; pk.setAttribute('aria-label','มือถือ (เมนูและแจ้งเตือน)');
@@ -1864,7 +1898,7 @@ function onbPill(){ let b=$('#onbBtn'); const o=onbState(); if(o.done||window.VI
   if(!b){ b=document.createElement('button'); b.className='hudbtn onbpill'; b.id='onbBtn'; b.type='button'; b.onclick=()=>openOnb(); const L=$('.links'); L.insertBefore(b,$('#menuBtn')); }
   b.innerHTML='<i>🧭</i><span class="lbl">เริ่มต้น</span><b class="cnt">'+ONB.filter(x=>o.s[x[0]]).length+'/5</b>'; }
 function openOnb(){ const o=onbState(); LSset('onb',Object.assign(o,{seen:1}));
-  pop('<h2 style="margin:0 0 4px">🧭 เริ่มต้นใช้งาน 5 ขั้น</h2><p style="font-size:13px;color:#5b6477;margin:0 0 10px">ทำครบได้ 🪙 50 · ทำตอนไหนก็ได้ ไม่ต้องรีบ</p>'
+  pop('<h2 style="margin:0 0 4px">🧭 เริ่มต้นใช้งาน 5 ขั้น</h2><p style="font-size:13px;color:var(--sv-muted);margin:0 0 10px">ทำครบได้ 🪙 50 · ทำตอนไหนก็ได้ ไม่ต้องรีบ</p>'
     +ONB.map(([k,e,t,sub],i)=>'<div class="onbrow" style="display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;margin-bottom:6px;background:'+(o.s[k]?'#e9f8ef':'#f4f6fb')+';animation-delay:'+(i*60)+'ms"><span style="font-size:22px">'+(o.s[k]?'✅':e)+'</span><span style="flex:1;font-size:13.5px;line-height:1.4"><b>'+t+'</b><br><small style="color:#7a8396">'+sub+'</small></span>'+(o.s[k]?'':'<button class="btn" data-go="'+k+'" style="padding:7px 10px;font-size:12px">ไปทำ</button>')+'</div>').join('')
     +'<div class="acts"><button class="btn alt" data-close><i>✕</i>ไว้ทีหลัง</button></div>');
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const k=b.dataset.go; closeP(); setTimeout(()=>({
@@ -1884,6 +1918,22 @@ function openTour(i){ i=i||0; const t=TOUR[i], last=i===TOUR.length-1;
   $('#modal').classList.add('on'); $('#tnext').focus();
   const done=()=>{ try{ localStorage.setItem('tour1','1'); }catch(e){} closeP(); };
   $('#tnext').onclick=()=>last?done():openTour(i+1); $('#tskip').onclick=()=>last?openTour(0):done(); }
+function openSearch(){ const nav=$('#citynav select'), opts=nav?[...nav.options].filter(o=>o.value):[];
+  $('#modal').innerHTML='<div class="glass pop svsearch"><h2 style="margin:0 0 8px;font-size:18px">🔍 ค้นหาในหมู่บ้าน</h2>'
+   +'<input id="sq" type="search" autocomplete="off" placeholder="ชื่อหุ้นหรือบริษัท เช่น NVDA" aria-label="ค้นหาหุ้น">'
+   +'<div id="sres" class="sres"></div>'
+   +(opts.length?'<h3 style="margin:12px 0 6px;font-size:13px;color:var(--sv-muted)">📍 ไปที่เมือง</h3><div class="scity">'+opts.map(o=>'<button type="button" data-v="'+o.value+'">'+o.textContent+'</button>').join('')+'</div>':'')
+   +'<div class="acts"><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
+  $('#modal').classList.add('on'); $('#px').onclick=closeP;
+  const q=$('#sq'), R=$('#sres');
+  const draw=()=>{ const v=q.value.trim().toUpperCase(); if(!v){ R.innerHTML='<div class="shint">พิมพ์อย่างน้อย 1 ตัวอักษร · แตะผลลัพธ์เพื่อเปิดการ์ดหุ้น</div>'; return; }
+    const L=DATA.map(d=>{ const P0=personaOf(d), nm=(d.n||'').toUpperCase(), rl=((P0&&P0.role)||'').toUpperCase(); const sc=d.t===v?0:d.t.startsWith(v)?1:nm.startsWith(v)?2:(nm.includes(v)||rl.includes(v))?3:9; return [sc,d,P0]; }).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||(b[1].mc||0)-(a[1].mc||0)).slice(0,8);
+    R.innerHTML=L.length?L.map(([,d,P0])=>'<button type="button" class="sr" data-t="'+d.t+'"><b>'+d.t+'</b><span>'+(P0?P0.role+' · ':'')+d.n+'</span>'+(d.chg==null?'':'<em class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'+':'')+d.chg.toFixed(2)+'%</em>')+'</button>').join(''):'<div class="shint">ไม่เจอหุ้นที่ตรงกับ "'+q.value.replace(/[<>&"]/g,'')+'"</div>';
+    R.querySelectorAll('.sr').forEach(b=>b.onclick=()=>{ const d=DATA.find(x=>x.t===b.dataset.t); if(d) openP(d); }); };
+  q.oninput=draw; draw(); setTimeout(()=>{ try{ q.focus({preventScroll:true}); }catch(e){} },250);
+  $('#modal').querySelectorAll('.scity button').forEach(b=>b.onclick=()=>{ closeP(); if(map!=='city') show('city'); setTimeout(()=>{ const s=$('#citynav select'); if(s){ s.value=b.dataset.v; s.onchange({target:s}); } },map==='city'?180:600); }); }
+/* แผ่นสไลด์จากล่างบนมือถือ: ปัดลงที่หัวการ์ดเพื่อปิด */
+new MutationObserver(()=>{ const m=$('#modal'), p=m.firstElementChild; if(!m.classList.contains('on')||!p||p.dataset.sw||!window.SVNAV||innerWidth>700) return; p.dataset.sw=1; SVNAV.dragClose(p,()=>{ const x=p.querySelector('#px'); if(x) x.click(); else closeP(); }); }).observe($('#modal'),{attributes:true,attributeFilter:['class'],childList:true});
 function closeP(){ const m=$('#modal'); if(!m.classList.contains('on')||m.classList.contains('out')) return; const el=m.firstElementChild; m.classList.add('out'); setTimeout(()=>{ m.classList.remove('out'); if(m.firstElementChild===el) m.classList.remove('on'); },170); }   // ปิดแบบนุ่ม (ถ้ามีหน้าต่างใหม่เปิดต่อทันที จะไม่ปิดทับ)
 $('#modal').onclick=e=>{ if(e.target.id==='modal') closeP(); };
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeP(); });
@@ -2052,7 +2102,8 @@ function coachDraw(s){ let el=document.getElementById('coach'); if(!el){ el=docu
   place(); window.COACH_T=setInterval(place,200); }
 
 { const q=new URLSearchParams(location.search); if(q.get('friend')) setTimeout(()=>visitFriend(q.get('friend')),900); else if(q.get('gift')) setTimeout(()=>giftOffer(q.get('gift')),1200); }
-try{ if(!localStorage.getItem('tour1')&&!localStorage.getItem('coach')) setTimeout(()=>{ if(!$('#modal').classList.contains('on')&&!window.VIEW) coachStart(); },1500); }catch(e){}
+/* ครั้งแรก: ไม่เด้งไกด์สอนเล่นทับฉาก ให้หมู่บ้านนำสายตาเอง (ฟองคำพูดหุ้นเด่น + Wrapped) · ไกด์ยังเปิดได้จาก เพิ่มเติม › วิธีเล่น */
+setTimeout(heroStart,2800);   // หลังป้ายเช็กอินรายวันหายไป จะได้ไม่ทับกัน
 $('#roomBtn').onclick=()=>openRoom(0);
 $('#mornBtn').onclick=()=>{ if(!openMorning()){ myCardsEmpty(); return; } if(false){ $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 6px">📰 ข่าวเช้า</h2><p>ยังไม่มีข่าวของหุ้นในบ้าน ลองกด ⭐ เพิ่มหุ้นก่อน</p><button class="btn alt" id="px">ปิด</button></div>'; $('#modal').classList.add('on'); $('#px').onclick=closeP; } };
 setInterval(showToast,75000); setTimeout(showToast,12000);
@@ -2061,7 +2112,17 @@ function applySky(){ SKY=applyTint(); const el=document.getElementById('skytint'
   document.documentElement.style.setProperty('--ct',ct); const ttl=document.getElementById('msub'); if(ttl&&!/🕒/.test(ttl.textContent)) ttl.textContent+=' · 🕒 '+SKY.label; }
 applySky(); setInterval(()=>{ applySky(); },60000);
 setInterval(()=>{ const m=map; if(m==='city'){ /* เมืองไม่เปลี่ยนตามเวลา ไม่ต้องวาดใหม่ */ } else if(m==='home'){ rerenderHome(); } else $('#scene').innerHTML=hallScene(); },300000);
+const SV_H0=window.SV_HASH0||location.hash.slice(1);   // hash ตอนเปิดหน้า (nav.js จำไว้ก่อนเกมเปลี่ยน)
 show(location.hash==='#hall'?'hall':location.hash==='#home'?'home':'city');
+/* 🧭 ทางเข้าจากแท็บด้านล่าง (nav.js) และลิงก์ home.html#feed / #my / … จากหน้าอื่น */
+window.SVHOME={ go(k){ const ph=()=>{ const m=$('#modal'); if(m.classList.contains('on')) closeP(); };
+  const A={ city:()=>{ ph(); if(document.getElementById('phone')) closePhone(); if(map!=='city') show('city'); },
+    home:()=>{ ph(); if(document.getElementById('phone')) closePhone(); show('home'); }, hall:()=>{ ph(); if(document.getElementById('phone')) closePhone(); show('hall'); },
+    feed:()=>{ ph(); openPhone('feed'); }, my:()=>{ ph(); openPhone('alerts'); }, world:()=>{ ph(); openPhone('world'); }, set:()=>{ ph(); openPhone('set'); },
+    wrap:()=>{ ph(); openWrapped(); }, school:()=>{ ph(); phOpenApp('learn'); }, tour:()=>{ ph(); coachStart(); }, search:()=>openSearch() };
+  if(!A[k]) return false; window.track&&track('tab-'+k); A[k](); return true; } };
+function svHash(ms,h){ h=h||location.hash.slice(1); if(/^(feed|my|world|wrap|school|tour|set)$/.test(h)){ try{ if(location.hash.slice(1)===h) history.replaceState(null,'',location.pathname+location.search+'#city'); }catch(e){} setTimeout(()=>SVHOME.go(h),ms); } }
+svHash(900,SV_H0); addEventListener('hashchange',()=>svHash(0));
 { const sp=document.getElementById('splash'); if(sp){ sp.classList.add('bye'); setTimeout(()=>sp.remove(),600); } }
 setTimeout(onbStart,2600);
 loop();
