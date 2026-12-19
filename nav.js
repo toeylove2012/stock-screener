@@ -18,7 +18,7 @@
     ['tour','home.html#tour','❓','วิธีเล่น','พาเดินเมืองสั้นๆ'],
     ['set','home.html#set','⚙️','ตั้งค่าในเกม','เสียง ภาษา แจ้งเตือน']];
   const css='.btab,.svmore{display:none}@media (max-width:700px){'
-    +'.btab{position:fixed;left:0;right:0;bottom:0;z-index:90;display:flex;justify-content:space-around;gap:2px;padding:6px 6px calc(6px + var(--sv-safe-b,0px));background:rgba(255,255,255,.97);border-radius:var(--sv-r-lg,20px) var(--sv-r-lg,20px) 0 0;box-shadow:var(--sv-shadow-lg);font-family:inherit;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}'
+    +'.btab{position:fixed;left:0;right:0;bottom:0;z-index:90;display:flex;justify-content:space-around;gap:2px;padding:6px 6px calc(6px + var(--sv-safe-b,0px));background:#fff;border-radius:var(--sv-r-lg,20px) var(--sv-r-lg,20px) 0 0;box-shadow:var(--sv-shadow-lg);font-family:inherit;transform:translateZ(0)}'   // ไม่ใช้ backdrop-filter: ทำภาพกระพริบบน Chrome Android เมื่อทับฉากที่ขยับตลอด
     +'.btab a{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:48px;justify-content:center;font-size:10.5px;font-weight:700;padding:4px 2px;border-radius:12px;text-decoration:none;color:var(--sv-muted);transition:transform .12s;-webkit-tap-highlight-color:transparent}.btab a:active{transform:scale(.94)}'
     +'.btab a b{font-size:21px;line-height:1.1;font-weight:400}.btab a.on{background:var(--sv-accent-2);color:var(--sv-accent)}'
     +'.btab a i{position:absolute;top:2px;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--sv-accent);color:#fff;font:800 10px/16px inherit;font-style:normal;text-align:center;box-shadow:0 0 0 2px #fff}.btab a i:empty{display:none}'
@@ -59,13 +59,13 @@
     el.addEventListener('pointermove',e=>{ if(y0==null) return; dy=Math.max(0,e.clientY-y0); if(dy>4){ el.style.transition='none'; el.style.transform='translateY('+dy+'px)'; } });
     const end=()=>{ if(y0==null) return; y0=null; el.style.transition=''; el.style.transform=''; if(dy>80) onClose(); dy=0; };
     el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); }
-  function badge(k,n){ const a=document.querySelector('.btab a[data-k="'+k+'"] i'); if(a) a.textContent=n>0?(n>9?'9+':String(n)):''; }
+  function badge(k,n){ const a=document.querySelector('.btab a[data-k="'+k+'"] i'), t=n>0?(n>9?'9+':String(n)):''; if(a&&a.textContent!==t) a.textContent=t; }   // แตะ DOM เฉพาะตอนเลขเปลี่ยน
   function mount(){ const n=document.createElement('nav'); n.className='btab'; n.setAttribute('aria-label','เมนูหลัก');
     n.innerHTML=TABS.map(([k,h,e,t])=>'<a href="'+h+'" data-k="'+k+'"'+(k===cur?' class="on" aria-current="page"':'')+'><b>'+e+'</b>'+t+'<i></i></a>').join('');
     n.querySelectorAll('a').forEach(a=>a.onclick=e=>{ const k=a.dataset.k; if(k==='more'){ e.preventDefault(); isOn()?close():open(); return; }
       if(onHome&&window.SVHOME){ e.preventDefault(); act(k,a.getAttribute('href')); } });
     document.body.appendChild(n); }
-  function active(k){ document.querySelectorAll('.btab a').forEach(a=>{ const on=a.dataset.k===(k||cur); a.classList.toggle('on',on); if(on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }); }
+  function active(k){ document.querySelectorAll('.btab a').forEach(a=>{ const on=a.dataset.k===(k||cur); if(a.classList.contains('on')===on) return; a.classList.toggle('on',on); if(on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }); }
   window.SVNAV={ open, close, isOn, badge, dragClose, active };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();
 })();
