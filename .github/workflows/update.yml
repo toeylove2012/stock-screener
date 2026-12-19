@@ -52,7 +52,9 @@ jobs:
         if: env.MODE == 'light'
         run: python scripts/light.py
       - if: env.MODE == 'full'
-        run: python scripts/update.py
+        # Yahoo บางครั้งจำกัดคำขอชั่วคราว (429 / Invalid Crumb) ทำให้ดึงได้ 0 ตัว: รอ 2 นาทีแล้วลองใหม่ 1 ครั้ง
+        # (สคริปต์ไม่เขียนทับ data.json เมื่อดึงได้น้อยเกินไปอยู่แล้ว ข้อมูลเดิมจึงปลอดภัยทั้งสองรอบ)
+        run: python scripts/update.py || { echo "รอบแรกไม่สำเร็จ รอ 120 วินาทีแล้วลองใหม่"; sleep 120; python scripts/update.py; }
       - name: เก็บราคาย้อนหลังไว้ให้รอบเบา
         if: env.MODE == 'full'
         uses: actions/cache/save@v4
