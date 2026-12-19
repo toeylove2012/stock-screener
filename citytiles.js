@@ -42,7 +42,10 @@ async function ctBuild(svg,fx){
     ctDrawNow(); return true;
   }catch(e){ console.warn('citytiles',e); ctOff(); return false; } }
 function ctOff(keep){ CT.on=false; CT.ready=false; if(!keep) CT.gen++; CT.cache.forEach(t=>ctFree(t.c)); CT.cache.clear(); CT.queue=[]; if(CT.base){ ctFree(CT.base); CT.base=null; } if(CT.svg){ CT.svg.style.visibility=''; CT.svg.classList.remove('ctdone'); } }
-function ctLevel(s){ const need=s*Math.min(2,devicePixelRatio||1)*.9; let L=CT_LV.findIndex(r=>r>=need); if(L<0) L=CT_LV.length-1; if(innerWidth<700) L=Math.min(L,3); return L; }
+function ctLevel(s){ const need=s*Math.min(2,devicePixelRatio||1)*.9; let L=CT_LV.findIndex(r=>r>=need); if(L<0) L=CT_LV.length-1; if(innerWidth<700) L=Math.max(1,Math.min(L,3));
+  // กันสลับความคมไปมาตอนซูมค้างแถวรอยต่อระดับ (ต้นเหตุภาพกระพริบ): เปลี่ยนระดับเมื่อเลยรอยต่อไปชัดๆ เท่านั้น
+  const c=CT.L; if(c!=null&&c>=0&&c<CT_LV.length){ if(L>c&&need<CT_LV[c]*1.2) L=c; else if(L<c&&L>=0&&need>CT_LV[L]*.8) L=c; }
+  return L; }
 let CT_DT=0, CT_DL=0, CT_LT=0;
 function ctDraw(){ if(!CT.on) return; const now0=performance.now();
   if(now0-CT_DL<120){ clearTimeout(CT_DT); CT_DT=setTimeout(ctDraw,125-(now0-CT_DL)); return; }   // ระหว่างเลื่อน คำนวณแผ่นภาพไม่เกินทุก 120ms (+ครั้งสุดท้ายตอนหยุด)

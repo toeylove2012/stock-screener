@@ -461,7 +461,7 @@ function cityFit0(){ if(!isFinite(CITY_PX)) CITY_PX=0; if(!isFinite(CITY_PY)) CI
   const c=W/2-CITY_C[0]*s; if(mw>W+1){ CITY_PX=clampN(CITY_PX,W-mw-c,-c); ox=c+CITY_PX; } else { CITY_PX=0; ox=(W-mw)/2; }
   const cy=top+avH/2-CITY_C[1]*s; if(mh>avH+1){ CITY_PY=clampN(CITY_PY,H-mh-cy,(mh>=H?0:top)-cy); oy=cy+CITY_PY; } else { CITY_PY=0; oy=top+(avH-mh)/2; }
   return {s,slice:wide,ox,oy}; }
-function zoomCity(f,mx,my){ const a=cityFit(), wx=(mx-a.ox)/a.s, wy=(my-a.oy)/a.s; CITY_Z=clampN(CITY_Z*f,.09,2.4); const b=cityFit();
+function zoomCity(f,mx,my){ const a=cityFit(), wx=(mx-a.ox)/a.s, wy=(my-a.oy)/a.s; CITY_Z=clampN(CITY_Z*f,innerWidth<700?.3:.09,2.4); const b=cityFit();   // มือถือซูมออกได้ไกลสุดเท่า "ดูทั้งประเทศ" (ไกลกว่านี้ต้องวาดแผ่นภาพใหญ่เกินกำลังเครื่อง)
   CITY_PX+=(mx-wx*b.s)-b.ox; CITY_PY+=(my-wy*b.s)-b.oy; positionCity(); }
 /* เลื่อนกล้องไปที่เมือง (นุ่มๆ) */
 function flyCam(id,z){ const C=CITIES[id]; if(!C) return; return flyCamTo(C.mid[0],C.mid[1],z); }
