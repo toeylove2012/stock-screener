@@ -839,6 +839,11 @@ body.yedit .yo{cursor:grab}body.yedit .yo:hover{filter:brightness(1.08)}.yo.drag
 @keyframes hin{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
 html.lite #svhero .hbub,html.lite #svhero .hwrap{animation:none}
 @media (min-width:701px){#svhero{--hero-top:132px}}
+
+/* มือถือในเกม: แถบเวลาเป็นตัวเข้มเมื่ออยู่ในแอปพื้นสว่าง (หน้าล็อก/หน้าโฮมมีวอลเปเปอร์ ใช้ตัวขาวเหมือนเดิม) */
+#phone .phscr:not([data-p="lock"]):not([data-p="home"]) .phstat{color:var(--sv-ink);text-shadow:none}
+/* ระหว่างเปิดมือถือในเกม: พักแอนิเมชันของเมืองข้างหลัง (ถูกบังและหรี่อยู่) ลดภาพกระพริบบนมือถือ */
+body.phopen #world *,body.phopen #fxl *,body.phopen #svhero *{animation-play-state:paused!important}
 </style>
 </head>
 <body>

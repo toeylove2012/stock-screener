@@ -534,7 +534,8 @@ let LOOP_LAST=0;
 function loop(now){
   raf=requestAnimationFrame(loop); now=now||performance.now();
   // จอ 120Hz: เดินที่ 60 เฟรม (ความเร็วเท่าเดิม และประหยัดแรงครึ่งหนึ่ง) · มีหน้าต่างเปิดทับ: เดินช้าลงเหลือ ~15 เฟรม
-  const gap=document.querySelector('#modal.on')?62:14; if(now-LOOP_LAST<gap) return; LOOP_LAST=now;
+  if(document.body.classList.contains('phopen')&&!document.getElementById('phone')) document.body.classList.remove('phopen');   // กันค้าง ถ้ามือถือถูกปิดทางอื่น
+  const gap=document.body.classList.contains('phopen')?250:document.querySelector('#modal.on')?62:14;   // มือถือในเกมเปิดทับทั้งจอ: เมืองข้างหลังขยับช้าๆ พอ ไม่แย่งแรงเครื่อง if(now-LOOP_LAST<gap) return; LOOP_LAST=now;
   const t0=performance.now();
   if((tick+1)%6===0) declutter();   // อ่านขนาดกล่องข้อความก่อนเขียนตำแหน่งใดๆ ในเฟรมนี้ (ไม่บังคับเบราว์เซอร์คำนวณ layout ซ้ำ)
   const A=area(), sp=1.1;
@@ -1763,7 +1764,7 @@ function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Dat
   if(fresh||page==='lock'||page==='home'){ PH_STACK=[]; PH_SCROLL={}; } if(PH_STACK[PH_STACK.length-1]!==page) PH_STACK.push(page); if(PH_STACK.length>30) PH_STACK.shift(); bkLater();
   if(fresh){ el=document.createElement('div'); el.id='phone'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','มือถือ'); el.innerHTML='<div class="phbg"></div><div class="phdev"><div class="phnotch"></div><div class="phscr"></div></div>'; document.body.appendChild(el);
     el.querySelector('.phbg').onclick=()=>{ PH_RET=null; closePhone(); }; requestAnimationFrame(()=>el.classList.add('on')); if(typeof sfx==='function') sfx('pop'); }
-  const scr=el.querySelector('.phscr'); scr.style.background=wp; scr.dataset.p=page; if(window.SVNAV) SVNAV.active(/^feed/.test(page)?'feed':page==='alerts'?'my':'city');
+  const scr=el.querySelector('.phscr'); scr.style.background=wp; scr.dataset.p=page; if(window.SVNAV) SVNAV.active(/^feed/.test(page)?'feed':page==='alerts'?'my':'city'); document.body.classList.add('phopen');
   const tm=now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}), coin=COIN.get(), st=LSget('streak',{n:0});
   const bar='<div class="phstat"><b>'+tm+'</b><span>🪙 '+coin+' · 🔥 '+(st.n||0)+'</span></div><button type="button" class="phx" aria-label="ปิด">✕</button>';
   if(page==='lock'){ const N=phoneNotes();
@@ -1875,7 +1876,7 @@ window.addEventListener('popstate',()=>{ if(BK.ign>0){ BK.ign--; bkLater(); retu
   const ok=(q('#wrap')&&click('#wrap .stx'))||(q('#fight')&&click('#fight .itx'))||(q('#mzoom')&&click('#mzoom .mzx'))||(q('#story')&&click('#story .stx'));
   if(!ok){ if(phTop){ if(PH_STACK.length>1){ PH_STACK.pop(); const prev=PH_STACK.pop(); openPhone(prev||'home'); } else { PH_RET=null; closePhone(); } } else if(mOn) closeP(); else if(ph) closePhone(); }
   setTimeout(()=>{ BK.busy=false; BK.n=Math.min(BK.n,bkDepth()); bkSync(); },260); });
-function closePhone(now){ const el=document.getElementById('phone'); if(!el) return; if(window.SVNAV) SVNAV.active('city'); if(now){ el.remove(); return; } el.classList.remove('on'); el.classList.add('out'); setTimeout(()=>el.remove(),220); }
+function closePhone(now){ const el=document.getElementById('phone'); if(!el) return; if(window.SVNAV) SVNAV.active('city'); document.body.classList.remove('phopen'); if(now){ el.remove(); return; } el.classList.remove('on'); el.classList.add('out'); setTimeout(()=>el.remove(),220); }
 addEventListener('keydown',e=>{ if(e.key==='Escape') closePhone(); });
 /* 📱 มือถือโผล่จากมุมขวาล่าง (แตะ/ปัดขึ้นเพื่อยกขึ้นมา) + 🪙 แถบสถานะมุมขวาบน */
 (function(){ const pk=document.createElement('button'); pk.type='button'; pk.id='phoneBtn'; pk.className='phpeek'; pk.setAttribute('aria-label','มือถือ (เมนูและแจ้งเตือน)');
