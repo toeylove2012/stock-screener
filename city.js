@@ -459,25 +459,39 @@ const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 const CITY_C=iso(88,48);
 /* cityFit ถูกเรียกเป็นร้อยครั้งต่อเฟรม: จำผลไว้ ถ้ากล้อง/ขนาดจอไม่เปลี่ยนก็ใช้ค่าเดิม */
 let CFIT_K='', CFIT_V=null, VPW=innerWidth, VPH=innerHeight;   // ขนาดจอเก็บไว้ (อ่าน innerWidth บ่อยๆ บังคับให้เบราว์เซอร์คำนวณ layout)
-addEventListener('resize',()=>{ VPW=innerWidth; VPH=innerHeight; CFIT_K=''; });
+/* ไม่อัปเดตขนาดจอระหว่างที่หน้าเว็บถูกถ่างนิ้วซูมทั้งหน้า (iOS เปลี่ยน innerWidth/innerHeight ตาม) ไม่งั้นแผนที่จะซูมเด้งตาม */
+addEventListener('resize',()=>{ const vv=window.visualViewport; if(vv&&vv.scale>1.01) return; VPW=innerWidth; VPH=innerHeight; CFIT_K=''; });
 function cityFit(){ const k=CITY_PX+'|'+CITY_PY+'|'+CITY_Z+'|'+VPW+'|'+VPH; if(k===CFIT_K&&CFIT_V) return CFIT_V; const v=cityFit0(); CFIT_V=v; CFIT_K=CITY_PX+'|'+CITY_PY+'|'+CITY_Z+'|'+VPW+'|'+VPH; return v; }
-function cityFit0(){ if(!isFinite(CITY_PX)) CITY_PX=0; if(!isFinite(CITY_PY)) CITY_PY=0; if(!isFinite(CITY_Z)) CITY_Z=.8; const W=innerWidth,H=innerHeight, wide=W/H>=1.25, top=wide?70:150, avH=H-top;
-  const base=wide?clampN(W/2300,.5,.85):.42, zmin=Math.max(W/(CW*base),H/(CH*base)); if(CITY_Z<zmin) CITY_Z=zmin;   // ซูมออกได้สุดแค่แผนที่เต็มจอ (ไม่เห็นขอบแผนที่)
+/* ขนาดฐานของแผนที่ตามรูปจอ · เดิมสลับแบบขั้นบันไดที่ W/H=1.25 (base .42↔≥.5, ขอบบน 150↔70) จอสูง/เตี้ยลงนิดเดียวก็ซูมเด้ง
+   ตอนนี้ไล่ค่าต่อเนื่องช่วง W/H 1.1–1.4 (จอตั้งปกติและจอนอนเต็มๆ ได้ค่าเท่าเดิม) */
+function cityBase(){ const W=VPW,H=VPH, r=W/H, t=clampN((r-1.1)/.3,0,1), e=t*t*(3-2*t);
+  const base=.42+(clampN(W/2300,.5,.85)-.42)*e, top=Math.round(150-80*e), zmin=Math.max(W/(CW*base),H/(CH*base));
+  return {W,H,base,top,avH:H-top,zmin,wide:e>=.5}; }
+const cityZmin=()=>Math.max(VPW<700?.3:.09,cityBase().zmin);
+function cityFit0(){ if(!isFinite(CITY_PX)) CITY_PX=0; if(!isFinite(CITY_PY)) CITY_PY=0; if(!isFinite(CITY_Z)) CITY_Z=.8; const B=cityBase(), W=B.W, H=B.H, top=B.top, avH=B.avH, base=B.base;
+  if(CITY_Z<B.zmin) CITY_Z=B.zmin;   // ซูมออกได้สุดแค่แผนที่เต็มจอ (ไม่เห็นขอบแผนที่)
   const s=base*CITY_Z, mw=CW*s, mh=CH*s; let ox,oy;
   const c=W/2-CITY_C[0]*s; if(mw>W+1){ CITY_PX=clampN(CITY_PX,W-mw-c,-c); ox=c+CITY_PX; } else { CITY_PX=0; ox=(W-mw)/2; }
   const cy=top+avH/2-CITY_C[1]*s; if(mh>avH+1){ CITY_PY=clampN(CITY_PY,H-mh-cy,(mh>=H?0:top)-cy); oy=cy+CITY_PY; } else { CITY_PY=0; oy=top+(avH-mh)/2; }
-  return {s,slice:wide,ox,oy}; }
-function zoomCity(f,mx,my){ const a=cityFit(), wx=(mx-a.ox)/a.s, wy=(my-a.oy)/a.s; CITY_Z=clampN(CITY_Z*f,innerWidth<700?.3:.09,2.4); const b=cityFit();   // มือถือซูมออกได้ไกลสุดเท่า "ดูทั้งประเทศ" (ไกลกว่านี้ต้องวาดแผ่นภาพใหญ่เกินกำลังเครื่อง)
+  return {s,slice:B.wide,ox,oy}; }
+function zoomCity(f,mx,my){ flyCancel(); const a=cityFit(), wx=(mx-a.ox)/a.s, wy=(my-a.oy)/a.s; CITY_Z=clampN(CITY_Z*f,cityZmin(),2.4); const b=cityFit();   // ขั้นต่ำเท่ากับที่ cityFit0 ยอมจริง (ไม่ตั้งต่ำกว่าแล้วโดนดีดกลับ) · มือถือซูมออกได้ไกลสุดเท่า "ดูทั้งประเทศ"
   CITY_PX+=(mx-wx*b.s)-b.ox; CITY_PY+=(my-wy*b.s)-b.oy; cityPan(); positionCity(); }
-/* เลื่อนกล้องไปที่เมือง (นุ่มๆ) */
+/* เลื่อนกล้องไปที่เมือง (นุ่มๆ) · เรียกซ้ำหรือผู้ใช้แตะ/ลาก/ซูมเอง = ยกเลิกการบินเดิมทันที (FLY_ID) */
+let FLY_ID=0;
+function flyCancel(){ FLY_ID++; }
 function flyCam(id,z){ const C=CITIES[id]; if(!C) return; return flyCamTo(C.mid[0],C.mid[1],z); }
-function flyCamTo(gx,gy,z){ if(!isFinite(gx)||!isFinite(gy)) return Promise.resolve(); if(z) CITY_Z=z; const f0=cityFit(), tgt=iso(gx,gy), sx=CITY_PX, sy=CITY_PY, ex=(CITY_C[0]-tgt[0])*f0.s, ey=(CITY_C[1]-tgt[1])*f0.s; let n=0;
-  const far=Math.hypot(ex-sx,ey-sy)>Math.max(innerWidth,innerHeight)*1.5;
-  if(far&&typeof fx3dClouds==='function'){ const pr=fx3dClouds(()=>{ CITY_PX=ex; CITY_PY=ey; positionCity(); if(typeof placeLabel==='function') placeLabel(); },{dur:1100,night:NIGHT_C}); if(pr) return pr; }   // บินผ่านเมฆ (three.js)
-  if(far){ // ระยะไกล: กระโดดทีเดียวพร้อมจางภาพ (ไม่ให้เครื่องต้องวาดแผนที่ระหว่างทางทั้งหมด ซึ่งทำให้มือถือค้าง)
+/* วางกล้องให้จุด P (พิกัดแผนที่) อยู่กลางจอ ที่ระดับซูม Z */
+function camPlace(P,Z){ CITY_Z=Z; const s=cityFit().s; CITY_PX=(CITY_C[0]-P[0])*s; CITY_PY=(CITY_C[1]-P[1])*s; positionCity(); if(typeof placeLabel==='function') placeLabel(); }
+function flyCamTo(gx,gy,z){ if(!isFinite(gx)||!isFinite(gy)) return Promise.resolve(); const id=++FLY_ID;
+  const f0=cityFit(), s0=f0.s, z0=CITY_Z, z1=z?clampN(z,cityZmin(),2.4):z0, tgt=iso(gx,gy), p0=[CITY_C[0]-CITY_PX/s0,CITY_C[1]-CITY_PY/s0];
+  const far=Math.hypot(tgt[0]-p0[0],tgt[1]-p0[1])*Math.max(s0,s0*z1/z0)>Math.max(VPW,VPH)*1.5;
+  if(far&&typeof fx3dClouds==='function'){ const pr=fx3dClouds(()=>{ if(id===FLY_ID) camPlace(tgt,z1); },{dur:1100,night:NIGHT_C}); if(pr) return pr; }   // บินผ่านเมฆ (three.js) · เปลี่ยนซูมตอนเมฆบังจอแล้ว
+  if(far){ // ระยะไกล: กระโดดทีเดียวพร้อมจางภาพ (ไม่ให้เครื่องต้องวาดแผนที่ระหว่างทางทั้งหมด ซึ่งทำให้มือถือค้าง) · เปลี่ยนซูมตอนจอจางมิดแล้ว
     let fd=document.getElementById('camfade'); if(!fd){ fd=document.createElement('div'); fd.id='camfade'; fd.style.cssText='position:fixed;inset:0;background:#cfe8ff;z-index:40;pointer-events:none;opacity:0;transition:opacity .18s'; document.body.appendChild(fd); }
-    return new Promise(res=>{ fd.style.opacity='1'; setTimeout(()=>{ CITY_PX=ex; CITY_PY=ey; positionCity(); if(typeof placeLabel==='function') placeLabel(); requestAnimationFrame(()=>requestAnimationFrame(()=>{ fd.style.opacity='0'; res(); })); },190); }); }
-  return new Promise(res=>{ const step=()=>{ n++; const t=Math.min(1,n/40), e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; CITY_PX=sx+(ex-sx)*e; CITY_PY=sy+(ey-sy)*e; cityPan(); positionCity(); if(typeof placeLabel==='function') placeLabel(); if(t<1) requestAnimationFrame(step); else res(); }; step(); }); }
+    return new Promise(res=>{ fd.style.opacity='1'; setTimeout(()=>{ if(id===FLY_ID) camPlace(tgt,z1); requestAnimationFrame(()=>requestAnimationFrame(()=>{ fd.style.opacity='0'; res(); })); },190); }); }
+  // ระยะใกล้: เลื่อนพร้อมค่อยๆ ซูม (ซูมแบบทวีคูณให้ความเร็วสม่ำเสมอ) ไม่กระโดดเปลี่ยนซูมก่อนแล้วค่อยเลื่อน
+  return new Promise(res=>{ let n=0; const step=()=>{ if(id!==FLY_ID){ res(); return; } n++; const t=Math.min(1,n/40), e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    cityPan(); camPlace([p0[0]+(tgt[0]-p0[0])*e,p0[1]+(tgt[1]-p0[1])*e],z0*Math.pow(z1/z0,e)); if(t<1) requestAnimationFrame(step); else res(); }; step(); }); }
 /* เลื่อนแผนที่ด้วย transform (การ์ดจอเลื่อนภาพเดิม ไม่ต้องวาดใหม่) · เปลี่ยนขนาดเฉพาะตอนซูม */
 /* ระหว่างลาก/ซูม/บินกล้อง: พักแอนิเมชันเล็กๆ ชั่วคราว ให้เครื่องเอาแรงไปที่ภาพแผนที่ก่อน
    ติดคลาสเฉพาะกล่องฉาก (#world, #scene) และเฉพาะตอนเริ่ม/จบการเคลื่อนไหว (ไม่ใช่ body ทุกครั้งที่วางตำแหน่ง) */
