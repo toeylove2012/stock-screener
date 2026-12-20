@@ -535,7 +535,8 @@ function loop(now){
   raf=requestAnimationFrame(loop); now=now||performance.now();
   // จอ 120Hz: เดินที่ 60 เฟรม (ความเร็วเท่าเดิม และประหยัดแรงครึ่งหนึ่ง) · มีหน้าต่างเปิดทับ: เดินช้าลงเหลือ ~15 เฟรม
   if(document.body.classList.contains('phopen')&&!phOn()) document.body.classList.remove('phopen');   // กันค้าง ถ้ามือถือถูกปิดทางอื่น
-  const gap=document.body.classList.contains('phopen')?250:document.querySelector('#modal.on')?62:14;   // มือถือในเกมเปิดทับทั้งจอ: เมืองข้างหลังขยับช้าๆ พอ ไม่แย่งแรงเครื่อง if(now-LOOP_LAST<gap) return; LOOP_LAST=now;
+  const gap=document.body.classList.contains('phopen')?250:document.querySelector('#modal.on')?62:14;
+  if(now-LOOP_LAST<gap) return; LOOP_LAST=now;   // มือถือในเกมเปิดทับทั้งจอ: เมืองข้างหลังขยับช้าๆ พอ ไม่แย่งแรงเครื่อง (เดิมบรรทัดนี้ติดอยู่ในคอมเมนต์ เลยวาดเมืองเต็มสปีดทุกเฟรมแม้เปิดมือถือทับ → จอกระพริบ)
   const t0=performance.now();
   if((tick+1)%6===0) declutter();   // อ่านขนาดกล่องข้อความก่อนเขียนตำแหน่งใดๆ ในเฟรมนี้ (ไม่บังคับเบราว์เซอร์คำนวณ layout ซ้ำ)
   const A=area(), sp=1.1;
