@@ -48,11 +48,34 @@ const ITEMS={   // ของถือ วางมุมล่างขวาข
   loykrathong:'<path d="M1 18 Q12 26 23 18 Z" fill="#6aa84f" stroke="'+TK+'" stroke-width="1.5"/>'+[0,1,2].map(i=>'<path d="M'+(5+i*5)+' 18 Q'+(7.5+i*5)+' 10 '+(10+i*5)+' 18Z" fill="#ff9ec4" stroke="'+TK+'" stroke-width="1"/>').join('')+'<path d="M12 12 V5" stroke="#fff3c4" stroke-width="2"/><path d="M12 5 q-2 -3 0 -5 q2 2 0 5" fill="#ffb02e"/>',
   thanksgiving:'<path d="M1 16 H23 L20 23 H4Z" fill="#c98a3c" stroke="'+TK+'" stroke-width="1.6"/><path d="M2 16 Q12 8 22 16" fill="#e8b25c" stroke="'+TK+'" stroke-width="1.6"/>',
 };
-/* วัดตำแหน่งหัวของตัวละครแต่ละตัว (ครั้งเดียวต่อหุ้น) แล้ววางหมวกให้พอดี */
-const THEME_BB={};
+/* วัดตำแหน่งหัวของตัวละครแต่ละตัว (ครั้งเดียวต่อหุ้น) แล้ววางหมวกให้พอดี
+   - จำผลไว้ใน localStorage (ผูกกับธีม + ลายเซ็นของรูป SVG ถ้ารูปตัวละครเปลี่ยน จะวัดใหม่เอง)
+   - วัดล่วงหน้าเป็นชุดตอนเครื่องว่าง (themePrime) ทีละหลายตัวในการคำนวณ layout ครั้งเดียว
+     ไม่ต้องวัดทีละตัวตอนเปิดฟีดครั้งแรก (เดิมเป็นงานยาว ~1.5 วิ บนมือถือช้า) */
+const THEME_BB={}, THBB_KEY='thBB1:'+(THEME?THEME.k:'');
+let THBB_LS=null, THBB_T=0;
+const thHash=s=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36); };
+function thLS(){ if(THBB_LS) return THBB_LS; try{ THBB_LS=JSON.parse(localStorage.getItem(THBB_KEY)||'{}')||{}; }catch(e){ THBB_LS={}; } return THBB_LS; }
+function thSave(){ clearTimeout(THBB_T); THBB_T=setTimeout(()=>{ try{ const o=thLS(), k=Object.keys(o); if(k.length>900) k.slice(0,k.length-900).forEach(x=>delete o[x]); localStorage.setItem(THBB_KEY,JSON.stringify(o)); }catch(e){} },1500); }
+function thHost(){ let host=document.getElementById('thMeasure'); if(!host){ host=document.createElement('div'); host.id='thMeasure'; host.style.cssText='position:absolute;left:-9999px;top:0;width:120px;height:120px;visibility:hidden;pointer-events:none;contain:strict'; document.body.appendChild(host); } return host; }
+function thKeep(t,h,b){ if(!b||!(b.w>0)) return; THEME_BB[t]=b; thLS()[t]=[h,+b.x.toFixed(2),+b.y.toFixed(2),+b.w.toFixed(2),+b.h.toFixed(2)]; thSave(); }
+function thFromLS(t,h){ const v=thLS()[t]; if(v&&v[0]===h){ const b={x:v[1],y:v[2],w:v[3],h:v[4]}; THEME_BB[t]=b; return b; } return null; }
+/* วัดหลายตัวพร้อมกัน: ใส่ทุกตัวลงกล่องซ่อนก่อน แล้วอ่าน getBBox ต่อกันรวดเดียว (layout ครั้งเดียว) */
+function thMeasureMany(items){ if(!items.length||!document.body) return; const host=thHost();
+  host.innerHTML=items.map(it=>'<div style="position:absolute;left:0;top:0;width:120px;height:120px">'+it.svg+'</div>').join('');
+  const kids=host.children;
+  for(let i=0;i<items.length;i++){ const k=kids[i], el=k&&(k.querySelector('.torso')||k.querySelector('.bob')); let b=null; try{ const r=el.getBBox(); b={x:r.x,y:r.y,w:r.width,h:r.height}; }catch(e){} thKeep(items[i].t,items[i].h,b); }
+  host.innerHTML=''; }
 function themeBox(svg,t){ if(THEME_BB[t]) return THEME_BB[t]; if(!document.body) return null;
-  let host=document.getElementById('thMeasure'); if(!host){ host=document.createElement('div'); host.id='thMeasure'; host.style.cssText='position:absolute;left:-9999px;top:0;width:120px;height:120px;visibility:hidden;pointer-events:none'; document.body.appendChild(host); }
-  host.innerHTML=svg; const el=host.querySelector('.torso')||host.querySelector('.bob'); let b=null; try{ const r=el.getBBox(); b={x:r.x,y:r.y,w:r.width,h:r.height}; }catch(e){} host.innerHTML=''; if(b&&b.w>0) THEME_BB[t]=b; return b; }
+  const h=thHash(svg), c=thFromLS(t,h); if(c) return c;
+  thMeasureMany([{t,h,svg}]); return THEME_BB[t]||null; }
+/* วัดล่วงหน้าตอนเครื่องว่าง ทีละชุด (เรียกจากเกมหลังเปิดหน้า) */
+window.themePrime=function(list){ if(!THEME||!HATS[THEME.k]||typeof window.CHAR_RAW!=='function'||!Array.isArray(list)) return;
+  const todo=list.filter(d=>d&&d.t&&!THEME_BB[d.t]); let i=0;
+  const idle=window.requestIdleCallback||(f=>setTimeout(()=>f({timeRemaining:()=>8}),200));
+  const step=dl=>{ const batch=[]; while(i<todo.length&&batch.length<10&&(dl.timeRemaining()>6||!batch.length)){ const d=todo[i++]; if(THEME_BB[d.t]) continue; let svg; try{ svg=window.CHAR_RAW(d); }catch(e){ continue; } if(typeof svg!=='string') continue; const h=thHash(svg); if(!thFromLS(d.t,h)) batch.push({t:d.t,h,svg}); }
+    thMeasureMany(batch); if(i<todo.length) idle(step,{timeout:2000}); };
+  idle(step,{timeout:2000}); };
 function themeDress(svg,d){
   if(!THEME||!d||!HATS[THEME.k]||typeof svg!=='string'||svg.indexOf('</g></svg>')<0) return svg;
   const b=themeBox(svg,d.t); if(!b) return svg;
@@ -63,7 +86,7 @@ function themeDress(svg,d){
   const item=ITEMS[THEME.k]?'<g transform="translate('+ix.toFixed(1)+' '+iy.toFixed(1)+') scale('+is.toFixed(3)+')">'+ITEMS[THEME.k]+'</g>':'';
   return svg.replace(/<\/g><\/svg>$/,'<g class="torso th-acc" style="transform-origin:60px '+bot+'px">'+hat+'</g>'+item+'</g></svg>');
 }
-if(THEME&&typeof charSVG==='function'){ const _charSVG=charSVG; charSVG=function(d){ return themeDress(_charSVG(d),d); }; }
+if(THEME&&typeof charSVG==='function'){ const _charSVG=charSVG; window.CHAR_RAW=_charSVG; charSVG=function(d){ return themeDress(_charSVG(d),d); }; }
 /* ---------- ของประดับในเมือง (มุมเฉียง) ใช้กับช่องว่างในเมือง ---------- */
 function themeCityProp(gx,gy,N){
   if(!THEME||typeof iso!=='function') return ''; const p=iso(gx,gy), x=Math.round(p[0]), y=Math.round(p[1]), k=THEME.k, S=(a)=>a;

@@ -3,7 +3,7 @@
    การกดตึก/ชี้ตึก ยังคำนวณจาก SVG ตัวจริงเหมือนเดิม (แค่ซ่อนไม่ให้เบราว์เซอร์วาด) จึงจิ้มตรงเหมือนเดิม
    - วาดเฉพาะแผ่นที่อยู่ในจอ ทีละแผ่นต่อเฟรม · ซูมไกล/ใกล้ ใช้ความคมคนละระดับ · มีภาพทั้งประเทศรองพื้น
    - ถ้ามีปัญหาใดๆ จะกลับไปใช้ SVG แบบเดิมเองทันที · ปิดได้ด้วย ?svg=1 */
-const CT={on:false,cache:new Map(),queue:[],busy:false,gen:0,hidden:new Set()};
+const CT={on:false,paused:false,cache:new Map(),queue:[],busy:false,gen:0,hidden:new Set()};
 const CT_P=512, CT_LV=[.125,.25,.5,1,2], CT_B=1024;
 const CT_MAX=()=>VPW<700?40:80;
 /* ความละเอียดจอ: อ่าน devicePixelRatio ตอนโหลด/เปลี่ยนขนาดจอเท่านั้น · เพดาน 2 (โหมดประหยัด 1.5) */
@@ -35,7 +35,7 @@ function ctFree(c){ if(!c) return; if(c._u){ URL.revokeObjectURL(c._u); c._u=nul
 const ctPlace=(c,x,y,w,h,z)=>{ c.style.cssText='position:absolute;left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px;z-index:'+z+';pointer-events:none'; return c; };
 /* เรียกหลังวาดเมืองใหม่ และหลังย้ายชิ้นที่ขยับไปชั้น #fxl แล้ว */
 async function ctBuild(svg,fx){
-  const g=++CT.gen; ctOff(true); if(/[?&]svg=1/.test(location.search)||!svg||!fx) return false;
+  const g=++CT.gen; ctOff(true); CT.paused=false; if(/[?&]svg=1/.test(location.search)||!svg||!fx) return false;
   try{
     let box=fx.querySelector('#ctl'); if(!box){ box=document.createElement('div'); box.id='ctl'; box.style.cssText='position:absolute;left:0;top:0;width:'+CW+'px;height:'+CH+'px;pointer-events:none'; fx.prepend(box); }
     CT.box=box; CT.svg=svg; CT.idx=ctIndex(svg);
@@ -44,36 +44,40 @@ async function ctBuild(svg,fx){
     CT.on=true; CT.ready=true; svg.style.visibility='hidden'; svg.classList.add('ctdone');   // มีภาพรองพื้นทั้งประเทศแล้ว: ซ่อน SVG ตัวจริงทันที (ไม่ต้องลาก 16,000 ชิ้นไปมาระหว่างรอแผ่นคมชัด)
     ctDrawNow(); return true;
   }catch(e){ console.warn('citytiles',e); ctOff(); return false; } }
-function ctOff(keep){ CT.on=false; CT.ready=false; if(!keep) CT.gen++; CT.cache.forEach(t=>ctFree(t.c)); CT.cache.clear(); CT.queue=[]; if(CT.base){ ctFree(CT.base); CT.base=null; } if(CT.svg){ CT.svg.style.visibility=''; CT.svg.classList.remove('ctdone'); } }
+/* ออกจากโหมดเมือง: พักการวาดแต่เก็บแผ่นภาพไว้ (กลับมาใช้ต่อได้ทันที) */
+function ctSuspend(){ CT.paused=true; CT.queue=[]; clearTimeout(CT_DT); }
+function ctResume(){ if(!CT.paused) return; CT.paused=false; if(CT.on) ctDrawNow(); }
+function ctOff(keep){ CT.on=false; CT.ready=false; CT.paused=false; if(!keep) CT.gen++; CT.cache.forEach(t=>ctFree(t.c)); CT.cache.clear(); CT.queue=[]; if(CT.base){ ctFree(CT.base); CT.base=null; } if(CT.svg){ CT.svg.style.visibility=''; CT.svg.classList.remove('ctdone'); } }
 function ctLevel(s){ const need=s*ctDpr()*.9; let L=CT_LV.findIndex(r=>r>=need); if(L<0) L=CT_LV.length-1; if(VPW<700) L=Math.max(1,Math.min(L,3));
   // กันสลับความคมไปมาตอนซูมค้างแถวรอยต่อระดับ (ต้นเหตุภาพกระพริบ): เปลี่ยนระดับเมื่อเลยรอยต่อไปชัดๆ เท่านั้น
   const c=CT.L; if(c!=null&&c>=0&&c<CT_LV.length){ if(L>c&&need<CT_LV[c]*1.2) L=c; else if(L<c&&L>=0&&need>CT_LV[L]*.8) L=c; }
   return L; }
 let CT_DT=0, CT_DL=0, CT_LT=0;
-function ctDraw(){ if(!CT.on) return; const now0=performance.now();
+function ctDraw(){ if(!CT.on||CT.paused) return; const now0=performance.now();
   if(now0-CT_DL<120){ clearTimeout(CT_DT); CT_DT=setTimeout(ctDraw,125-(now0-CT_DL)); return; }   // ระหว่างเลื่อน คำนวณแผ่นภาพไม่เกินทุก 120ms (+ครั้งสุดท้ายตอนหยุด)
   CT_DL=now0; ctDrawNow(); }
-function ctDrawNow(){ if(!CT.on) return; const f=cityFit(), L=ctLevel(f.s), r=CT_LV[L], T=CT_P/r, m=T*.4;
+function ctDrawNow(){ if(!CT.on||CT.paused) return; const f=cityFit(), L=ctLevel(f.s), r=CT_LV[L], T=CT_P/r, m=T*.4;
   const x0=(-f.ox)/f.s-m, y0=(-f.oy)/f.s-m, x1=(VPW-f.ox)/f.s+m, y1=(VPH-f.oy)/f.s+m, now=performance.now();
   const need=[], cx=(x0+x1)/2, cy=(y0+y1)/2;
   for(let i=Math.max(0,Math.floor(x0/T));i<=Math.floor(Math.min(CW,x1)/T);i++) for(let j=Math.max(0,Math.floor(y0/T));j<=Math.floor(Math.min(CH,y1)/T);j++){ const k=L+':'+i+':'+j; if(!CT.cache.has(k)) need.push({k,L,i,j,d:Math.hypot((i+.5)*T-cx,(j+.5)*T-cy)}); }
   // กันภาพกระพริบตอนซูม/เลื่อน: แผ่นที่วาดไว้แล้วแต่คนละระดับซูม ยังโชว์ต่อจนกว่าแผ่นของระดับใหม่จะวาดครบ (แผ่นคมกว่าอยู่ชั้นบนอยู่แล้ว)
-  const busy=need.length>0||document.body.classList.contains('panning');
+  const busy=need.length>0||CITY_PANNING;
   CT.cache.forEach(t=>{ const inView=t.x1>=x0&&t.x0<=x1&&t.y1>=y0&&t.y0<=y1, v=inView&&t.L>=L-2&&(t.L<=L+1||busy); if(v!==t.v){ t.v=v; t.c.style.display=v?'':'none'; } if(v) t.last=now; });
   if(L!==CT.L){ CT.L=L; CT_LT=performance.now(); }
   need.sort((a,b)=>a.d-b.d); CT.queue=need; ctPump();
   if(!need.length&&!CT.ready){ CT.ready=true; if(CT.svg){ CT.svg.style.visibility='hidden'; CT.svg.classList.add('ctdone'); } } }
 async function ctPump(){ if(CT.busy) return; CT.busy=true; let did=0;
-  try{ while(CT.on&&CT.queue.length){
+  try{ while(CT.on&&!CT.paused&&CT.queue.length){
       // พักวาดแผ่นใหม่ระหว่างลาก/ซูม (ใช้ภาพรองพื้นไปก่อน) และรอให้ระดับซูมนิ่ง 120ms ก่อนวาด
-      while(CT.on&&(document.body.classList.contains('panning')||performance.now()-CT_LT<120)) await new Promise(res=>setTimeout(res,90));
-      if(!CT.on||!CT.queue.length) break;
+      while(CT.on&&!CT.paused&&(CITY_PANNING||performance.now()-CT_LT<120)) await new Promise(res=>setTimeout(res,90));
+      if(!CT.on||CT.paused||!CT.queue.length) break;
       const q=CT.queue.shift(), g=CT.gen; if(CT.cache.has(q.k)) continue; const r=CT_LV[q.L], T=CT_P/r, x=q.i*T, y=q.j*T;
       let c; try{ c=await ctRaster(x,y,T,T,CT_P,CT_P,ctItemsIn(x,y,x+T,y+T)); }catch(e){ continue; } if(g!==CT.gen||!CT.on) break;
       CT.box.appendChild(ctPlace(c,x,y,T,T,1+q.L)); CT.cache.set(q.k,{c,L:q.L,x0:x,y0:y,x1:x+T,y1:y+T,v:true,last:performance.now()}); did++; ctEvict();
       await new Promise(res=>requestAnimationFrame(res)); } }
   finally{ CT.busy=false; }
-  if(CT.on&&!CT.queue.length) setTimeout(()=>{ if(CT.on&&!CT.busy&&!document.body.classList.contains('panning')) ctDrawNow(); },did?0:250); }
+  // วาดแผ่นใหม่ไปแล้ว: ตรวจซ้ำอีกครั้งเดียวว่าครบ/ซ่อนแผ่นต่างระดับ (ไม่วนเช็กทุก 250ms อีกต่อไป · หยุดลากเมื่อไรจะเรียก ctDraw เอง)
+  if(did&&CT.on&&!CT.paused&&!CT.queue.length) setTimeout(()=>{ if(CT.on&&!CT.paused&&!CT.busy&&!CITY_PANNING) ctDrawNow(); },0); }
 function ctEvict(){ const max=CT_MAX(); if(CT.cache.size<=max) return; [...CT.cache.entries()].filter(([k,t])=>!t.v).sort((a,b)=>(a[1].L===CT.L)-(b[1].L===CT.L)||a[1].last-b[1].last).slice(0,CT.cache.size-max).forEach(([k,t])=>{ ctFree(t.c); CT.cache.delete(k); }); }
 function ctInvalidate(x0,y0,x1,y1){ if(!CT.on) return; [...CT.cache.entries()].forEach(([k,t])=>{ if(t.x1>=x0&&t.x0<=x1&&t.y1>=y0&&t.y0<=y1){ ctFree(t.c); CT.cache.delete(k); } }); ctDraw(); }
 function ctHideEl(el,on){ if(!CT.idx) return; const it=CT.idx.items.find(x=>x.el===el); if(!it) return; if(on) CT.hidden.add(el); else CT.hidden.delete(el); ctInvalidate(it.x0,it.y0,it.x1,it.y1); }

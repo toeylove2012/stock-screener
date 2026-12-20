@@ -35,7 +35,9 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .maps{display:flex;gap:6px;padding:6px}
 .maps button{border:0;font:inherit;font-size:13px;font-weight:700;padding:8px 14px;border-radius:11px;cursor:pointer;background:transparent;color:var(--sv-ink)}
 .maps button[aria-pressed="true"]{background:var(--sv-ink);color:#fff}
-.links{display:flex;gap:6px}.inmenu{display:none!important}.panning #world .ch *,.panning #world .walker,.panning #fxl svg *{animation-play-state:paused!important}#ctl canvas{image-rendering:auto}.btn:disabled{opacity:.45;cursor:default}
+.links{display:flex;gap:6px}.inmenu{display:none!important}#world.panning .ch *,#world.panning .walker,#scene.panning #fxl svg *{animation-play-state:paused!important}
+.scbox{position:absolute;inset:0}.scbox[hidden]{display:none!important}
+#hovl .hqglow{transform-box:fill-box;transform-origin:50% 100%;animation:hqglow 1.4s ease-out forwards;pointer-events:none}@keyframes hqglow{0%{transform:scale(1);filter:brightness(1);opacity:1}25%{transform:scale(1.06,1.14);filter:brightness(1.45)}55%{transform:scale(.98,.95);filter:brightness(1.15)}100%{transform:scale(1);filter:brightness(1);opacity:0}}#ctl canvas{image-rendering:auto}.btn:disabled{opacity:.45;cursor:default}
 .links a{font-size:12px;font-weight:700;text-decoration:none;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.85);color:#0b6e6e;box-shadow:0 4px 14px rgba(20,30,60,.15)}
 .plane{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;z-index:99999;text-align:center}.plane svg{display:block;transition:transform .3s}.plane b{display:inline-block;background:#fff;border:2px solid var(--sv-ink);border-radius:8px;padding:0 6px;font-size:13px;margin-top:-4px}
 #citynav{position:fixed;right:14px;bottom:200px;z-index:55}#citynav select{font:inherit;font-size:13px;font-weight:700;border:2px solid var(--sv-ink);border-radius:10px;padding:6px 8px;background:#fff;box-shadow:0 3px 0 var(--sv-ink);max-width:220px}

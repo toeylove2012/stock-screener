@@ -247,12 +247,18 @@ function blockLot(id,x0,y0,N,r,ind){ const grass=N?'#3f7d4f':'#86d06f', sand=N?'
   if(k<.38){ const p=iso(cx+.3,cy+.2); let s=line([g+.2,h+.2],[g+W-.2,h+W-.2],7,sand)+line([g+W-.2,h+.2],[g+.2,h+W-.2],7,sand)+'<ellipse cx="'+f1(p[0])+'" cy="'+f1(p[1])+'" rx="70" ry="34" fill="'+(N?'#2a5c86':'#7fd3ff')+'" stroke="#5b9fc4" stroke-width="2"/>'; return s+trees(7); }   // สวนสาธารณะใหญ่
   return trees(2+Math.floor(r()*4));   // ที่ดินหญ้าโล่ง มีต้นไม้กระจาย
 }
+/* ตึกหม่น (หุ้นวันนี้ร่วง ≥3%): คำนวณสีล่วงหน้าให้เท่ากับ filter:brightness(.72) saturate(.55)
+   ไม่ใช้ CSS filter ทั้งกลุ่ม (เบราว์เซอร์ต้องวาดกลุ่มลงภาพแยกทุกครั้งที่วาดแผนที่/แผ่นภาพ) */
+const DIM_M=(()=>{ const s=.55, b=.72; return [[.213+.787*s,.715-.715*s,.072-.072*s],[.213-.213*s,.715+.285*s,.072-.072*s],[.213-.213*s,.715-.715*s,.072+.928*s]].map(r=>r.map(v=>v*b)); })(), DIM_C={};
+function dimHex(h){ if(DIM_C[h]) return DIM_C[h]; let x=h.slice(1); if(x.length===3) x=x.replace(/./g,c=>c+c); const c=[0,2,4].map(i=>parseInt(x.substr(i,2),16));
+  return DIM_C[h]='#'+DIM_M.map(r=>Math.max(0,Math.min(255,Math.round(r[0]*c[0]+r[1]*c[1]+r[2]*c[2]))).toString(16).padStart(2,'0')).join(''); }
+const dimSVG=s=>s.replace(/#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g,dimHex);
 function hqSVG(d,c,win,fav){ const p=(typeof personaOf==='function')?personaOf(d):null, B=hqBody(d,c,win), big=B.big||(['พลังงาน','วัสดุ','สาธารณูปโภค'].includes(d.sec)?72:92);
   const flag=fav?(()=>{ const q=iso(B.sg[0]+.15,B.sg[1]+.15,B.top[2]); return '<path d="M'+f1(q[0])+' '+f1(q[1])+' v-86" stroke="'+K+'" stroke-width="4"/><path class="wave" d="M'+f1(q[0])+' '+f1(q[1]-86)+' h50 l-10 16 l10 16 h-50Z" fill="#ffd23f" stroke="'+K+'" stroke-width="2.5"/><text x="'+f1(q[0]+20)+'" y="'+f1(q[1]-62)+'" text-anchor="middle" font-size="20">⭐</text>'; })():'';
   const ch=d.chg; let mood='';
   if(ch!=null&&ch>=3){ const a=iso(B.sg[0],B.sg[1]+B.sg[3],B.sg[4]+4), b=iso(B.sg[0]+B.sg[2],B.sg[1]+B.sg[3],B.sg[4]+4), m=[(a[0]+b[0])/2,(a[1]+b[1])/2+22]; mood+='<path d="M'+f1(a[0])+' '+f1(a[1])+' Q'+f1(m[0])+' '+f1(m[1])+' '+f1(b[0])+' '+f1(b[1])+'" stroke="'+K+'" stroke-width="1.5" fill="none"/>'+Array.from({length:7},(_,i)=>{ const t=(i+.5)/7, x=(1-t)*(1-t)*a[0]+2*t*(1-t)*m[0]+t*t*b[0], y=(1-t)*(1-t)*a[1]+2*t*(1-t)*m[1]+t*t*b[1]; return '<path d="M'+f1(x-6)+' '+f1(y)+' h12 l-6 12z" fill="'+['#ff5c7a','#ffd23f','#5fa2f5','#3fd07a'][i%4]+'" stroke="'+K+'" stroke-width="1"/>'; }).join(''); }
   const dim=ch!=null&&ch<=-3;
-  return (dim?'<g style="filter:brightness(.72) saturate(.55)">':'')+B.s+(dim?'</g>':'')+mood+flag+wallSign(B.sg[0],B.sg[1],B.sg[2],B.sg[3],Math.max(18,B.sg[4]-6),d.t,'#fff',K,20)+roofProp(B.top[0],B.top[1],B.top[2],big,p&&p.svg?p.svg:ICON.chart); }
+  return (dim?dimSVG(B.s):B.s)+mood+flag+wallSign(B.sg[0],B.sg[1],B.sg[2],B.sg[3],Math.max(18,B.sg[4]-6),d.t,'#fff',K,20)+roofProp(B.top[0],B.top[1],B.top[2],big,p&&p.svg?p.svg:ICON.chart); }
 /* ช่องว่างในเขตอุตสาหกรรม: ของประกอบฉากตามเขต */
 function districtFill(key,c,N,win,r){ const gx=c.gx+.3, gy=c.gy+.3;
   if(key==='oil') return cyl(gx+.6,gy+.6,.5,46,'#e8ecf2')+cyl(gx+1.5,gy+1.4,.45,40,'#dfe4ec')+stack(gx+1.6,gy+.4,0,100,'#c8d0dc','fire');
@@ -462,7 +468,7 @@ function cityFit0(){ if(!isFinite(CITY_PX)) CITY_PX=0; if(!isFinite(CITY_PY)) CI
   const cy=top+avH/2-CITY_C[1]*s; if(mh>avH+1){ CITY_PY=clampN(CITY_PY,H-mh-cy,(mh>=H?0:top)-cy); oy=cy+CITY_PY; } else { CITY_PY=0; oy=top+(avH-mh)/2; }
   return {s,slice:wide,ox,oy}; }
 function zoomCity(f,mx,my){ const a=cityFit(), wx=(mx-a.ox)/a.s, wy=(my-a.oy)/a.s; CITY_Z=clampN(CITY_Z*f,innerWidth<700?.3:.09,2.4); const b=cityFit();   // มือถือซูมออกได้ไกลสุดเท่า "ดูทั้งประเทศ" (ไกลกว่านี้ต้องวาดแผ่นภาพใหญ่เกินกำลังเครื่อง)
-  CITY_PX+=(mx-wx*b.s)-b.ox; CITY_PY+=(my-wy*b.s)-b.oy; positionCity(); }
+  CITY_PX+=(mx-wx*b.s)-b.ox; CITY_PY+=(my-wy*b.s)-b.oy; cityPan(); positionCity(); }
 /* เลื่อนกล้องไปที่เมือง (นุ่มๆ) */
 function flyCam(id,z){ const C=CITIES[id]; if(!C) return; return flyCamTo(C.mid[0],C.mid[1],z); }
 function flyCamTo(gx,gy,z){ if(!isFinite(gx)||!isFinite(gy)) return Promise.resolve(); if(z) CITY_Z=z; const f0=cityFit(), tgt=iso(gx,gy), sx=CITY_PX, sy=CITY_PY, ex=(CITY_C[0]-tgt[0])*f0.s, ey=(CITY_C[1]-tgt[1])*f0.s; let n=0;
@@ -471,12 +477,14 @@ function flyCamTo(gx,gy,z){ if(!isFinite(gx)||!isFinite(gy)) return Promise.reso
   if(far){ // ระยะไกล: กระโดดทีเดียวพร้อมจางภาพ (ไม่ให้เครื่องต้องวาดแผนที่ระหว่างทางทั้งหมด ซึ่งทำให้มือถือค้าง)
     let fd=document.getElementById('camfade'); if(!fd){ fd=document.createElement('div'); fd.id='camfade'; fd.style.cssText='position:fixed;inset:0;background:#cfe8ff;z-index:40;pointer-events:none;opacity:0;transition:opacity .18s'; document.body.appendChild(fd); }
     return new Promise(res=>{ fd.style.opacity='1'; setTimeout(()=>{ CITY_PX=ex; CITY_PY=ey; positionCity(); if(typeof placeLabel==='function') placeLabel(); requestAnimationFrame(()=>requestAnimationFrame(()=>{ fd.style.opacity='0'; res(); })); },190); }); }
-  return new Promise(res=>{ const step=()=>{ n++; const t=Math.min(1,n/40), e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; CITY_PX=sx+(ex-sx)*e; CITY_PY=sy+(ey-sy)*e; positionCity(); if(typeof placeLabel==='function') placeLabel(); if(t<1) requestAnimationFrame(step); else res(); }; step(); }); }
+  return new Promise(res=>{ const step=()=>{ n++; const t=Math.min(1,n/40), e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; CITY_PX=sx+(ex-sx)*e; CITY_PY=sy+(ey-sy)*e; cityPan(); positionCity(); if(typeof placeLabel==='function') placeLabel(); if(t<1) requestAnimationFrame(step); else res(); }; step(); }); }
 /* เลื่อนแผนที่ด้วย transform (การ์ดจอเลื่อนภาพเดิม ไม่ต้องวาดใหม่) · เปลี่ยนขนาดเฉพาะตอนซูม */
-let PAN_T=0;
+/* ระหว่างลาก/ซูม/บินกล้อง: พักแอนิเมชันเล็กๆ ชั่วคราว ให้เครื่องเอาแรงไปที่ภาพแผนที่ก่อน
+   ติดคลาสเฉพาะกล่องฉาก (#world, #scene) และเฉพาะตอนเริ่ม/จบการเคลื่อนไหว (ไม่ใช่ body ทุกครั้งที่วางตำแหน่ง) */
+let PAN_T=0, CITY_PANNING=false;
+function cityPan(){ if(!CITY_PANNING){ CITY_PANNING=true; ['world','scene'].forEach(id=>{ const e=document.getElementById(id); if(e) e.classList.add('panning'); }); }
+  clearTimeout(PAN_T); PAN_T=setTimeout(()=>{ CITY_PANNING=false; ['world','scene'].forEach(id=>{ const e=document.getElementById(id); if(e) e.classList.remove('panning'); }); if(typeof ctDraw==='function') ctDraw(); },160); }
 function positionCity(){ const e=document.getElementById('citysvg'); if(!e) return; const f=cityFit();
-  // ระหว่างเลื่อน/ซูม: พักแอนิเมชันเล็กๆ ไว้ชั่วคราว ให้เครื่องเอาแรงไปที่ภาพแผนที่ก่อน
-  if(document.body){ document.body.classList.add('panning'); clearTimeout(PAN_T); PAN_T=setTimeout(()=>document.body.classList.remove('panning'),160); }
   const tiles=typeof CT!=='undefined'&&CT.on; if(tiles) ctDraw();
   if(tiles&&CT.ready){ const fx=document.getElementById('fxl'); if(fx) fx.style.transform='translate3d('+f.ox.toFixed(1)+'px,'+f.oy.toFixed(1)+'px,0) scale('+f.s.toFixed(4)+')'; return; }   // แผนที่เป็นแผ่นภาพแล้ว ไม่ต้องขยับ SVG ที่ซ่อนอยู่
   if(e._s!==f.s){ e._s=f.s; e.style.left='0'; e.style.top='0'; e.style.willChange='transform'; e.style.width=(CW*f.s)+'px'; e.style.height=(CH*f.s)+'px'; }
