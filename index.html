@@ -229,6 +229,7 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
 #mstrip:empty{min-height:106px}@media(max-width:1100px){#mstrip:empty{min-height:136px}}@media(max-width:480px){#mstrip:empty{min-height:210px}}
 #presets:empty{min-height:108px}@media(max-width:700px){#presets:empty{min-height:70px}}
 #movers[open] #moverList:empty{min-height:280px}
+#tbl tr.tsizer{visibility:collapse}#tbl tr.tsizer *{pointer-events:none}
 @media(min-width:901px){#toggleF{display:none}}
 @media(min-width:701px){.tools{min-width:97px}html[data-theme] .tools{min-width:140px}}   /* ที่ของปุ่มเข้าสู่ระบบ (auth.js) + ป้ายธีม ที่เติมทีหลัง: กันหัวหน้าขึ้นบรรทัดใหม่จนเนื้อหาเลื่อน */   /* ปุ่มแสดงตัวกรองบนจอเล็กมีตั้งแต่วาดครั้งแรก (เดิมซ่อนไว้แล้วค่อยโผล่ = หัวแผงสูงขึ้น) */
 </style>
@@ -297,7 +298,7 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
       <button class="btn" id="onlyW" type="button" aria-pressed="false">★ เฉพาะที่ติดดาว</button>
       <button class="btn" id="copyCsv" type="button">คัดลอกเป็น CSV</button>
     </section>
-    <section class="card tablewrap" id="tw"><table id="tbl"></table></section>
+    <section class="card tablewrap" id="tw"><table id="tbl"></table><div id="tmore" aria-hidden="true" style="height:1px"></div></section>
     <p class="foot" id="foot"></p>
     <p class="help" style="text-align:center;margin:8px 0 16px"><a href="s/">📚 รายชื่อหุ้นทั้งหมดแยกตามกลุ่ม</a></p>
   </main>
@@ -483,8 +484,11 @@ if(window.LVL) LVL.load().then(()=>{ const el=$('#fSup'); if(!el) return; el.inn
   const sc=$('#fSc'); if(sc){ sc.innerHTML=''; [['up','⚖️ ขาขึ้นนำ 3 ข้อขึ้นไป',d=>LVL.scaleDiff(d.t)>=3],['dn','⚖️ ขาลงนำ 3 ข้อขึ้นไป',d=>LVL.scaleDiff(d.t)<=-3],['stack','📍 หลายเส้นกองที่ราคาเดียวกัน',d=>{ const x=LVL.scale(d.t); return !!(x&&x.z); }]].forEach(([k,lab,f])=>{
     const b=document.createElement('button'); b.type='button'; b.className='chip'; b.dataset.v=k; b.setAttribute('aria-pressed','false'); b.innerHTML=lab+'<span class="c">'+DATA.filter(f).length+'</span>';
     b.onclick=()=>{ S.sc=S.sc||new Set(); S.sc.has(k)?S.sc.delete(k):S.sc.add(k); preset=null; render(); }; sc.appendChild(b); }); }
-  render(); });
-$('#q').addEventListener('input',e=>{S.q=e.target.value.trim();render();});
+  /* ไม่วาดตารางใหม่ทั้งก้อน: เติมป้ายด่านรับเฉพาะเซลล์ Power ของแถวที่วาดแล้ว (แถวที่ต่อทีหลังใช้ rowHTML ที่มีป้ายอยู่แล้ว)
+     ถ้ามีตัวกรองที่ต้องใช้ข้อมูลด่านรับค้างอยู่ ค่อยคำนวณรายการใหม่ */
+  if((S.sup&&S.sup.size)||(S.sc&&S.sc.size)) render(true);
+  else { const BYT=new Map(DATA.map(d=>[d.t,d])); document.querySelectorAll('#tbl tr.row').forEach(tr=>{ const d=BYT.get(tr.dataset.t); if(d&&tr.cells[1]) tr.cells[1].innerHTML=tierBadge(d)+LVL.supBadge(d.t,d.px); }); /* แนวรับมาแล้ว: เปลี่ยนเฉพาะช่องป้าย (คอลัมน์ 2) ของแถวจองความกว้าง ไม่ต้องคิดทั้งแถวใหม่ */ let bw=-1, bh=''; DATA.forEach(d=>{ const h=tierBadge(d)+LVL.supBadge(d.t,d.px), n=h.replace(/<[^>]*>/g,'').length; if(n>bw){ bw=n; bh=h; } }); if(T_SZ) T_SZ=T_SZ.replace(/^(<tr[^>]*>.*?<\/td>)<td([^>]*)>.*?<\/td>/,(m,c0,at)=>c0+'<td'+at+'>'+bh+'</td>'); const sz=document.querySelector('#tbl tr.tsizer'); if(sz&&sz.cells[1]&&bh) sz.cells[1].innerHTML=bh; } });
+let QT=0; $('#q').addEventListener('input',e=>{ S.q=e.target.value.trim(); clearTimeout(QT); QT=setTimeout(render,150); });   // หน่วง 150ms ไม่สร้างตารางใหม่ทุกตัวอักษร
 $('#grp').addEventListener('change',e=>{grp=e.target.value;render();});
 $('#onlyW').onclick=()=>{S.onlyW=!S.onlyW;render();};
 $('#resetF').onclick=()=>{S=blank();preset=null;$('#q').value='';render();};
@@ -545,7 +549,25 @@ function groupsOf(list){
   let arr=[...m.entries()]; arr.sort((a,b)=> order? order.indexOf(a[0])-order.indexOf(b[0]) : b[1].length-a[1].length);
   return arr;
 }
-function render(){
+const T_INIT=60, T_STEP=25; let T_ITEMS=[], T_POS=0, T_IO=null, T_ROOT;
+function tblMore(n){ if(T_POS>=T_ITEMS.length) return; const tb=document.querySelector('#tbl tbody'); if(!tb) return; const end=Math.min(T_ITEMS.length,T_POS+n); let h='';
+  for(let i=T_POS;i<end;i++){ const it=T_ITEMS[i]; h+=it.g!=null?it.g:rowHTML(it.d); } T_POS=end; tb.insertAdjacentHTML('beforeend',h); }
+function tblWatch(){ const s=$('#tmore'); if(!s||!('IntersectionObserver' in window)){ tblMore(Infinity); return; }
+  /* จอใหญ่: กล่องตารางเลื่อนในตัว (max-height) → ใช้กล่องเป็น root · มือถือ: เลื่อนทั้งหน้า → viewport */
+  const tw=$('#tw'), root=getComputedStyle(tw).maxHeight!=='none'?tw:null;
+  if(!T_IO||T_ROOT!==root){ if(T_IO) T_IO.disconnect(); T_ROOT=root;
+    T_IO=new IntersectionObserver(es=>{ if(!es.some(e=>e.isIntersecting)) return; tblMore(T_STEP);
+      requestAnimationFrame(()=>{ T_IO.unobserve(s); if(T_POS<T_ITEMS.length) T_IO.observe(s); }); },{root,rootMargin:'0px 0px 1600px 0px'}); }   // ยังเห็นท้ายตาราง = เติมต่ออีกชุด
+  T_IO.unobserve(s); if(T_POS<T_ITEMS.length) T_IO.observe(s); }
+/* แถวจองความกว้าง (มองไม่เห็น visibility:collapse แต่ยังนับตอนคำนวณความกว้างคอลัมน์):
+   แต่ละคอลัมน์ใช้เซลล์ที่ข้อความยาวสุดของหุ้นทั้งหมด → คอลัมน์ไม่ขยายทีหลังตอนเติมแถว */
+function tblSizer(rows){ const best=[]; const strip=h=>h.replace(/<[^>]*>/g,'').length;
+  rows.forEach(r=>{ const cells=r.replace(/^<tr[^>]*>/,'').split('</td>'); cells.pop(); cells.forEach((c,i)=>{ const n=strip(c); if(!best[i]||n>best[i][0]) best[i]=[n,c]; }); });
+  return '<tr class="tsizer" aria-hidden="true">'+best.map(b=>b[1].replace(/ tabindex="0"/g,'').replace(/data-star="/g,'data-x="')+'</td>').join('')+'</tr>'; }
+/* คิดจากหุ้นทั้งหมดครั้งเดียว แล้วใช้ซ้ำทุกการกรอง/เรียง (พอแนวรับโหลดเสร็จ อัปเดตเฉพาะช่องป้าย) */
+let T_SZ='';
+function tblSizerAll(){ return T_SZ||(T_SZ=tblSizer(DATA.map(rowHTML))); }
+function render(keep){   // keep = คงจำนวนแถวที่วาดไว้ (เช่น กดดาว) ไม่กลับไปชุดแรก
   { const n=['sec','th','sty','size','ict','tier','sup','sc'].reduce((a,k)=>a+(S[k]?S[k].size:0),0)+NUMF.filter(([id])=>S[id]!=null).length+(S.q?1:0)+(S.onlyW?1:0);
     const fc=document.getElementById('fcount'); if(fc) fc.textContent=n?'เลือกอยู่ '+n:''; }
   document.querySelectorAll('#fTier .chip').forEach(c=>c.setAttribute('aria-pressed',S.tier.has(c.dataset.v)));
@@ -568,14 +590,16 @@ function render(){
   ].map(([k,v])=>'<div class="card tile"><div class="k">'+k+'</div><div class="v num">'+v+'</div></div>').join('');
   // table
   const head = '<thead><tr><th style="width:1%"></th>'.replace('<th style="width:1%"></th>','')+COLS.map(c=>'<th class="'+(c.cls||'')+'" data-k="'+c.k+'" aria-sort="'+(sort.k===c.k?(sort.dir>0?'ascending':'descending'):'none')+'" tabindex="0">'+c.h+'</th>').join('')+'</tr></thead>';
-  let body='';
-  if(!list.length) body='<tbody><tr><td colspan="'+COLS.length+'" class="empty">ไม่มีหุ้นที่ผ่านตัวกรองทั้งหมด ลองผ่อนเงื่อนไขหรือกด “ล้างทั้งหมด”</td></tr></tbody>';
-  else { body='<tbody>'; groupsOf(list).forEach(([name,arr])=>{ if(name!=null) body+='<tr class="grp"><td colspan="'+COLS.length+'">'+name+'<small>'+arr.length+' ตัว · มัธยฐานคะแนน '+fmt(med(arr.map(d=>d.score)),1)+'</small></td></tr>'; arr.forEach(d=>body+=rowHTML(d)); }); body+='</tbody>'; }
-  $('#tbl').innerHTML = head+body;
+  /* ตาราง: วาดชุดแรกทันที แล้วค่อยต่อทีละชุดเมื่อเลื่อนใกล้ท้าย (IntersectionObserver) · การ์ดสรุป/CSV ยังคิดจาก list/DATA เต็ม */
+  const items=[];
+  groupsOf(list).forEach(([name,arr])=>{ if(name!=null) items.push({g:'<tr class="grp"><td colspan="'+COLS.length+'">'+name+'<small>'+arr.length+' ตัว · มัธยฐานคะแนน '+fmt(med(arr.map(d=>d.score)),1)+'</small></td></tr>'}); arr.forEach(d=>items.push({d})); });
+  const n0=keep===true?Math.max(T_INIT,T_POS):T_INIT; T_ITEMS=items; T_POS=0;
+  $('#tbl').innerHTML = head+(list.length?'<tbody>'+tblSizerAll()+'</tbody>':'<tbody><tr><td colspan="'+COLS.length+'" class="empty">ไม่มีหุ้นที่ผ่านตัวกรองทั้งหมด ลองผ่อนเงื่อนไขหรือกด “ล้างทั้งหมด”</td></tr></tbody>');
+  if(list.length){ tblMore(n0); tblWatch(); }
   $('#foot').innerHTML = '<b>คะแนนสูตร</b> = (EV ÷ กำไรขั้นต้น) ÷ (โตรายได้ + FCF margin) ยิ่งต่ำยิ่งถูกเมื่อเทียบกับการเติบโตและเงินสดที่ทำได้ · ป้าย ถูก/กลาง/แพง แบ่งตามสามส่วนของหุ้นที่คำนวณได้ในรายการนี้ · ⚠ คือข้อมูลของตัวนั้นมีข้อสังเกต กดดูในรายละเอียด · ข้อมูลเพื่อการศึกษา ไม่ใช่คำแนะนำลงทุน · กราฟโดย <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>';
 }
 document.addEventListener('click',e=>{
-  const st=e.target.closest('[data-star]'); if(st){ e.stopPropagation(); const t=st.dataset.star; W.has(t)?W.delete(t):W.add(t); saveW(); render(); if($('#drawer').classList.contains('on')&&cur===t) openD(t); return; }
+  const st=e.target.closest('[data-star]'); if(st){ e.stopPropagation(); const t=st.dataset.star; W.has(t)?W.delete(t):W.add(t); saveW(); render(true); if($('#drawer').classList.contains('on')&&cur===t) openD(t); return; }
   const th=e.target.closest('th[data-k]'); if(th){ const k=th.dataset.k; sort = sort.k===k?{k,dir:-sort.dir}:{k,dir:(k==='t'||k==='sec'||k==='score'||k==='pe'||k==='fpe')?1:-1}; render(); return; }
   const tr=e.target.closest('tr.row'); if(tr){ openD(tr.dataset.t); }
 });
