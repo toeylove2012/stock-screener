@@ -247,6 +247,14 @@ function animList(){ const svg=$('#citysvg'); if(!svg) return []; if(ANIM&&ANIM.
   const els=[...svg.querySelectorAll(sel)].filter(el=>!el.parentNode.closest(sel)), groups=new Map();
   els.forEach(el=>{ const par=el.parentNode, M=userM(par); let bb; try{ bb=el.getBBox(); }catch(e){ return; }
     const cx=bb.x+bb.width/2, cy=bb.y+bb.height/2, wx=M.a*cx+M.c*cy+M.e, wy=M.b*cx+M.d*cy+M.f;
+    /* ใบพัดกังหัน: ย้ายไปอยู่ใน <svg> เล็กของตัวเอง แล้วหมุนที่ตัว <svg> นั้น (ระดับ HTML) → การ์ดจอหมุนให้
+       trace: การหมุนกลุ่มย่อยภายใน SVG ต้องคำนวณ layout + วาดชั้น #fxl ใหม่ทุกเฟรม (ตัวการหลักของ layout ~60 ครั้ง/วิ ตอนเมืองนิ่ง)
+       หน้าตาเท่าเดิม: หมุนรอบจุดกลางกรอบ (เดิม transform-box:fill-box) แล้วค่อยใช้ matrix ของกลุ่มแม่ */
+    if(el.classList.contains('spinb')){ const P=2, w=document.createElement('div'), s2=document.createElementNS(NS,'svg');
+      w.style.cssText='position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;transform:matrix('+[M.a,M.b,M.c,M.d,M.e,M.f].map(v=>+v.toFixed(4)).join(',')+')';
+      s2.setAttribute('viewBox',[bb.x-P,bb.y-P,bb.width+2*P,bb.height+2*P].map(v=>+v.toFixed(2)).join(' ')); s2.setAttribute('width',+(bb.width+2*P).toFixed(2)); s2.setAttribute('height',+(bb.height+2*P).toFixed(2));
+      s2.style.cssText='position:absolute;left:'+(bb.x-P).toFixed(2)+'px;top:'+(bb.y-P).toFixed(2)+'px;width:'+(bb.width+2*P).toFixed(2)+'px;height:'+(bb.height+2*P).toFixed(2)+'px;overflow:visible'; s2.setAttribute('class','spinb spinh');   // กำหนดขนาดเองทับกฎ #scene svg{width:100%}
+      el.classList.remove('spinb'); s2.appendChild(el); w.appendChild(s2); fx.appendChild(w); list.push({el:s2,x:wx,y:wy,on:false}); return; }
     const key=[M.a,M.b,M.c,M.d,M.e,M.f].map(v=>v.toFixed(2)).join(','); let g=groups.get(key);
     if(!g){ let s=fx.firstChild; if(!s){ s=document.createElementNS(NS,'svg'); s.setAttribute('width',CW); s.setAttribute('height',CH); s.setAttribute('viewBox','0 0 '+CW+' '+CH); s.style.cssText='position:absolute;left:0;top:0;width:'+CW+'px;height:'+CH+'px;overflow:visible'; fx.appendChild(s); } g=document.createElementNS(NS,'g'); g.setAttribute('transform','matrix('+key+')'); s.appendChild(g); groups.set(key,g); }
     g.appendChild(el); list.push({el,x:wx,y:wy,on:false}); });
@@ -254,7 +262,7 @@ function animList(){ const svg=$('#citysvg'); if(!svg) return []; if(ANIM&&ANIM.
 /* พัก/เล่นต่อแอนิเมชันของเมืองที่อยู่ในจอระหว่างลาก/ซูม (ตั้งค่าเฉพาะชิ้นนั้น ไม่กระทบสไตล์ทั้งฉาก) */
 window.cityPanHook=on=>{ if(!ANIM) return; ANIM.list.forEach(a=>{ if(a.on||a.pz){ a.el.style.animationPlayState=on?'paused':''; a.pz=on; } }); };
 function cullAnim(){ if(map!=='city') return; const f=cityFit(), cam=f.ox.toFixed(0)+','+f.oy.toFixed(0)+','+f.s.toFixed(3); const L=animList(); if(cam===ANIM_CAM) return; ANIM_CAM=cam;
-  const m=200, x0=(-m-f.ox)/f.s, x1=(VPW+m-f.ox)/f.s, y0=(-m-f.oy)/f.s, y1=(VPH+m+300-f.oy)/f.s;
+  const m=80, x0=(-m-f.ox)/f.s, x1=(VPW+m-f.ox)/f.s, y0=(-m-f.oy)/f.s, y1=(VPH+m-f.oy)/f.s;   // ตำแหน่งคือจุดกลางของชิ้น (กังหัน/ควันกว้างไม่เกิน ~60px) · เดิมเผื่อ 200px (+300 ด้านล่าง) ทำให้ชิ้นนอกจอยังขยับและต้องคำนวณ layout ทุกเฟรม
   L.forEach(a=>{ const v=a.x>x0&&a.x<x1&&a.y>y0&&a.y<y1; if(v!==a.on){ a.on=v; a.el.classList.toggle('anon',v); } }); }
 /* ================= เมืองมีชีวิต: อากาศ / อารมณ์เมือง / ภารกิจ / เหตุการณ์ / แผนที่ย่อ / ฉากขยับ ================= */
 const CFX={on:false};
@@ -2176,7 +2184,10 @@ svHash(900,SV_H0); addEventListener('hashchange',()=>svHash(0));
 setTimeout(onbStart,2600);
 loop();
 setTimeout(()=>{ if(window.themePrime) themePrime(DATA); },8000);   // วัดหัวตัวละครสำหรับหมวกเทศกาลล่วงหน้าตอนเครื่องว่าง
-addEventListener('sv-lite',()=>{ if(map==='city'&&CFX.on) setupWeather(); });   // โหมดประหยัดเปิด/ปิดกลางทาง: สลับอากาศครั้งเดียว
+/* มือถือรุ่นเริ่มต้น/โหมดประหยัด: หยุดแอนิเมชันวนซ้ำภายใน SVG ของตัวละครที่ยืนนิ่ง (เด้งตัว กะพริบตา ประกาย)
+   trace: แอนิเมชันบนชิ้นส่วนใน SVG ไม่ถูกส่งไปทำบนการ์ดจอ ต้องคำนวณ layout + วาดใหม่ทุกเฟรม (ตัวการหลักของ layout ~57 ครั้ง/วิ ตอนเมืองนิ่ง) */
+const animLo=()=>document.documentElement.classList.toggle('anim-lo',!!(window.LITE||window.LOWEND)); animLo();
+addEventListener('sv-lite',()=>{ animLo(); if(map==='city'&&CFX.on) setupWeather(); });   // โหมดประหยัดเปิด/ปิดกลางทาง: สลับอากาศครั้งเดียว
 /* บันทึกรหัสเพื่อนลงบัญชีอัตโนมัติหลังล็อกอิน เพื่อให้คนอื่นค้นเจอ */
 [4000,20000].forEach(ms=>setTimeout(()=>{ try{ const u=window.SB_USER&&window.SB_USER.id; if(u){ const c=friendCode(u); if(localStorage.getItem('fcode')!==JSON.stringify(c)&&localStorage.getItem('fcode')!==c) LSset('fcode',c); } }catch(e){} },ms));
 })();
