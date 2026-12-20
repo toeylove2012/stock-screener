@@ -5,7 +5,10 @@
    - ถ้ามีปัญหาใดๆ จะกลับไปใช้ SVG แบบเดิมเองทันที · ปิดได้ด้วย ?svg=1 */
 const CT={on:false,cache:new Map(),queue:[],busy:false,gen:0,hidden:new Set()};
 const CT_P=512, CT_LV=[.125,.25,.5,1,2], CT_B=1024;
-const CT_MAX=()=>innerWidth<700?40:80;
+const CT_MAX=()=>VPW<700?40:80;
+/* ความละเอียดจอ: อ่าน devicePixelRatio ตอนโหลด/เปลี่ยนขนาดจอเท่านั้น · เพดาน 2 (โหมดประหยัด 1.5) */
+let CT_DPR=devicePixelRatio||1; addEventListener('resize',()=>{ CT_DPR=devicePixelRatio||1; });
+const ctDpr=()=>Math.min(CT_DPR,window.LITE?1.5:2);
 function ctIndex(svg){ const head=[], items=[], buckets=new Map();
   [...svg.children].forEach((el,i)=>{ const tag=el.tagName.toLowerCase(); if(tag==='defs'||tag==='style'){ head.push(el.outerHTML); return; }
     let b; try{ b=el.getBBox(); }catch(e){ return; } if(!b||(!b.width&&!b.height)) return;
@@ -42,7 +45,7 @@ async function ctBuild(svg,fx){
     ctDrawNow(); return true;
   }catch(e){ console.warn('citytiles',e); ctOff(); return false; } }
 function ctOff(keep){ CT.on=false; CT.ready=false; if(!keep) CT.gen++; CT.cache.forEach(t=>ctFree(t.c)); CT.cache.clear(); CT.queue=[]; if(CT.base){ ctFree(CT.base); CT.base=null; } if(CT.svg){ CT.svg.style.visibility=''; CT.svg.classList.remove('ctdone'); } }
-function ctLevel(s){ const need=s*Math.min(2,devicePixelRatio||1)*.9; let L=CT_LV.findIndex(r=>r>=need); if(L<0) L=CT_LV.length-1; if(innerWidth<700) L=Math.max(1,Math.min(L,3));
+function ctLevel(s){ const need=s*ctDpr()*.9; let L=CT_LV.findIndex(r=>r>=need); if(L<0) L=CT_LV.length-1; if(VPW<700) L=Math.max(1,Math.min(L,3));
   // กันสลับความคมไปมาตอนซูมค้างแถวรอยต่อระดับ (ต้นเหตุภาพกระพริบ): เปลี่ยนระดับเมื่อเลยรอยต่อไปชัดๆ เท่านั้น
   const c=CT.L; if(c!=null&&c>=0&&c<CT_LV.length){ if(L>c&&need<CT_LV[c]*1.2) L=c; else if(L<c&&L>=0&&need>CT_LV[L]*.8) L=c; }
   return L; }
@@ -51,7 +54,7 @@ function ctDraw(){ if(!CT.on) return; const now0=performance.now();
   if(now0-CT_DL<120){ clearTimeout(CT_DT); CT_DT=setTimeout(ctDraw,125-(now0-CT_DL)); return; }   // ระหว่างเลื่อน คำนวณแผ่นภาพไม่เกินทุก 120ms (+ครั้งสุดท้ายตอนหยุด)
   CT_DL=now0; ctDrawNow(); }
 function ctDrawNow(){ if(!CT.on) return; const f=cityFit(), L=ctLevel(f.s), r=CT_LV[L], T=CT_P/r, m=T*.4;
-  const x0=(-f.ox)/f.s-m, y0=(-f.oy)/f.s-m, x1=(innerWidth-f.ox)/f.s+m, y1=(innerHeight-f.oy)/f.s+m, now=performance.now();
+  const x0=(-f.ox)/f.s-m, y0=(-f.oy)/f.s-m, x1=(VPW-f.ox)/f.s+m, y1=(VPH-f.oy)/f.s+m, now=performance.now();
   const need=[], cx=(x0+x1)/2, cy=(y0+y1)/2;
   for(let i=Math.max(0,Math.floor(x0/T));i<=Math.floor(Math.min(CW,x1)/T);i++) for(let j=Math.max(0,Math.floor(y0/T));j<=Math.floor(Math.min(CH,y1)/T);j++){ const k=L+':'+i+':'+j; if(!CT.cache.has(k)) need.push({k,L,i,j,d:Math.hypot((i+.5)*T-cx,(j+.5)*T-cy)}); }
   // กันภาพกระพริบตอนซูม/เลื่อน: แผ่นที่วาดไว้แล้วแต่คนละระดับซูม ยังโชว์ต่อจนกว่าแผ่นของระดับใหม่จะวาดครบ (แผ่นคมกว่าอยู่ชั้นบนอยู่แล้ว)
