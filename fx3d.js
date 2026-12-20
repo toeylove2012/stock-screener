@@ -4,7 +4,8 @@
    3) พลุกระดาษ 3 มิติ: ตอนเปิดบริษัทใหม่ ลูกบ้านย้ายเข้า และทำภารกิจครบ
    เครื่องที่ไม่รองรับ WebGL หรือโหลดไม่สำเร็จ ใช้เอฟเฟกต์แบบเดิมอัตโนมัติ */
 const FX3D={T:null,ready:false,jobs:new Set(),wx:null};
-function fx3dLoad(){ if(FX3D.p) return FX3D.p;
+function fx3dLoad(){ if(window.LITE||window.LOWEND) return Promise.resolve(null);   // โหมดประหยัด/มือถือรุ่นเริ่มต้น: ไม่โหลด three.js (เมฆ/พลุ ใช้แบบธรรมดาแทน)
+  if(FX3D.p) return FX3D.p;
   FX3D.p=(async()=>{ try{ const c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) return null;
       if(matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
       const T=await import('./vendor/three.module.min.js'); FX3D.T=T;

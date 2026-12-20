@@ -46,6 +46,7 @@ let walkers=[], map='home', raf=null;
 /* เขียน transform เฉพาะเมื่อค่าเปลี่ยน (ลดงาน style/layer ทุกเฟรม) */
 const setT=(el,v)=>{ if(el._tf!==v){ el._tf=v; el.style.transform=v; } };
 const setD=(el,v)=>{ if(el._dp!==v){ el._dp=v; el.style.display=v; } };
+const setZ=(el,v)=>{ if(el._zi!==v){ el._zi=v; el.style.zIndex=v; } };   // เขียน z-index เฉพาะเมื่อค่าเปลี่ยน (ลดงานคำนวณสไตล์ทุกเฟรม)
 const area=()=>{ const w=typeof VPW!=='undefined'?VPW:innerWidth, h=typeof VPH!=='undefined'?VPH:innerHeight, top=map==='home'?0.58:0.65, mob=w<600; return {x0:w*0.03, x1:w*0.97-(mob?70:90), y0:h*top, y1:h*(mob?0.9:0.92)}; };
 function lines(d){
   const ps=personaOf(d), NL=newsSelfLines(d), CL=custLines(d,archOf(d));
@@ -222,15 +223,19 @@ function idleAct(w){
 }
 /* จัดบับเบิลไม่ให้ทับกัน: ตัวที่อยู่ล่างวางก่อน ตัวที่ชนจะถูกยกขึ้น/เลื่อนข้าง */
 function declutter(){
-  const bs=[...document.querySelectorAll('#world .bubble.on')]; if(bs.length<2){ bs.forEach(b=>{ b.style.setProperty('--by','0px'); b.style.setProperty('--bx','0px'); b._oy=0; b._ox=0; }); return; }
-  const items=bs.map(b=>{ const op=b.offsetParent||b.parentNode, P=op.getBoundingClientRect(), k=(P.width/(op.offsetWidth||1))||1;
+  const bs=[...document.querySelectorAll('#world .bubble.on')]; if(bs.length<2){ bs.forEach(b=>{ if(b._oy||b._ox){ b.style.setProperty('--by','0px'); b.style.setProperty('--bx','0px'); } b._oy=0; b._ox=0; }); return; }
+  // 1) อ่านอย่างเดียว: ตำแหน่ง/ขนาดของฟองทุกอัน (เบราว์เซอร์คำนวณ layout ครั้งเดียว) · กล่องแม่ที่ซ้ำกันอ่านครั้งเดียว
+  const PR=new Map(), items=bs.map(b=>{ const op=b.offsetParent||b.parentNode; let q=PR.get(op); if(!q){ const P=op.getBoundingClientRect(); q={P,k:(P.width/(op.offsetWidth||1))||1}; PR.set(op,q); } const P=q.P, k=q.k;
     return {b,k,l:P.left+(b.offsetLeft-b.offsetWidth/2)*k,t:P.top+(b.offsetTop-4)*k,w:b.offsetWidth*k,h:b.offsetHeight*k}; }).sort((a,c)=>c.t-a.t);
-  const placed=[], pad=6;
+  // 2) คำนวณล้วนๆ (ใช้ขนาดจอที่จำไว้ VPW ไม่อ่าน innerWidth)
+  const placed=[], pad=6, out=[], W=VPW;
   items.forEach(it=>{ let ox=0, oy=0;
-    if(it.l<4) ox=4-it.l; else if(it.l+it.w>innerWidth-4) ox=innerWidth-4-it.l-it.w;
+    if(it.l<4) ox=4-it.l; else if(it.l+it.w>W-4) ox=W-4-it.l-it.w;
     for(let n=0;n<8;n++){ const L=it.l+ox, T=it.t-oy, hit=placed.find(p=>L<p.l+p.w+pad&&L+it.w+pad>p.l&&T<p.t+p.h+pad&&T+it.h+pad>p.t); if(!hit) break; oy+=(T+it.h+pad)-hit.t; }
     oy=Math.min(oy,Math.max(0,it.t-70)); placed.push({l:it.l+ox,t:it.t-oy,w:it.w,h:it.h});
-    if(Math.abs(oy-(it.b._oy||0))>1||Math.abs(ox-(it.b._ox||0))>1){ it.b._oy=oy; it.b._ox=ox; it.b.style.setProperty('--by',(oy/it.k).toFixed(1)+'px'); it.b.style.setProperty('--bx',(ox/it.k).toFixed(1)+'px'); } });
+    if(Math.abs(oy-(it.b._oy||0))>1||Math.abs(ox-(it.b._ox||0))>1) out.push([it,ox,oy]); });
+  // 3) เขียนอย่างเดียว
+  out.forEach(([it,ox,oy])=>{ it.b._oy=oy; it.b._ox=ox; it.b.style.setProperty('--by',(oy/it.k).toFixed(1)+'px'); it.b.style.setProperty('--bx',(ox/it.k).toFixed(1)+'px'); });
 }
 /* ของประดับที่ขยับ: ขยับเฉพาะชิ้นที่อยู่ในจอ (นอกจอหยุดไว้) ได้ทั้งขยับและลื่น */
 let ANIM=null, ANIM_CAM='';
@@ -247,7 +252,7 @@ function animList(){ const svg=$('#citysvg'); if(!svg) return []; if(ANIM&&ANIM.
     g.appendChild(el); list.push({el,x:wx,y:wy,on:false}); });
   positionCity(); ANIM={svg,list}; ANIM_CAM=''; if(typeof ctBuild==='function') ctBuild(svg,fx); return list; }
 function cullAnim(){ if(map!=='city') return; const f=cityFit(), cam=f.ox.toFixed(0)+','+f.oy.toFixed(0)+','+f.s.toFixed(3); const L=animList(); if(cam===ANIM_CAM) return; ANIM_CAM=cam;
-  const m=200, x0=(-m-f.ox)/f.s, x1=(innerWidth+m-f.ox)/f.s, y0=(-m-f.oy)/f.s, y1=(innerHeight+m+300-f.oy)/f.s;
+  const m=200, x0=(-m-f.ox)/f.s, x1=(VPW+m-f.ox)/f.s, y0=(-m-f.oy)/f.s, y1=(VPH+m+300-f.oy)/f.s;
   L.forEach(a=>{ const v=a.x>x0&&a.x<x1&&a.y>y0&&a.y<y1; if(v!==a.on){ a.on=v; a.el.classList.toggle('anon',v); } }); }
 /* ================= เมืองมีชีวิต: อากาศ / อารมณ์เมือง / ภารกิจ / เหตุการณ์ / แผนที่ย่อ / ฉากขยับ ================= */
 const CFX={on:false};
@@ -263,9 +268,12 @@ function weatherOf(M){ const n=(M&&M.num)||{}, s=n.spx&&n.spx.d1, v=n.vix&&n.vix
 function setupWeather(){ let w=$('#wx'); if(!w){ w=document.createElement('div'); w.id='wx'; document.body.appendChild(w); }
   const W=weatherOf(J.macro); CFX.wx=W; w.className='wx-'+W.k;
   if(WINTER&&W.k==='rain'){ W.k='snow'; W.t=W.t.replace('🌧️ ฝนตก','❄️ หิมะตก'); w.className='wx-snow'; }
-  const g3=typeof fx3dReady==='function'&&fx3dReady(), k3=W.k==='snow'||WINTER?'snow':(W.k==='rain'||W.k==='storm'?(W.k==='storm'?'storm':'rain'):null);
-  if(g3) fx3dWeather(k3); else if(typeof fx3dLoad==='function') fx3dLoad().then(r=>{ if(r&&map==='city'&&CFX.on) setupWeather(); });
-  w.innerHTML=(WINTER&&!g3?'<div class="snow"></div><div class="snow s2"></div>':'')+(W.k==='snow'?'<div class="ovc"></div>':'')+((W.k==='rain'||W.k==='storm')&&!g3?'<div class="rain"></div><div class="rain r2"></div>':'')+(W.k==='storm'?'<div class="flash"></div>':'')+(W.k==='rainbow'?'<div class="rbow"></div>':'')+(W.k==='cloud'||W.k==='rain'||W.k==='storm'?'<div class="ovc"></div>':'');
+  const use3=!window.LITE&&!window.LOWEND, rdy=typeof fx3dReady==='function'&&fx3dReady(), g3=use3&&rdy, k3=W.k==='snow'||WINTER?'snow':(W.k==='rain'||W.k==='storm'?(W.k==='storm'?'storm':'rain'):null);
+  if(!use3&&rdy) fx3dWeather(null);   // เพิ่งเข้าโหมดประหยัด: หยุดหิมะ 3D
+  const pend=!g3&&use3&&!CFX.wx3no&&typeof fx3dLoad==='function';   // กำลังโหลด three.js: ยังไม่วาดหิมะ CSS (ไม่สลับ CSS→WebGL กลางทางจนจอกระพริบ)
+  if(g3) fx3dWeather(k3); else if(pend) fx3dLoad().then(r=>{ if(!r) CFX.wx3no=true; if(map==='city'&&CFX.on) setupWeather(); });
+  const css3=!g3&&!pend;
+  w.innerHTML=(WINTER&&css3?'<div class="snow"></div><div class="snow s2"></div>':'')+(W.k==='snow'?'<div class="ovc"></div>':'')+((W.k==='rain'||W.k==='storm')&&css3?'<div class="rain"></div><div class="rain r2"></div>':'')+(W.k==='storm'?'<div class="flash"></div>':'')+(W.k==='rainbow'?'<div class="rbow"></div>':'')+(W.k==='cloud'||W.k==='rain'||W.k==='storm'?'<div class="ovc"></div>':'');
   let b=$('#wxb'); if(!b){ b=document.createElement('div'); b.id='wxb'; document.body.appendChild(b); } b.textContent=W.t+(window.MARKET_OFF?' · 🏖️ ตลาดหุ้นอเมริกาปิด ('+window.MARKET_OFF+')':'')+(()=>{ const E=window.EVENTS||{}, d0=window.US_DAY, d6=new Date(new Date(d0+'T12:00:00Z').getTime()+6*864e5).toISOString().slice(0,10); const v=Object.values(E), td=v.filter(e=>e.e===d0).length, wk=v.filter(e=>e.e&&e.e>=d0&&e.e<=d6).length; return td?' · 📢 วันนี้ประกาศงบ '+td+' บริษัท':wk>=10?' · 🎤 ฤดูประกาศงบ: สัปดาห์นี้ '+wk+' บริษัท':''; })(); }
 /* ----- อารมณ์แต่ละเมือง (ค่าเฉลี่ยราคาเมื่อวานของบริษัทในเมืองนั้น) ----- */
 function cityMood(){ const acc={}; Object.entries(HQ_AT).forEach(([t,H])=>{ const d=DATA.find(x=>x.t===t); if(!d||d.chg==null) return; const a=acc[H.city]=acc[H.city]||{s:0,n:0,news:0}; a.s+=d.chg; a.n++; if(d.nwx) a.news++; });
@@ -335,7 +343,7 @@ function guideStep(){ const tg=CFX.guide, a=$('#qarrow'); if(!tg||!a) return; le
     else if(w.in){ const H=placeOf(w.at), g=(H&&H.door)||w.g; p=gridToScreen(g[0],g[1]); p.y-=60*p.s; a.firstChild&&(a.firstChild.textContent='👇 อยู่ในตึกนี้ รอออกมาแป๊บนึง…'); }
     else { p=gridToScreen(w.g[0],w.g[1]); p.y-=130*Math.min(1.1,p.s*1.15); a.firstChild&&(a.firstChild.textContent=tg.msg); }
     // กล้องตามตัวละครถ้าเดินออกนอกจอ
-    if(p.x<60||p.x>innerWidth-60||p.y<120||p.y>innerHeight-60){ const g=w.fly?w.fly.B:w.g; CITY_PX+=(innerWidth/2-p.x)*.08; CITY_PY+=(innerHeight/2-p.y)*.08; positionCity(); } }
+    if(p.x<60||p.x>VPW-60||p.y<120||p.y>VPH-60){ const g=w.fly?w.fly.B:w.g; CITY_PX+=(VPW/2-p.x)*.08; CITY_PY+=(VPH/2-p.y)*.08; positionCity(); } }
   else { p=gridToScreen(tg.g[0],tg.g[1]); p.y-=(tg.up||100)*p.s; }
   setT(a,'translate('+(p.x|0)+'px,'+(p.y|0)+'px) translate(-50%,-100%)'); }
 function cfxToast(t){ const e=document.createElement('div'); e.className='hqfx'; e.style.left='50%'; e.style.top='130px'; e.innerHTML='<b>'+t+'</b>'; document.body.appendChild(e); setTimeout(()=>e.remove(),2600); }
@@ -347,13 +355,14 @@ function lmVisit(k){ let s=[]; try{ s=JSON.parse(localStorage.getItem('lmSeen')|
 function setupMinimap(){ let c=$('#mmap'); if(!c){ c=document.createElement('canvas'); c.id='mmap'; document.body.appendChild(c);
     c.addEventListener('click',e=>{ const r=c.getBoundingClientRect(), X=(e.clientX-r.left)/r.width*CW, Y=(e.clientY-r.top)/r.height*CH, u=(X-OX)/(TW/2), v=(Y-OY)/(ITH/2); flyCamTo((u+v)/2,(v-u)/2); }); }
   const mob=innerWidth<600, w=mob?140:200, h=Math.round(w*CH/CW); c.width=w*2; c.height=h*2; c.style.width=w+'px'; c.style.height=h+'px'; CFX.mm=c; drawMinimap(); }
-function drawMinimap(){ const c=CFX.mm; if(!c) return; const g=c.getContext('2d'), sx=c.width/CW, sy=c.height/CH, P=(a,b)=>{ const p=iso(a,b); return [p[0]*sx,p[1]*sy]; };
+function mmShown(){ const c=CFX.mm; if(!c) return false; if(CFX.mmVW!==VPW||CFX.mmVH!==VPH){ CFX.mmVW=VPW; CFX.mmVH=VPH; CFX.mmV=!!c.offsetParent&&c.style.display!=='none'; } return CFX.mmV; }   // ตรวจครั้งเดียวต่อขนาดจอ (มือถือซ่อนแผนที่ย่อด้วย CSS)
+function drawMinimap(){ const c=CFX.mm; if(!c||!mmShown()) return; const g=c.getContext('2d'), sx=c.width/CW, sy=c.height/CH, P=(a,b)=>{ const p=iso(a,b); return [p[0]*sx,p[1]*sy]; };
   g.clearRect(0,0,c.width,c.height); g.fillStyle='#4fb3e8'; g.fillRect(0,0,c.width,c.height);
   g.beginPath(); USA.forEach((p,i)=>{ const q=P(p[0],p[1]); i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]); }); g.closePath(); g.fillStyle='#7cc66a'; g.fill(); g.strokeStyle='#2b2840'; g.lineWidth=2; g.stroke();
   Object.values(CITIES).forEach(C=>{ const m=CFX.mood&&CFX.mood[C.id], q=P(C.mid[0],C.mid[1]); g.fillStyle=m?(m.avg>=0?'#2fbf6a':'#e2455f'):'#8a919c'; g.beginPath(); g.arc(q[0],q[1],7,0,7); g.fill(); g.strokeStyle='#fff'; g.lineWidth=2; g.stroke(); });
   const W=getW(); [...W].forEach(t=>{ const H=HQ_AT[t]; if(!H) return; const q=P(H.c.gx+1,H.c.gy+1); g.fillStyle='#ffd23f'; g.beginPath(); g.arc(q[0],q[1],5,0,7); g.fill(); g.strokeStyle='#2b2840'; g.lineWidth=1.5; g.stroke(); });
   walkers.forEach(w=>{ if(!w.fly) return; const F=w.fly, t=Math.min(1,(Date.now()-F.t0)/F.dur), q=P(F.A[0]+(F.B[0]-F.A[0])*t,F.A[1]+(F.B[1]-F.A[1])*t); g.font='20px sans-serif'; g.fillText('✈',q[0]-8,q[1]+7); });
-  const f=cityFit(); g.strokeStyle='#fff'; g.lineWidth=3; g.strokeRect(-f.ox/f.s*sx,-f.oy/f.s*sy,innerWidth/f.s*sx,innerHeight/f.s*sy); }
+  const f=cityFit(); g.strokeStyle='#fff'; g.lineWidth=3; g.strokeRect(-f.ox/f.s*sx,-f.oy/f.s*sy,VPW/f.s*sx,VPH/f.s*sy); }
 /* ----- ฉากขยับ: คนเดินถนน, เรือ, บอลลูน, ฝูงนก ----- */
 const PED_COL=['#e2455f','#5fa2f5','#ffd23f','#3fa34d','#c27df0','#ff8a3a'];
 function setupScenery(){ document.querySelectorAll('.ped,.boat,.balloon').forEach(e=>e.remove()); CFX.peds=[]; CFX.props=[];
@@ -367,11 +376,11 @@ function birds(){ if(map!=='city'||Math.random()<.5) return; const e=document.cr
 /* ----- ตั้งค่า/อัปเดต/ซ่อน ----- */
 function cityFxSetup(){ CFX.on=true; setupWeather(); setupBadges(); setupEvents(); setupMinimap(); setupScenery(); questBtn(); clearInterval(CFX.bt); CFX.bt=setInterval(birds,25000); document.body.classList.add('incity'); }
 function cityFxHide(){ questUnguide(); CFX.on=false; if(typeof fx3dWeather==='function') fx3dWeather(null); document.body.classList.remove('incity'); clearInterval(CFX.bt); document.querySelectorAll('.cbadge,.cevt,.cgnd,.ped,.boat,.balloon,.birds').forEach(e=>e.remove()); }
-function cityFxStep(){ if(!CFX.on||map!=='city') return; const f=cityFit(), W=innerWidth, H=innerHeight, vis=(x,y)=>x>-80&&x<W+80&&y>-80&&y<H+120, far=f.s<.33;
+function cityFxStep(){ if(!CFX.on||map!=='city') return; const f=cityFit(), W=VPW, H=VPH, vis=(x,y)=>x>-80&&x<W+80&&y>-80&&y<H+120, far=f.s<.33;
   (CFX.badges||[]).forEach(b=>{ const p=gridToScreen(b.C.mid[0],b.C.oy-1.5); const v=far&&vis(p.x,p.y); setD(b.e,v?'':'none'); if(v) setT(b.e,'translate('+(p.x|0)+'px,'+((p.y-40)|0)+'px) translate(-50%,-100%)'); });
   (CFX.evts||[]).forEach(o=>{ const H2=HQ_AT[o.d.t]; if(!H2){ setD(o.e,'none'); return; } const p=gridToScreen(H2.c.gx+H2.c.W/2,H2.c.gy+H2.c.D/2), k=Math.max(.5,Math.min(1.2,f.s*1.6)); const v=!far&&vis(p.x,p.y); setD(o.e,v?'':'none'); if(v) setT(o.e,'translate('+(p.x|0)+'px,'+((p.y-170*f.s)|0)+'px) translate(-50%,-100%) scale('+k.toFixed(2)+')');
-    if(o.g){ const rd=H2.road||H2.door, q=gridToScreen(rd[0],rd[1]), vg=v&&f.s>.45; setD(o.g,vg?'':'none'); if(vg){ setT(o.g,'translate('+(q.x|0)+'px,'+(q.y|0)+'px) translate(-50%,-100%) scale('+Math.max(.6,f.s*1.4).toFixed(2)+')'); o.g.style.zIndex=Math.round(q.y)+2; } } });
-  (CFX.peds||[]).forEach(p=>{ const q=gridToScreen(p.g[0],p.g[1]); const v=f.s>=.45&&vis(q.x,q.y); setD(p.e,v?'':'none'); if(!v) return; pedStep(p); const o=p.dir==='x'?[0,p.lane]:[p.lane,0], r=gridToScreen(p.g[0]+o[0],p.g[1]+o[1]), k=Math.max(.4,f.s*1.5); setT(p.e,'translate('+(r.x|0)+'px,'+((r.y-22*k)|0)+'px) scale('+k.toFixed(2)+')'); p.e.style.zIndex=Math.round(r.y); });
+    if(o.g){ const rd=H2.road||H2.door, q=gridToScreen(rd[0],rd[1]), vg=v&&f.s>.45; setD(o.g,vg?'':'none'); if(vg){ setT(o.g,'translate('+(q.x|0)+'px,'+(q.y|0)+'px) translate(-50%,-100%) scale('+Math.max(.6,f.s*1.4).toFixed(2)+')'); setZ(o.g,Math.round(q.y)+2); } } });
+  (CFX.peds||[]).forEach(p=>{ const q=gridToScreen(p.g[0],p.g[1]); const v=f.s>=.45&&vis(q.x,q.y); setD(p.e,v?'':'none'); if(!v) return; pedStep(p); const o=p.dir==='x'?[0,p.lane]:[p.lane,0], r=gridToScreen(p.g[0]+o[0],p.g[1]+o[1]), k=Math.max(.4,f.s*1.5); setT(p.e,'translate('+(r.x|0)+'px,'+((r.y-22*k)|0)+'px) scale('+k.toFixed(2)+')'); setZ(p.e,Math.round(r.y)); });
   (CFX.props||[]).forEach(o=>{ o.t+=o.sp; const u=(Math.sin(o.t*6.283)+1)/2, g=[o.a[0]+(o.b[0]-o.a[0])*u,o.a[1]+(o.b[1]-o.a[1])*u], p=gridToScreen(g[0],g[1]); const v=vis(p.x,p.y); setD(o.e,v?'':'none'); if(v) setT(o.e,'translate('+(p.x|0)+'px,'+((p.y-(o.z||0)*f.s)|0)+'px) translate(-50%,-100%) scale('+Math.max(.6,f.s*2).toFixed(2)+')'); });
   guideStep(); const mk=CITY_PX.toFixed(0)+','+CITY_PY.toFixed(0)+','+CITY_Z.toFixed(3); CFX.mmT=(CFX.mmT||0)+1; if((mk!==CFX.mmK&&CFX.mmT%4===0)||CFX.mmT%60===0){ CFX.mmK=mk; drawMinimap(); } }
 /* ================= ฟีเจอร์เสริม: ทายผล / ไดอารี่ / หนังสือพิมพ์ / ตั้งชื่อเมือง / ฤดูกาล / เพื่อน / ของขวัญ ================= */
@@ -554,7 +563,7 @@ function loop(now){
     w.x=Math.min(Math.max(w.x,A.x0),A.x1); w.y=Math.min(Math.max(w.y,A.y0),A.y1);
     const k=0.72+0.45*(w.y-A.y0)/Math.max(1,A.y1-A.y0);
     setT(w.el,'translate('+w.x+'px,'+(w.y-96*k)+'px) scale('+k.toFixed(3)+')');
-    w.el.style.zIndex=Math.round(w.y)+(w.talk>0?2000:0);
+    setZ(w.el,Math.round(w.y)+(w.talk>0?2000:0));
   });
   if(tick%80===40){ const c=walkers.filter(w=>!busy(w)&&w.wait>40); if(c.length) idleAct(pick(c)); }
   // ท่าพิเศษแบบสุ่ม
@@ -829,34 +838,41 @@ function cityStep(w){
   }
   const C=CITIES[w.city], off=(onV(C,w.g)&&!onH(C,w.g))?[w.lane,0]:(onH(C,w.g)&&!onV(C,w.g))?[0,w.lane]:[0,0];
   const p=gridToScreen(w.g[0]+off[0],w.g[1]+off[1]), k=clampN(p.s*1.15,.14,1.1);
-  const vis=p.x>-150&&p.x<innerWidth+150&&p.y>-150&&p.y<innerHeight+250; if(vis!==w._vis){ w._vis=vis; w.el.style.visibility=vis?'':'hidden'; w.el.classList.toggle('off',!vis); }
+  const vis=p.x>-150&&p.x<VPW+150&&p.y>-150&&p.y<VPH+250; if(vis!==w._vis){ w._vis=vis; w.el.style.visibility=vis?'':'hidden'; w.el.classList.toggle('off',!vis); }
   if(!vis){ w.x=p.x-48; w.y=p.y; return; }
   setT(w.el,'translate('+(p.x-48*k)+'px,'+(p.y-112*k)+'px) scale('+k.toFixed(3)+')');
-  w.x=p.x-48; w.y=p.y; w.el.style.zIndex=Math.round(p.y)+(w.talk>0?2000:0);
+  w.x=p.x-48; w.y=p.y; setZ(w.el,Math.round(p.y)+(w.talk>0?2000:0));
 }
 /* รถ: วิ่งในเมือง + รถบรรทุกบนทางหลวงระหว่างเมือง */
 let CARS=[];
 function roadPts(C){ const p=[]; C.RX.forEach(x=>C.RY.forEach(y=>p.push([x,y]))); return p; }
 function carNext(c){ if(c.hw){ c.back=!c.back; c.path=(c.back?c.hw.slice().reverse():c.hw.slice()).slice(1); c.wait=120; return; }
   const pts=roadPts(c.C), t=pts[Math.floor(Math.random()*pts.length)]; c.path=near(t,c.g)?[]:route(c.C,c.g,t); c.wait=20+Math.random()*120; }
-/* หุ้นที่เพิ่งกดดาว: กล้องบินไปที่สำนักงาน แล้วตึกเด้งขึ้นจากพื้น */
+/* หุ้นที่เพิ่งกดดาว: ตึกใหม่งอกขึ้น + ป้ายเล็ก "แตะไปดู" (ไม่บินกล้อง/ไม่เปลี่ยนซูมเองตอนเข้าเมือง) */
+function hqRise(t){ const g=document.querySelector('#citysvg .pl[data-pl="hq:'+t+'"]'); if(!g) return; const ov=typeof CT!=='undefined'&&CT.ready&&ovl();
+  if(ov){ const c=g.cloneNode(true); c.removeAttribute('data-pl'); c.setAttribute('class','hqglow'); ov.appendChild(c); setTimeout(()=>c.remove(),1500); }   // เอฟเฟกต์ทับบนชั้นบาง ไม่ลบแผ่นภาพใต้ตึก (เดิมลบแล้ววาดใหม่ จุดนั้นเบลอแล้วค่อยคม = กระพริบ)
+  else { g.classList.remove('hqpop'); void g.getBBox(); g.classList.add('hqpop'); } }
+function hqCheer(t){ const H=HQ_AT[t]; if(!H) return; const p=gridToScreen(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2), fx=document.createElement('div'); fx.className='hqfx'; fx.style.left=p.x+'px'; fx.style.top=(p.y-60)+'px'; if(typeof fx3dConfetti==='function') fx3dConfetti(p.x,p.y-60); fx.innerHTML='<b>🎉 เปิดบริษัท '+t+' แล้ว!</b>'+['✨','🎉','⭐','✨'].map((e,i)=>'<i style="--a:'+(i*90+20)+'deg">'+e+'</i>').join(''); document.body.appendChild(fx); setTimeout(()=>fx.remove(),2600); }
+function hqNotify(list){ list=list.filter(t=>HQ_AT[t]); let b=$('#hqnew'); if(!list.length||map!=='city'){ if(b) b.hidden=true; return; }
+  if(!b){ b=document.createElement('button'); b.type='button'; b.id='hqnew'; document.body.appendChild(b); }
+  const t=list[0]; b.innerHTML='🎉 เปิดบริษัท <b>'+t+'</b> แล้ว'+(list.length>1?' <small>(+'+(list.length-1)+')</small>':'')+' · แตะไปดู ›'; b.setAttribute('aria-label','เปิดบริษัท '+t+' แล้ว แตะเพื่อไปดู'); b.hidden=false;
+  clearTimeout(b._t); b._t=setTimeout(()=>{ b.hidden=true; },10000);
+  b.onclick=async()=>{ clearTimeout(b._t); b.hidden=true; if(map!=='city') return; const H=HQ_AT[t]; if(!H) return; window.track&&track('hq-go');
+    await flyCamTo(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2,Math.max(CITY_Z,1.1)); if(map!=='city') return; hqRise(t); hqCheer(t);
+    if(list.length>1) setTimeout(()=>hqNotify(list.slice(1)),2600); }; }
 async function newHQ(){ if(map!=='city') return; let seen=null; try{ seen=JSON.parse(localStorage.getItem('hqSeen2')||'null'); }catch(e){}
   const act=Object.keys(HQ_AT).filter(t=>HQ_AT[t].open); try{ localStorage.setItem('hqSeen2',JSON.stringify(act)); }catch(e){}
   if(!seen) seen=act.filter(t=>!getW().has(t));   // ครั้งแรก: โชว์เฉพาะตัวที่กดดาว
   const fresh=act.filter(t=>!seen.includes(t)), W=getW();
-  const rise=t=>{ const g=document.querySelector('#citysvg .pl[data-pl="hq:'+t+'"]'); if(!g) return; const ov=typeof CT!=='undefined'&&CT.ready&&ovl();
-    if(ov){ const c=g.cloneNode(true); c.removeAttribute('data-pl'); c.classList.add('hqpop'); ov.appendChild(c); ctHideEl(g,true); setTimeout(()=>{ ctHideEl(g,false); setTimeout(()=>c.remove(),900); },1700); }
-    else { g.classList.remove('hqpop'); void g.getBBox(); g.classList.add('hqpop'); } };
-  fresh.filter(t=>!W.has(t)).forEach(rise);   // ตัวท็อปใหม่: งอกขึ้นเงียบๆ
-  for(const t of fresh.filter(t=>W.has(t))){ if(window.UIQ) await UIQ.idle(); if(map!=='city') return; const H=HQ_AT[t]; await flyCamTo(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2,Math.max(CITY_Z,1.1)); rise(t);
-    const p=gridToScreen(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2), fx=document.createElement('div'); fx.className='hqfx'; fx.style.left=p.x+'px'; fx.style.top=(p.y-60)+'px'; if(typeof fx3dConfetti==='function') fx3dConfetti(p.x,p.y-60); fx.innerHTML='<b>🎉 เปิดบริษัท '+t+' แล้ว!</b>'+['✨','🎉','⭐','✨'].map((e,i)=>'<i style="--a:'+(i*90+20)+'deg">'+e+'</i>').join(''); document.body.appendChild(fx); setTimeout(()=>fx.remove(),2600);
-    await new Promise(r=>setTimeout(r,2400)); } }
+  fresh.filter(t=>!W.has(t)).forEach(hqRise);   // ตัวท็อปใหม่: งอกขึ้นเงียบๆ (ถ้าอยู่ในจอ)
+  const mine=fresh.filter(t=>W.has(t)); if(!mine.length) return;
+  if(window.UIQ) await UIQ.idle(); hqNotify(mine); }
 /* ปุ่มลัดไปแต่ละเมือง */
 function cityNav(){ let nav=$('#citynav'); if(!nav){ nav=document.createElement('div'); nav.id='citynav'; document.body.appendChild(nav); }
   nav.innerHTML='<select aria-label="ไปที่เมือง"><option value="">📍 ไปที่เมือง…</option><option value="__all">🗺️ ดูทั้งประเทศ</option>'+[...getW()].filter(t=>HQ_AT[t]).map(t=>'<option value="hq:'+t+'">⭐ สำนักงาน '+t+' ('+CITIES[HQ_AT[t].city].n+')</option>').join('')+Object.values(CITIES).map(C=>{ const n=walkers.filter(w=>w.city===C.id).length; return '<option value="'+C.id+'">'+C.n+(n?' · '+n+' ตัว':'')+'</option>'; }).join('')+'</select>';
   nav.querySelector('select').onchange=e=>{ const v=e.target.value; if(v.startsWith('hq:')){ const H=HQ_AT[v.slice(3)]; flyCamTo(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2,Math.max(CITY_Z,1.1)).then(()=>setHover(v)); } else if(v==='__all'){ CITY_Z=.3; CITY_PX=0; CITY_PY=0; positionCity(); placeLabel(); } else if(v) flyCam(v,Math.max(CITY_Z,1)); e.target.value=''; e.target.blur(); };
   nav.style.display=map==='city'?'':'none';
-  ANIM=null; setTimeout(cullAnim,300); }
+  setTimeout(cullAnim,300); }   // ไม่ล้าง ANIM: แคชผูกกับ SVG ตัวเดิมอยู่แล้ว (เมืองเดิม = ใช้ชั้น #fxl และแผ่นภาพเดิมต่อ)
 function placeHotspots(){
   document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); PL_BOX=null; HOV=null; const dp=$('#dpad'); if(dp) dp.classList.toggle('on',map==='city'); if(map!=='city') return;
   const lb=document.createElement('button'); lb.type='button'; lb.className='plabel'; lb.id='plab'; lb.onclick=()=>{ if(HOV) openPlace(HOV); }; document.body.appendChild(lb);
@@ -897,13 +913,13 @@ function drawPortraits(){
 }
 addEventListener('resize',()=>{ if(map==='city'){ positionCity(); PL_BOX=null; placeLabel(); } });
 /* เลื่อนเมือง: กดค้างลาก (เมาส์/นิ้ว) · ปุ่มลูกศรบนคีย์บอร์ด · ปุ่มลูกศรบนจอ */
-function panCity(dx,dy){ CITY_PX+=dx; CITY_PY+=dy; positionCity(); placeLabel(); }
+function panCity(dx,dy){ flyCancel(); CITY_PX+=dx; CITY_PY+=dy; cityPan(); positionCity(); placeLabel(); }
 (function(){ let sx=null, sy=0, px=0, py=0, moved=false, ptype='mouse';
-  world.addEventListener('pointerdown',e=>{ ptype=e.pointerType; if(map!=='city'||e.button>0) return; sx=e.clientX; sy=e.clientY; px=CITY_PX; py=CITY_PY; moved=false; });
+  world.addEventListener('pointerdown',e=>{ ptype=e.pointerType; if(map!=='city'||e.button>0) return; flyCancel(); sx=e.clientX; sy=e.clientY; px=CITY_PX; py=CITY_PY; moved=false; });
   addEventListener('pointermove',e=>{
     if(sx!=null&&window.__PINCH){ sx=null; moved=true; }
     if(sx!=null){ const dx=e.clientX-sx, dy=e.clientY-sy; if(!moved&&Math.hypot(dx,dy)>6){ moved=true; world.classList.add('grabbing'); }
-      if(moved){ CITY_PX=px+dx; CITY_PY=py+dy; positionCity(); placeLabel(); return; } }
+      if(moved){ CITY_PX=px+dx; CITY_PY=py+dy; cityPan(); positionCity(); placeLabel(); return; } }
     if(map==='city'&&e.pointerType==='mouse'&&!$('#modal').classList.contains('on')){ const k=(e.target===world||e.target.closest&&e.target.closest('#world'))?hitPlace(e.clientX,e.clientY):null; if(k!==HOV) setHover(k); } });
   addEventListener('pointerup',()=>{ sx=null; world.classList.remove('grabbing'); });
   world.addEventListener('click',e=>{ if(moved){ e.stopPropagation(); e.preventDefault(); moved=false; return; }
@@ -954,6 +970,10 @@ function heroStart(){ if(window.VIEW||document.getElementById('svhero')) return;
   const b=el.querySelector('#hbub'); if(b) b.onclick=()=>{ window.track&&track('hero-open'); done(); openP(d); };
   const x=el.querySelector('#hbx'); if(x) x.onclick=done;
   const w=el.querySelector('#hwrap'); if(w) w.onclick=()=>{ window.track&&track('hero-wrap'); w.remove(); if(!el.children.length) el.remove(); openWrapped(); }; }
+/* ฉากแยก 2 กล่องใน #scene: เมือง (SVG + #fxl + แผ่นภาพ) กับ บ้าน/หอเกียรติยศ
+   สลับหน้าแล้วกลับมาเมือง ใช้ของเดิม ไม่ต้องวาดแผนที่และแผ่นภาพใหม่ (สร้างใหม่เฉพาะเมื่อหน้าตาเมืองเปลี่ยนจริง) */
+function sceneBox(k){ let c=document.getElementById('sc-'+k); if(!c){ c=document.createElement('div'); c.id='sc-'+k; c.className='scbox'; $('#scene').appendChild(c); } return c; }
+function cityKey(list,W){ return list.map(d=>d.t).join(',')+'|'+[...W].sort().join(',')+'|'+[...(window.CITY_OPEN||[])].sort().join(',')+'|'+(window.VIEW?window.VIEW.uid:'')+'|'+NIGHT_C; }
 function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden=m!=='city'; }
   map=m; if(typeof sndScene==='function') sndScene(m); document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
   $('#emptyBox').innerHTML='';
@@ -962,16 +982,20 @@ function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden
     const W=getW(), fav=DATA.filter(d=>W.has(d.t)), lim=innerWidth<600?14:26;
     list=[...fav.sort((a,b)=>(b.pw||0)-(a.pw||0)), ...DATA.filter(d=>!W.has(d.t)&&d.pw!=null).sort((a,b)=>b.pw-a.pw)].slice(0,lim);
     window.CITY_OPEN=new Set([...DATA.filter(d=>d.tier==='S+').map(d=>d.t),...W,...(window.VIEW?[]:PF_HELD()),...newsHot().map(d=>d.t)]);   // + บริษัทที่เป็นข่าวแรงวันนี้ โผล่ชั่วคราว   // ตึกโผล่เฉพาะ S+ / ติดดาว / ถือในพอร์ต ที่เหลือเป็นสวนหรือที่โล่ง
-    $('#scene').innerHTML=cityScene(list,W,DATA,J.macro); positionCity(); $('#scene').style.background=NIGHT_C?'linear-gradient(#16224a 0 35%,#3d6f53 35%)':'linear-gradient(#9bd8ff 0 35%,#8fd77c 35%)';
+    const cb=sceneBox('city'), ob=sceneBox('other'), ck=cityKey(list,W);
+    ob.hidden=true; ob.innerHTML=''; cb.hidden=false;
+    if(cb._key!==ck||!document.getElementById('citysvg')){ cb.innerHTML=cityScene(list,W,DATA,J.macro); cb._key=ck; }
+    else if(typeof ctResume==='function') ctResume();   // เมืองเดิม: ใช้แผ่นภาพที่เก็บไว้
+    positionCity(); $('#scene').style.background=NIGHT_C?'linear-gradient(#16224a 0 35%,#3d6f53 35%)':'linear-gradient(#9bd8ff 0 35%,#8fd77c 35%)';
     $('#mtitle').textContent='🏙️ '+cityName()+' ✏️'; $('#msub').textContent='หุ้นที่คุณกด ⭐ ('+fav.length+') + ตัวท็อปของวัน · แต่ละตัวไปไหนขึ้นกับตัวเลขจริง · ชี้/แตะตึกเพื่อดูชื่อ · กดค้างลาก หรือปุ่มลูกศร เพื่อเลื่อนเมือง';
   } else if(m==='home'){
     houseLevel(); const W=window.VIEW?new Set(window.VIEW.w):new Set(PF_HELD()); list=DATA.filter(d=>W.has(d.t)).sort((a,b)=>(b.pw||0)-(a.pw||0)).slice(0,innerWidth<600?15:40);
-    $('#scene').innerHTML=homeScene(list);
+    sceneBox('city').hidden=true; const ob=sceneBox('other'); ob.hidden=false; ob.innerHTML=homeScene(list);
     $('#mtitle').textContent=window.VIEW?'🏡 บ้านของ '+window.VIEW.name:'🏡 บ้านของฉัน'; $('#msub').textContent=(list.length?'🔑 ลูกบ้าน '+list.length+' ตัว (หุ้นที่ถือจริง) · บ้านโตตามจำนวนหุ้นและมูลค่าพอร์ต · ':'')+(HOME_STYLE?HOME_STYLE.label+(HOME_STYLE.n?' · มีของแปลกๆ '+HOME_STYLE.n+' ชิ้นโผล่มาในบ้าน มาจากหุ้นตัวไหนนะ 🤔':''):'')+(NIGHT?' · กลางคืนแล้ว บางตัวหลับ 💤':'');
     if(!list.length) $('#emptyBox').innerHTML=window.VIEW?'<div class="glass empty"><h2>บ้านของเพื่อนยังว่าง 🏚️</h2><p>เพื่อนยังไม่ได้จดหุ้นที่ซื้อในบัญชีบ้าน</p></div>':'<div class="glass empty"><h2>บ้านยังว่างอยู่ 🏚️</h2><p>ลูกบ้านคือหุ้นที่คุณ<b>ซื้อจริง</b> · จดไว้ใน 📒 บัญชีบ้าน แล้วหุ้นตัวนั้นจะได้กุญแจ 🔑 ย้ายเข้ามา<br>ยิ่งมีหุ้นหลายตัวหรือมูลค่าพอร์ตสูงขึ้น บ้านจะยิ่งใหญ่และสวยขึ้น</p><a class="btn" href="portfolio.html">📒 จดหุ้นที่ซื้อ</a> <a class="btn alt" href="portfolio.html?doll=1" id="tryDoll">🎮 ยังไม่ได้ซื้อ? ลองพอร์ตซ้อม (เงินปลอม) ก่อน</a></div>';
   } else {
     list=DATA.filter(d=>d.tier==='S+').sort((a,b)=>b.pw-a.pw).slice(0,innerWidth<600?12:30);
-    $('#scene').innerHTML=hallScene();
+    sceneBox('city').hidden=true; const ob=sceneBox('other'); ob.hidden=false; ob.innerHTML=hallScene();
     $('#mtitle').textContent='👑 หอเกียรติยศ'; $('#msub').textContent='ตัวท็อปเทียร์ S+ ของวันนี้ ('+list.length+' ตัว) · เปลี่ยนตามข้อมูลทุกวัน';
   }
   { const it=macroBannerItems(J.macro); $('#foot').innerHTML=it.length?'<button type="button" class="mbar mini" id="mbarBtn" aria-label="ดูภาพรวมตลาดทั้งหมด">'+it.slice(0,3).map(x=>'<span><b>'+x.lab+'</b> <i class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</i></span>').join('')+'<em>ทั้งหมด ›</em></button>':''; $('#foot').insertAdjacentHTML('beforeend','<button type="button" class="mbar mini heatb" id="heatBtn" aria-pressed="'+window.HEAT_ON+'" title="ระบายสีตึกตาม % วันนี้">🌡️ สีวันนี้</button>'); const hb2=$('#heatBtn'); if(hb2) hb2.onclick=heatToggle; const mb=$('#mbarBtn'); if(mb) mb.onclick=()=>menuAct('market'); }
@@ -980,7 +1004,7 @@ function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden
   $('#roomBtn').hidden=true; $('#mornBtn').hidden=true; houseHotspot(m); yardBtnUpd(); if(window.YEDIT) yardBind();
   if(m==='home') setTimeout(maybeMorning,700);
   preloadNews();
-  if(m==='city') citySetup(); else { if(typeof ctOff==='function') ctOff(); cityFxHide(); document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); HOV=null; const dp=$('#dpad'); if(dp) dp.classList.remove('on'); const cn=$('#citynav'); if(cn) cn.style.display='none'; walkers.forEach(w=>{ if(w.planeEl) w.planeEl.remove(); }); drawPortraits(); }
+  if(m==='city') citySetup(); else { if(typeof ctSuspend==='function') ctSuspend(); cityFxHide(); { const hn=$('#hqnew'); if(hn) hn.hidden=true; } document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); HOV=null; const dp=$('#dpad'); if(dp) dp.classList.remove('on'); const cn=$('#citynav'); if(cn) cn.style.display='none'; walkers.forEach(w=>{ if(w.planeEl) w.planeEl.remove(); }); drawPortraits(); }
   buildDeck(); applySky();
   setTimeout(morningRound,800);
   try{ history.replaceState(null,'','#'+m); }catch(e){}
@@ -1208,12 +1232,12 @@ window.yardPos=()=>yardSt().pos; window.yardStored=()=>new Set(yardSt().inv);
 window.yardBuys=()=>{ const L=yardSt().buys.slice(); if(+(localStorage.getItem('cups')||0)>0&&!L.some(b=>b.k==='cup')) L.push({id:'b:cup:0',k:'cup',gx:1.4,gy:11.3}); return L; };
 const YNAME=id=>id==='pond'?'💧 บ่อน้ำ':id==='sign'?'🪧 ป้ายชื่อบ้าน':id==='mail'?'📮 ตู้จดหมาย':/^tree/.test(id)?'🌳 ต้นไม้':/^stk:/.test(id)?'🎁 ของจากลูกบ้าน':(x=>x?x.e+' '+x.n:'ของแต่ง')(SHOP.find(x=>x.k===id.split(':')[1]));
 const YG2=12, yToG=(x,y)=>{ const a=(x-800)/60, b=(y-170)/30; return [(a+b)/2,(b-a)/2]; };
-function yardSpots(skip){ return [...document.querySelectorAll('#scene .yo')].filter(g=>g.dataset.id!==skip&&g.dataset.id!=='pond').map(g=>[+g.dataset.gx,+g.dataset.gy]); }
+function yardSpots(skip){ return [...document.querySelectorAll('#sc-other .yo')].filter(g=>g.dataset.id!==skip&&g.dataset.id!=='pond').map(g=>[+g.dataset.gx,+g.dataset.gy]); }
 function yardOk(gx,gy,skip){ const F=HOME_STYLE&&HOME_STYLE.foot; if(gx<.4||gy<.4||gx>YG2-.4||gy>YG2-.4) return false;
   if(F&&gx>F.x-.4&&gx<F.x+F.w+.4&&gy>F.y-.4&&gy<F.y+F.d+.6) return false; return yardSpots(skip).every(([a,b])=>Math.hypot(a-gx,b-gy)>=.75); }
 function yardFree(){ for(let r=0;r<8;r+=.5) for(let k=0;k<16;k++){ const a=k/16*6.283, gx=Math.round((6.5+Math.cos(a)*r)*2)/2, gy=Math.round((9+Math.sin(a)*r)*2)/2; if(yardOk(gx,gy)) return [gx,gy]; } return [6,9]; }
 let YSEL=null;
-function rerenderHome(){ if(map!=='home') return; $('#scene').innerHTML=homeScene(walkers.map(w=>w.d)); houseHotspot('home'); if(window.YEDIT) yardBind(); }
+function rerenderHome(){ if(map!=='home') return; sceneBox('other').innerHTML=homeScene(walkers.map(w=>w.d)); houseHotspot('home'); if(window.YEDIT) yardBind(); }
 function yardEdit(on,sel){ if(window.VIEW) return; window.YEDIT=!!on; document.body.classList.toggle('yedit',!!on); YSEL=on?(sel||null):null; if(map==='home') rerenderHome(); yardBar(); yardBtnUpd(); }
 function yardBar(){ let b=document.getElementById('ybar'); if(!window.YEDIT){ if(b) b.remove(); return; } if(!b){ b=document.createElement('div'); b.id='ybar'; b.className='glass'; document.body.appendChild(b); }
   const y=yardSt(), n=y.inv.length;
@@ -1223,11 +1247,11 @@ function yardBar(){ let b=document.getElementById('ybar'); if(!window.YEDIT){ if
     if(a==='done') yardEdit(false); else if(a==='shop') openShop(); else if(a==='inv') yardInv(); else if(a==='unsel'){ YSEL=null; yardBind(); yardBar(); }
     else if(a==='flip'){ const p=y.pos[YSEL]||yardCur(YSEL); y.pos[YSEL]=[p[0],p[1],p[2]?0:1]; LSset('yard',y); rerenderHome(); yardBar(); }
     else if(a==='store'){ if(!y.inv.includes(YSEL)) y.inv.push(YSEL); LSset('yard',y); if(typeof sfx==='function') sfx('pop'); YSEL=null; rerenderHome(); yardBar(); } }); }
-const yardCur=id=>{ const g=document.querySelector('#scene .yo[data-id="'+id+'"]'); return g?[+g.dataset.gx,+g.dataset.gy,0]:[6,9,0]; };
+const yardCur=id=>{ const g=document.querySelector('#sc-other .yo[data-id="'+id+'"]'); return g?[+g.dataset.gx,+g.dataset.gy,0]:[6,9,0]; };
 function yardInv(){ const y=yardSt();
   pop('<h2 style="margin:0 0 6px">📦 คลังของ</h2><p style="font-size:13px;color:var(--sv-muted);margin:0 0 10px">ของที่เก็บไว้ แตะเพื่อเอาออกมาวางในสนาม</p>'+(y.inv.length?'<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">'+y.inv.map(id=>'<button type="button" class="btn alt yiv" data-id="'+id+'" style="height:auto;padding:10px">'+YNAME(id)+'</button>').join('')+'</div>':'<p style="text-align:center;color:var(--sv-faint)">คลังว่าง · เลือกของในสนามแล้วกด 📦 เก็บเข้าคลัง</p>')+'<div class="acts"><button class="btn alt" data-close><i>✕</i>ปิด</button></div>');
   document.querySelectorAll('.yiv').forEach(b=>b.onclick=()=>{ const y=yardSt(), id=b.dataset.id; y.inv=y.inv.filter(x=>x!==id); const sp=yardFree(); y.pos[id]=[sp[0],sp[1],(y.pos[id]||[])[2]||0]; LSset('yard',y); closeP(); YSEL=id; rerenderHome(); yardBar(); }); }
-function yardBind(){ const svg=document.querySelector('#scene svg'); if(!svg) return; const pt=svg.createSVGPoint();
+function yardBind(){ const svg=document.querySelector('#sc-other svg'); if(!svg) return; const pt=svg.createSVGPoint();
   const toSvg=e=>{ pt.x=e.clientX; pt.y=e.clientY; const q=pt.matrixTransform(svg.getScreenCTM().inverse()); return [q.x,q.y]; };
   svg.querySelectorAll('.yo').forEach(g=>{ g.classList.toggle('sel',g.dataset.id===YSEL);
     g.onpointerdown=e=>{ e.preventDefault(); e.stopPropagation(); const id=g.dataset.id, gx0=+g.dataset.gx, gy0=+g.dataset.gy, s0=toSvg(e), g0=yToG(...s0), off=[g0[0]-gx0,g0[1]-gy0], bx=+g.dataset.bx, by=+g.dataset.by; let moved=false, nx=gx0, ny=gy0, ok=true;
@@ -2134,7 +2158,7 @@ function applySky(){ SKY=applyTint(); const el=document.getElementById('skytint'
   const ct={dawn:'sepia(.18) saturate(1.15) hue-rotate(-8deg)',evening:'sepia(.32) saturate(1.25) hue-rotate(-12deg) brightness(.98)',dusk:'sepia(.2) brightness(.85) saturate(.9)',night:'brightness(.82) saturate(.85)',day:'none'}[SKY.phase];
   document.documentElement.style.setProperty('--ct',ct); const ttl=document.getElementById('msub'); if(ttl&&!/🕒/.test(ttl.textContent)) ttl.textContent+=' · 🕒 '+SKY.label; }
 applySky(); setInterval(()=>{ applySky(); },60000);
-setInterval(()=>{ const m=map; if(m==='city'){ /* เมืองไม่เปลี่ยนตามเวลา ไม่ต้องวาดใหม่ */ } else if(m==='home'){ rerenderHome(); } else $('#scene').innerHTML=hallScene(); },300000);
+setInterval(()=>{ const m=map; if(m==='city'){ /* เมืองไม่เปลี่ยนตามเวลา ไม่ต้องวาดใหม่ */ } else if(m==='home'){ rerenderHome(); } else sceneBox('other').innerHTML=hallScene(); },300000);
 const SV_H0=window.SV_HASH0||location.hash.slice(1);   // hash ตอนเปิดหน้า (nav.js จำไว้ก่อนเกมเปลี่ยน)
 show(location.hash==='#hall'?'hall':location.hash==='#home'?'home':'city');
 /* 🧭 ทางเข้าจากแท็บด้านล่าง (nav.js) และลิงก์ home.html#feed / #my / … จากหน้าอื่น */
@@ -2149,6 +2173,8 @@ svHash(900,SV_H0); addEventListener('hashchange',()=>svHash(0));
 { const sp=document.getElementById('splash'); if(sp){ sp.classList.add('bye'); setTimeout(()=>sp.remove(),600); } }
 setTimeout(onbStart,2600);
 loop();
+setTimeout(()=>{ if(window.themePrime) themePrime(DATA); },8000);   // วัดหัวตัวละครสำหรับหมวกเทศกาลล่วงหน้าตอนเครื่องว่าง
+addEventListener('sv-lite',()=>{ if(map==='city'&&CFX.on) setupWeather(); });   // โหมดประหยัดเปิด/ปิดกลางทาง: สลับอากาศครั้งเดียว
 /* บันทึกรหัสเพื่อนลงบัญชีอัตโนมัติหลังล็อกอิน เพื่อให้คนอื่นค้นเจอ */
 [4000,20000].forEach(ms=>setTimeout(()=>{ try{ const u=window.SB_USER&&window.SB_USER.id; if(u){ const c=friendCode(u); if(localStorage.getItem('fcode')!==JSON.stringify(c)&&localStorage.getItem('fcode')!==c) LSset('fcode',c); } }catch(e){} },ms));
 })();

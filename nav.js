@@ -49,7 +49,7 @@
     sheet.querySelector('.bg').onclick=close;
     sheet.querySelectorAll('.gr a').forEach(a=>a.onclick=e=>{ e.preventDefault(); act(a.dataset.k,a.getAttribute('href')); });
     sheet.querySelector('#svBig').onclick=e=>{ const v=window.UIBig?UIBig.toggle():false; e.currentTarget.setAttribute('aria-pressed',v); };
-    sheet.querySelector('#svLite').onclick=e=>{ const v=!document.documentElement.classList.contains('lite'); document.documentElement.classList.toggle('lite',v); window.LITE=v; try{ localStorage.setItem('lite',v?'1':'0'); }catch(x){} e.currentTarget.setAttribute('aria-pressed',v); };
+    sheet.querySelector('#svLite').onclick=e=>{ const v=!document.documentElement.classList.contains('lite'); document.documentElement.classList.toggle('lite',v); window.LITE=v; if(!v) window.LOWEND=false; try{ localStorage.setItem('lite',v?'1':'0'); }catch(x){} dispatchEvent(new Event('sv-lite')); e.currentTarget.setAttribute('aria-pressed',v); };
     dragClose(sheet.querySelector('.sh'),close);
     requestAnimationFrame(()=>requestAnimationFrame(()=>{ sheet.classList.add('on'); dispatchEvent(new Event('svnav')); }));
     window.track&&track('more-open'); }
