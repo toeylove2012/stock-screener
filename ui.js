@@ -27,9 +27,13 @@ window.UIBig={ on:big, toggle(){ try{ localStorage.setItem('bigtext',big()?'0':'
 applyBig();
 
 /* โหมดประหยัด: เครื่องสเปกต่ำ หรือเฟรมเรตช่วงแรกต่ำ → body.lite (ปิดหิมะ พลุ เอฟเฟกต์ 3D) · บังคับเปิด/ปิดได้ด้วย ?lite=1 / ?lite=0 */
-(function(){ const q=/[?&]lite=([01])/.exec(location.search); const set=v=>{ document.documentElement.classList.toggle('lite',v); window.LITE=v; };
-  if(q){ set(q[1]==='1'); return; }
-  try{ const v=localStorage.getItem('lite'); if(v==='1'||v==='0'){ set(v==='1'); return; } }catch(e){}
+(function(){ const q=/[?&]lite=([01])/.exec(location.search); const set=v=>{ const was=!!window.LITE; document.documentElement.classList.toggle('lite',v); window.LITE=v; if(v!==was) dispatchEvent(new Event('sv-lite')); };
+  /* มือถือรุ่นเริ่มต้น (เช่น Galaxy A0x: RAM ≤4GB หรือ Android ≤4 คอร์): ไม่โหลด three.js/หิมะ 3D ใช้อากาศแบบ CSS แทน
+     (ไม่เปิดโหมดประหยัดทั้งหน้า) · ?lite=0 หรือผู้ใช้ปิดโหมดประหยัดเอง = ใช้เต็มรูปแบบ */
+  const UA=navigator.userAgent, dm=navigator.deviceMemory, hc=navigator.hardwareConcurrency;
+  window.LOWEND=/Android|Mobi/i.test(UA)&&(!!(dm&&dm<=4)||(/Android/i.test(UA)&&!!(hc&&hc<=4)));
+  if(q){ set(q[1]==='1'); if(q[1]==='0') window.LOWEND=false; return; }
+  try{ const v=localStorage.getItem('lite'); if(v==='1'||v==='0'){ set(v==='1'); if(v==='0') window.LOWEND=false; return; } }catch(e){}
   const low=(navigator.deviceMemory&&navigator.deviceMemory<=3)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4&&/Android/i.test(navigator.userAgent));
   if(low){ set(true); return; }
   let n=0, t0=0, slow=0; const f=t=>{ if(!t0) t0=t; else { if(t-t0>50) slow++; t0=t; } if(++n<150) requestAnimationFrame(f); else if(slow>25) set(true); };

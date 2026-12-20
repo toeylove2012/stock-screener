@@ -268,9 +268,12 @@ function weatherOf(M){ const n=(M&&M.num)||{}, s=n.spx&&n.spx.d1, v=n.vix&&n.vix
 function setupWeather(){ let w=$('#wx'); if(!w){ w=document.createElement('div'); w.id='wx'; document.body.appendChild(w); }
   const W=weatherOf(J.macro); CFX.wx=W; w.className='wx-'+W.k;
   if(WINTER&&W.k==='rain'){ W.k='snow'; W.t=W.t.replace('🌧️ ฝนตก','❄️ หิมะตก'); w.className='wx-snow'; }
-  const g3=typeof fx3dReady==='function'&&fx3dReady(), k3=W.k==='snow'||WINTER?'snow':(W.k==='rain'||W.k==='storm'?(W.k==='storm'?'storm':'rain'):null);
-  if(g3) fx3dWeather(k3); else if(typeof fx3dLoad==='function') fx3dLoad().then(r=>{ if(r&&map==='city'&&CFX.on) setupWeather(); });
-  w.innerHTML=(WINTER&&!g3?'<div class="snow"></div><div class="snow s2"></div>':'')+(W.k==='snow'?'<div class="ovc"></div>':'')+((W.k==='rain'||W.k==='storm')&&!g3?'<div class="rain"></div><div class="rain r2"></div>':'')+(W.k==='storm'?'<div class="flash"></div>':'')+(W.k==='rainbow'?'<div class="rbow"></div>':'')+(W.k==='cloud'||W.k==='rain'||W.k==='storm'?'<div class="ovc"></div>':'');
+  const use3=!window.LITE&&!window.LOWEND, rdy=typeof fx3dReady==='function'&&fx3dReady(), g3=use3&&rdy, k3=W.k==='snow'||WINTER?'snow':(W.k==='rain'||W.k==='storm'?(W.k==='storm'?'storm':'rain'):null);
+  if(!use3&&rdy) fx3dWeather(null);   // เพิ่งเข้าโหมดประหยัด: หยุดหิมะ 3D
+  const pend=!g3&&use3&&!CFX.wx3no&&typeof fx3dLoad==='function';   // กำลังโหลด three.js: ยังไม่วาดหิมะ CSS (ไม่สลับ CSS→WebGL กลางทางจนจอกระพริบ)
+  if(g3) fx3dWeather(k3); else if(pend) fx3dLoad().then(r=>{ if(!r) CFX.wx3no=true; if(map==='city'&&CFX.on) setupWeather(); });
+  const css3=!g3&&!pend;
+  w.innerHTML=(WINTER&&css3?'<div class="snow"></div><div class="snow s2"></div>':'')+(W.k==='snow'?'<div class="ovc"></div>':'')+((W.k==='rain'||W.k==='storm')&&css3?'<div class="rain"></div><div class="rain r2"></div>':'')+(W.k==='storm'?'<div class="flash"></div>':'')+(W.k==='rainbow'?'<div class="rbow"></div>':'')+(W.k==='cloud'||W.k==='rain'||W.k==='storm'?'<div class="ovc"></div>':'');
   let b=$('#wxb'); if(!b){ b=document.createElement('div'); b.id='wxb'; document.body.appendChild(b); } b.textContent=W.t+(window.MARKET_OFF?' · 🏖️ ตลาดหุ้นอเมริกาปิด ('+window.MARKET_OFF+')':'')+(()=>{ const E=window.EVENTS||{}, d0=window.US_DAY, d6=new Date(new Date(d0+'T12:00:00Z').getTime()+6*864e5).toISOString().slice(0,10); const v=Object.values(E), td=v.filter(e=>e.e===d0).length, wk=v.filter(e=>e.e&&e.e>=d0&&e.e<=d6).length; return td?' · 📢 วันนี้ประกาศงบ '+td+' บริษัท':wk>=10?' · 🎤 ฤดูประกาศงบ: สัปดาห์นี้ '+wk+' บริษัท':''; })(); }
 /* ----- อารมณ์แต่ละเมือง (ค่าเฉลี่ยราคาเมื่อวานของบริษัทในเมืองนั้น) ----- */
 function cityMood(){ const acc={}; Object.entries(HQ_AT).forEach(([t,H])=>{ const d=DATA.find(x=>x.t===t); if(!d||d.chg==null) return; const a=acc[H.city]=acc[H.city]||{s:0,n:0,news:0}; a.s+=d.chg; a.n++; if(d.nwx) a.news++; });
@@ -2171,6 +2174,7 @@ svHash(900,SV_H0); addEventListener('hashchange',()=>svHash(0));
 setTimeout(onbStart,2600);
 loop();
 setTimeout(()=>{ if(window.themePrime) themePrime(DATA); },8000);   // วัดหัวตัวละครสำหรับหมวกเทศกาลล่วงหน้าตอนเครื่องว่าง
+addEventListener('sv-lite',()=>{ if(map==='city'&&CFX.on) setupWeather(); });   // โหมดประหยัดเปิด/ปิดกลางทาง: สลับอากาศครั้งเดียว
 /* บันทึกรหัสเพื่อนลงบัญชีอัตโนมัติหลังล็อกอิน เพื่อให้คนอื่นค้นเจอ */
 [4000,20000].forEach(ms=>setTimeout(()=>{ try{ const u=window.SB_USER&&window.SB_USER.id; if(u){ const c=friendCode(u); if(localStorage.getItem('fcode')!==JSON.stringify(c)&&localStorage.getItem('fcode')!==c) LSset('fcode',c); } }catch(e){} },ms));
 })();
