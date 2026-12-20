@@ -251,6 +251,8 @@ function animList(){ const svg=$('#citysvg'); if(!svg) return []; if(ANIM&&ANIM.
     if(!g){ let s=fx.firstChild; if(!s){ s=document.createElementNS(NS,'svg'); s.setAttribute('width',CW); s.setAttribute('height',CH); s.setAttribute('viewBox','0 0 '+CW+' '+CH); s.style.cssText='position:absolute;left:0;top:0;width:'+CW+'px;height:'+CH+'px;overflow:visible'; fx.appendChild(s); } g=document.createElementNS(NS,'g'); g.setAttribute('transform','matrix('+key+')'); s.appendChild(g); groups.set(key,g); }
     g.appendChild(el); list.push({el,x:wx,y:wy,on:false}); });
   positionCity(); ANIM={svg,list}; ANIM_CAM=''; if(typeof ctBuild==='function') ctBuild(svg,fx); return list; }
+/* พัก/เล่นต่อแอนิเมชันของเมืองที่อยู่ในจอระหว่างลาก/ซูม (ตั้งค่าเฉพาะชิ้นนั้น ไม่กระทบสไตล์ทั้งฉาก) */
+window.cityPanHook=on=>{ if(!ANIM) return; ANIM.list.forEach(a=>{ if(a.on||a.pz){ a.el.style.animationPlayState=on?'paused':''; a.pz=on; } }); };
 function cullAnim(){ if(map!=='city') return; const f=cityFit(), cam=f.ox.toFixed(0)+','+f.oy.toFixed(0)+','+f.s.toFixed(3); const L=animList(); if(cam===ANIM_CAM) return; ANIM_CAM=cam;
   const m=200, x0=(-m-f.ox)/f.s, x1=(VPW+m-f.ox)/f.s, y0=(-m-f.oy)/f.s, y1=(VPH+m+300-f.oy)/f.s;
   L.forEach(a=>{ const v=a.x>x0&&a.x<x1&&a.y>y0&&a.y<y1; if(v!==a.on){ a.on=v; a.el.classList.toggle('anon',v); } }); }

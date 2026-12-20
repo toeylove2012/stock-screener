@@ -493,11 +493,12 @@ function flyCamTo(gx,gy,z){ if(!isFinite(gx)||!isFinite(gy)) return Promise.reso
   return new Promise(res=>{ let n=0; const step=()=>{ if(id!==FLY_ID){ res(); return; } n++; const t=Math.min(1,n/40), e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
     cityPan(); camPlace([p0[0]+(tgt[0]-p0[0])*e,p0[1]+(tgt[1]-p0[1])*e],z0*Math.pow(z1/z0,e)); if(t<1) requestAnimationFrame(step); else res(); }; step(); }); }
 /* เลื่อนแผนที่ด้วย transform (การ์ดจอเลื่อนภาพเดิม ไม่ต้องวาดใหม่) · เปลี่ยนขนาดเฉพาะตอนซูม */
-/* ระหว่างลาก/ซูม/บินกล้อง: พักแอนิเมชันเล็กๆ ชั่วคราว ให้เครื่องเอาแรงไปที่ภาพแผนที่ก่อน
-   ติดคลาสเฉพาะกล่องฉาก (#world, #scene) และเฉพาะตอนเริ่ม/จบการเคลื่อนไหว (ไม่ใช่ body ทุกครั้งที่วางตำแหน่ง) */
+/* ระหว่างลาก/ซูม/บินกล้อง: พักแอนิเมชันเล็กๆ ของเมืองชั่วคราว ให้เครื่องเอาแรงไปที่ภาพแผนที่ก่อน
+   ไม่ใช้คลาสบนกล่องฉากแล้ว: ใส่/ถอดคลาสที่ #scene ทำให้เบราว์เซอร์คำนวณสไตล์ใหม่ทั้ง ~14,000 ชิ้น (~200ms ต่อครั้งบนมือถือช้า)
+   และบนเครื่องช้าเฟรมห่างเกิน 160ms คลาสจะถูกใส่/ถอดแทบทุกเฟรมตอนลาก · ตอนนี้พักเฉพาะชิ้นที่ขยับอยู่ในจอ (cityPanHook ใน game.js) */
 let PAN_T=0, CITY_PANNING=false;
-function cityPan(){ if(!CITY_PANNING){ CITY_PANNING=true; ['world','scene'].forEach(id=>{ const e=document.getElementById(id); if(e) e.classList.add('panning'); }); }
-  clearTimeout(PAN_T); PAN_T=setTimeout(()=>{ CITY_PANNING=false; ['world','scene'].forEach(id=>{ const e=document.getElementById(id); if(e) e.classList.remove('panning'); }); if(typeof ctDraw==='function') ctDraw(); },160); }
+function cityPan(){ if(!CITY_PANNING){ CITY_PANNING=true; if(window.cityPanHook) cityPanHook(true); }
+  clearTimeout(PAN_T); PAN_T=setTimeout(()=>{ CITY_PANNING=false; if(window.cityPanHook) cityPanHook(false); if(typeof ctDraw==='function') ctDraw(); },160); }
 function positionCity(){ const e=document.getElementById('citysvg'); if(!e) return; const f=cityFit();
   const tiles=typeof CT!=='undefined'&&CT.on; if(tiles) ctDraw();
   if(tiles&&CT.ready){ const fx=document.getElementById('fxl'); if(fx) fx.style.transform='translate3d('+f.ox.toFixed(1)+'px,'+f.oy.toFixed(1)+'px,0) scale('+f.s.toFixed(4)+')'; return; }   // แผนที่เป็นแผ่นภาพแล้ว ไม่ต้องขยับ SVG ที่ซ่อนอยู่

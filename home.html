@@ -35,8 +35,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .maps{display:flex;gap:6px;padding:6px}
 .maps button{border:0;font:inherit;font-size:13px;font-weight:700;padding:8px 14px;border-radius:11px;cursor:pointer;background:transparent;color:var(--sv-ink)}
 .maps button[aria-pressed="true"]{background:var(--sv-ink);color:#fff}
-.links{display:flex;gap:6px}.inmenu{display:none!important}#world.panning .ch *,#world.panning .walker,#scene.panning #fxl svg *{animation-play-state:paused!important}
-.scbox{position:absolute;inset:0}.scbox[hidden]{display:none!important}
+.links{display:flex;gap:6px}.inmenu{display:none!important}.scbox{position:absolute;inset:0}.scbox[hidden]{display:none!important}
 /* ป้าย "เปิดบริษัทใหม่ · แตะไปดู" (แทนการบินกล้องเองตอนเข้าเมือง) */
 #hqnew{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:71;border:2.5px solid var(--sv-ink);border-radius:999px;background:#ffd23f;color:var(--sv-ink);font:inherit;font-size:14px;font-weight:700;padding:8px 14px;box-shadow:0 4px 0 var(--sv-ink);cursor:pointer;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;animation:hqnin .35s cubic-bezier(.2,1.4,.4,1)}#hqnew[hidden]{display:none}#hqnew small{font-weight:600;opacity:.8}@keyframes hqnin{from{transform:translate(-50%,-14px);opacity:0}}
 /* ปุ่ม/แถบที่ลอยทับแผนที่: เลื่อนได้แต่ไม่ให้ถ่างนิ้ว/แตะสองครั้งไปซูมทั้งหน้าเบราว์เซอร์ (manipulation ยังยอมให้ถ่างนิ้วซูม จึงใช้ pan-x pan-y)
