@@ -222,6 +222,10 @@ function idleAct(w){
   else if(a==='shrug'){ gesture(w,'shrug',1200); }
 }
 /* จัดบับเบิลไม่ให้ทับกัน: ตัวที่อยู่ล่างวางก่อน ตัวที่ชนจะถูกยกขึ้น/เลื่อนข้าง */
+/* วัดฟองคำพูด "หลังเฟรมวาดเสร็จ" (ข้อความผ่าน MessageChannel ทำงานหลังเบราว์เซอร์คำนวณ layout ของเฟรมนี้แล้ว)
+   ตอนนั้น layout ยังสะอาด การอ่านตำแหน่งจึงไม่บังคับให้คำนวณใหม่ (เดิมอ่านต้นเฟรม หลังแอนิเมชันเพิ่งขยับ = forced layout) */
+let DCL_Q=false; const DCL_CH=new MessageChannel(); DCL_CH.port1.onmessage=()=>{ DCL_Q=false; declutter(); };
+function declutterLater(){ if(DCL_Q) return; DCL_Q=true; DCL_CH.port2.postMessage(0); }
 function declutter(){
   const bs=[...document.querySelectorAll('#world .bubble.on')]; if(bs.length<2){ bs.forEach(b=>{ if(b._oy||b._ox){ b.style.setProperty('--by','0px'); b.style.setProperty('--bx','0px'); } b._oy=0; b._ox=0; }); return; }
   // 1) อ่านอย่างเดียว: ตำแหน่ง/ขนาดของฟองทุกอัน (เบราว์เซอร์คำนวณ layout ครั้งเดียว) · กล่องแม่ที่ซ้ำกันอ่านครั้งเดียว
@@ -557,7 +561,7 @@ function loop(now){
   const gap=document.body.classList.contains('phopen')?250:document.querySelector('#modal.on')?62:14;
   if(now-LOOP_LAST<gap) return; LOOP_LAST=now;   // มือถือในเกมเปิดทับทั้งจอ: เมืองข้างหลังขยับช้าๆ พอ ไม่แย่งแรงเครื่อง (เดิมบรรทัดนี้ติดอยู่ในคอมเมนต์ เลยวาดเมืองเต็มสปีดทุกเฟรมแม้เปิดมือถือทับ → จอกระพริบ)
   const t0=performance.now();
-  if((tick+1)%6===0) declutter();   // อ่านขนาดกล่องข้อความก่อนเขียนตำแหน่งใดๆ ในเฟรมนี้ (ไม่บังคับเบราว์เซอร์คำนวณ layout ซ้ำ)
+  if((tick+1)%6===0) declutterLater();   // อ่านขนาดกล่องข้อความก่อนเขียนตำแหน่งใดๆ ในเฟรมนี้ (ไม่บังคับเบราว์เซอร์คำนวณ layout ซ้ำ)
   const A=area(), sp=1.1;
   tick++; if(map==='city') cityFxStep(); if(map==='city'&&tick%12===0) cullAnim();
   walkers.forEach(w=>{
@@ -781,7 +785,7 @@ function meetFx(a,b){
 const jit=(p,r)=>({x:p[0]+(Math.random()*2-1)*r,y:p[1]+(Math.random()*.8-.4)*r*.6});
 /* ชีวิตในเมือง: ทุกตัวเริ่มอยู่ในตึกบริษัทตัวเอง (ตัวในบ้านเราเริ่มจากย่านที่พัก) → ทยอยออกมาเดินไปที่ที่อยากไป → เดินเข้าตึก
    อยู่ข้างในสักพัก แล้วสลับกันออกมาเดินเล่น/ไปที่ต่อไป · จำกัดจำนวนตัวที่อยู่ข้างนอกพร้อมกันไม่ให้แน่นจอ */
-const CAP=()=>innerWidth<600?6:12;
+const CAP=()=>VPW<600?6:12;   // ใช้ขนาดจอที่จำไว้ (อ่าน innerWidth ระหว่างเฟรม = บังคับคำนวณ layout)
 const outsideN=()=>walkers.filter(w=>!w.in).length;
 function setIn(w,v){ w.in=v; w.el.classList.toggle('inside',v); if(v){ w.el.querySelector('.bubble').classList.remove('on'); w.talk=0; w.el.classList.remove('moving'); } }
 const near=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<1e-3;

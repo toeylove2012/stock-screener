@@ -73,9 +73,10 @@ function themeBox(svg,t){ if(THEME_BB[t]) return THEME_BB[t]; if(!document.body)
 window.themePrime=function(list){ if(!THEME||!HATS[THEME.k]||typeof window.CHAR_RAW!=='function'||!Array.isArray(list)) return;
   const todo=list.filter(d=>d&&d.t&&!THEME_BB[d.t]); let i=0;
   const idle=window.requestIdleCallback||(f=>setTimeout(()=>f({timeRemaining:()=>8}),200));
-  const step=dl=>{ const batch=[]; while(i<todo.length&&batch.length<10&&(dl.timeRemaining()>6||!batch.length)){ const d=todo[i++]; if(THEME_BB[d.t]) continue; let svg; try{ svg=window.CHAR_RAW(d); }catch(e){ continue; } if(typeof svg!=='string') continue; const h=thHash(svg); if(!thFromLS(d.t,h)) batch.push({t:d.t,h,svg}); }
-    thMeasureMany(batch); if(i<todo.length) idle(step,{timeout:2000}); };
-  idle(step,{timeout:2000}); };
+  const step=dl=>{ if(typeof CITY_PANNING!=='undefined'&&CITY_PANNING){ idle(step,{timeout:800}); return; }   // กำลังลาก/ซูมแผนที่: รอก่อน
+    const lim=dl.didTimeout?6:10, batch=[]; while(i<todo.length&&batch.length<lim&&(dl.didTimeout||dl.timeRemaining()>6||!batch.length)){ const d=todo[i++]; if(THEME_BB[d.t]) continue; let svg; try{ svg=window.CHAR_RAW(d); }catch(e){ continue; } if(typeof svg!=='string') continue; const h=thHash(svg); if(!thFromLS(d.t,h)) batch.push({t:d.t,h,svg}); }   // เครื่องไม่ว่างจนครบเวลา: ทำชุดเล็ก 6 ตัว (≤~25ms บน CPU ×4)
+    thMeasureMany(batch); if(i<todo.length) idle(step,{timeout:800}); };
+  idle(step,{timeout:800}); };
 function themeDress(svg,d){
   if(!THEME||!d||!HATS[THEME.k]||typeof svg!=='string'||svg.indexOf('</g></svg>')<0) return svg;
   const b=themeBox(svg,d.t); if(!b) return svg;
