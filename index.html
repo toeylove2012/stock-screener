@@ -225,11 +225,19 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
   .dfb{font:inherit;font-size:13px;font-weight:700;padding:11px 6px;border-radius:var(--sv-r-sm);border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:center;text-decoration:none;cursor:pointer}
   .dfb[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 }
+/* จองพื้นที่กล่องที่เติมหลังโหลด data.json (กันเนื้อหาทั้งหน้าถูกดันลงตอนเน็ตช้า) · ความสูงวัดจากหน้าจริง */
+#mstrip:empty{min-height:106px}@media(max-width:1100px){#mstrip:empty{min-height:136px}}@media(max-width:480px){#mstrip:empty{min-height:210px}}
+#presets:empty{min-height:108px}@media(max-width:700px){#presets:empty{min-height:70px}}
+#movers[open] #moverList:empty{min-height:280px}
+@media(min-width:901px){#toggleF{display:none}}
+@media(min-width:701px){.tools{min-width:97px}html[data-theme] .tools{min-width:140px}}   /* ที่ของปุ่มเข้าสู่ระบบ (auth.js) + ป้ายธีม ที่เติมทีหลัง: กันหัวหน้าขึ้นบรรทัดใหม่จนเนื้อหาเลื่อน */   /* ปุ่มแสดงตัวกรองบนจอเล็กมีตั้งแต่วาดครั้งแรก (เดิมซ่อนไว้แล้วค่อยโผล่ = หัวแผงสูงขึ้น) */
 </style>
+<!-- ธีมเทศกาลโหลดในหัวหน้า: ตั้ง data-theme ก่อนวาดครั้งแรก พื้นที่แถบประดับด้านบนจึงจองไว้ตั้งแต่ต้น (ไม่ดันหัวหน้าลงทีหลัง) -->
+<script src="theme.js"></script>
 </head>
 <body>
 <header class="top">
-  <div class="brand"><h1>ตัวกรองหุ้นสหรัฐ</h1><div class="stamp">กำลังโหลดข้อมูล…</div></div>
+  <div class="brand"><h1>ตัวกรองหุ้นสหรัฐ</h1><div class="stamp">อัปเดตล่าสุด กำลังโหลดข้อมูล… · แหล่งที่มา Yahoo Finance · ข้อมูลหลังตลาดปิด ไม่ใช่เรียลไทม์</div></div>
   <div class="navgrp"><nav class="snav" aria-label="เมนูหลัก"><a href="./" class="on" aria-current="page">📊<span>ตาราง</span></a><a href="cards.html">🎴<span>การ์ด</span></a><a href="home.html">🏡<span>หมู่บ้าน</span></a><a href="portfolio.html">📒<span>บัญชีบ้าน</span></a></nav><div class="links tools"></div></div>
 </header>
 
@@ -238,7 +246,7 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
     <div class="fhead">
       <h2>🔍 ตัวกรอง <span id="fcount" class="fcount"></span></h2>
       <span>
-        <button class="tgl" id="toggleF" type="button" style="display:none" aria-expanded="false" aria-controls="fbody">แสดง ▾</button>
+        <button class="tgl" id="toggleF" type="button" aria-expanded="false" aria-controls="fbody">แสดง ▾</button>
         <button class="link" id="resetF" type="button">ล้างทั้งหมด</button>
       </span>
     </div>
@@ -268,13 +276,14 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
   </aside>
 
   <main class="main">
-    <section class="tiles" id="tiles"></section>
-    <section class="card mstrip" id="mstrip" hidden></section>
+    <section class="tiles" id="tiles"><div class="card tile"><div class="k">หุ้นที่ผ่านตัวกรอง</div><div class="v num">—</div></div><div class="card tile"><div class="k">มัธยฐาน Fwd P/E</div><div class="v num">—</div></div><div class="card tile"><div class="k">มัธยฐานโตรายได้</div><div class="v num">—</div></div><div class="card tile"><div class="k">มัธยฐานคะแนนสูตร</div><div class="v num">—</div></div></section>
+    <section class="card mstrip" id="mstrip"></section>
     <section class="presets" id="presets"></section>
     <details class="card movers" id="wmine"><summary>🔔 หุ้นของฉันวันนี้ <span class="dim" id="wminec">(หุ้นที่ติดดาว)</span></summary><div id="wmineb" style="padding:0 12px 8px"></div></details>
     <details class="card movers" id="hmsec"><summary>🗺️ แผนที่ร้อน-หนาวของตลาด <span class="dim">(ขนาด = มูลค่าบริษัท · สี = % จริง)</span></summary><div id="hmbox" style="padding:4px 12px 12px"></div></details>
-    <details class="card movers" id="wsec"><summary>🌍 ภาพรวมโลกวันนี้ <span class="dim">(ดอกเบี้ย ทอง น้ำมัน ดอลลาร์ ความกลัว)</span></summary><div id="wbox" style="padding:0 12px 8px"></div></details>
-    <details class="card movers" id="movers" open><summary>📰 ข่าวที่ขยับราคาแรงสุด <span class="dim">(5 วันล่าสุด · เทียบตลาด)</span></summary><div id="moverList"></div></details>
+    <details class="card movers" id="wsec"><summary>🌍 ภาพรวมโลกวันนี้ <span class="dim">(ดอกเบี้ย ทอง น้ำมัน ดอลลาร์ ความกลัว)</span><span class="dim mrm" style="display:block;font-weight:700">🎩 Mr. Market วันนี้: กำลังโหลด…</span></summary><div id="wbox" style="padding:0 12px 8px"></div></details>
+    <details class="card movers" id="movers"><summary>📰 ข่าวที่ขยับราคาแรงสุด <span class="dim">(5 วันล่าสุด · เทียบตลาด)</span></summary><div id="moverList"></div></details>
+    <script>if(!matchMedia('(max-width:700px)').matches) document.getElementById('movers').open=true;</script>
     <section class="bar">
       <input id="q" type="search" placeholder="ค้นหาชื่อหรือสัญลักษณ์ เช่น NVDA, Visa" aria-label="ค้นหาหุ้น">
       <label class="dim" for="grp">แบ่งกลุ่มตาม</label>
@@ -299,7 +308,6 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
 
 <script src="ui.js"></script>
 <script src="vendor/lightweight-charts.standalone.production.js"></script>
-<script src="theme.js"></script>
 <script src="pwa.js"></script>
 <script src="nav.js"></script>
 <script src="persona.js"></script>
@@ -839,7 +847,7 @@ $('#copyCsv').onclick=async()=>{
   if(matchMedia('(max-width:700px)').matches) $('#movers').removeAttribute('open');
 })();
 /* 🗺️🌍🔔 แผนที่ร้อน-หนาว · ภาพรวมโลก · หุ้นของฉันวันนี้ (heatmap.js / world.js) */
-(function(){ if(!window.WORLD||!window.HEAT) return; let EVJ=null, hm=null;
+(function(){ if(!window.WORLD||!window.HEAT){ const x=$('#wsec .mrm'); if(x) x.remove(); return; } let EVJ=null, hm=null;
   const MYS=()=>{ const m=new Set(W); (window.MY_HELD?MY_HELD():[]).forEach(t=>m.add(t)); return m; }, my=()=>{ const m=MYS(); return DATA.filter(d=>m.has(d.t)); };
   const pick=t=>{ if(DATA.find(x=>x.t===t)) openD(t); };
   $('#hmsec').addEventListener('toggle',()=>{ if($('#hmsec').open&&!hm) hm=HEAT.mount($('#hmbox'),{data:DATA,mine:MYS(),onPick:pick}); });
@@ -847,10 +855,10 @@ $('#copyCsv').onclick=async()=>{
   const drawA=()=>{ const M=my(), L=WORLD.alerts(M,EVJ&&EVJ.ev); $('#wminec').textContent=M.length?'('+L.length+' เรื่องจาก '+M.length+' ตัว · ติดดาว + ถืออยู่)':'(ยังไม่มีหุ้นของฉัน)'; $('#wmineb').innerHTML=WORLD.alertsHTML(L,0,{none:!M.length,cta:'<button type="button" id="wgo">ไปเลือกหุ้นในตาราง ›</button>'}); const g=$('#wgo'); if(g) g.onclick=()=>{ const t=document.querySelector('table'); if(t) t.scrollIntoView({behavior:'smooth'}); };
     $('#wmineb').querySelectorAll('b').forEach(b=>{ const t=b.textContent.split(' · ')[0]; if(DATA.find(x=>x.t===t)){ b.style.cursor='pointer'; b.onclick=()=>pick(t); } }); };
   $('#wsec').addEventListener('toggle',()=>{ if($('#wsec').open) drawW(); });
-  { const R=WORLD.mrMarket&&WORLD.mrMarket((J.macro&&J.macro.num)||{},DATA); const sm=$('#wsec summary'); if(R&&sm){ const x=document.createElement('span'); x.className='dim'; x.style.cssText='display:block;font-weight:700'; x.textContent='🎩 Mr. Market วันนี้: '+R.ic+' '+R.lab+' ('+R.sc+'/100)'; sm.appendChild(x); } }
+  { const R=WORLD.mrMarket&&WORLD.mrMarket((J.macro&&J.macro.num)||{},DATA); const x=$('#wsec .mrm'); if(x){ if(R) x.textContent='🎩 Mr. Market วันนี้: '+R.ic+' '+R.lab+' ('+R.sc+'/100)'; else x.remove(); } }   // บรรทัดนี้จองไว้ใน HTML แล้ว (ไม่เพิ่มบรรทัดทีหลังจนเนื้อหาเลื่อน)
   Promise.all([WORLD.loadFed(),window.LVL?LVL.load():null,fetch('events.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([,,e])=>{ EVJ=e; drawA(); if($('#wsec').open) drawW(); if(my().length&&WORLD.alerts(my(),EVJ&&EVJ.ev).some(a=>a.sev>=2)) $('#wmine').open=true; });
 })();
-(function(){ const M=J.macro, it=macroBannerItems(M); if(!it.length) return; const el=$('#mstrip'); el.hidden=false;
+(function(){ const M=J.macro, it=macroBannerItems(M), el=$('#mstrip'); if(!it.length){ el.hidden=true; return; } el.hidden=false;
   el.innerHTML='<span class="t">🌎 ภาพรวมตลาด</span>'+it.map(x=>'<span><b>'+x.lab+'</b><i class="'+(x.v>=0?'up':'dn')+'" style="font-style:normal">'+x.txt+'</i></span>').join('')
    +((M.news||[]).length?'<div class="mnews">📰 '+M.news.slice(0,3).map(x=>'<a href="'+newsEsc(x.u)+'" target="_blank" rel="noopener noreferrer">'+newsEsc(x.t)+'</a>').join(' · ')+'</div>':'');
 })();

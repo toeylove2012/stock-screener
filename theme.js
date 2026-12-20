@@ -113,7 +113,7 @@ function themeCityProp(gx,gy,N){
   const css='html[data-theme]{--th1:'+T.c1+';--th2:'+T.c2+'}'
    +'.th-garland{position:fixed;left:0;right:0;top:0;height:20px;z-index:70;pointer-events:none;overflow:hidden;white-space:nowrap;font-size:13px;line-height:20px;letter-spacing:6px;text-align:center;background:linear-gradient(90deg,var(--th1),var(--th2));box-shadow:0 2px 8px rgba(0,0,0,.15)}'
    +'.th-garland span{display:inline-block}'
-   +'body.th-on{padding-top:0}body.th-on .hud{top:26px!important}body.th-on header{margin-top:16px}body.th-on header.top{margin-top:20px}'
+   +'body.th-on{padding-top:0}body.th-on .hud{top:26px!important}html[data-theme] body header{margin-top:16px}html[data-theme] body header.top{margin-top:20px}'
    +'.th-chip{display:inline-flex;align-items:center;gap:6px;font:700 12px/1 inherit;padding:7px 12px;border-radius:999px;color:#fff;background:linear-gradient(135deg,var(--th1),var(--th2));box-shadow:0 4px 14px rgba(20,30,60,.18);white-space:nowrap}'
    +'.hudbtn,.links a,.btn,.nv,a.back{transition:background .3s}'  /* ธีมเทศกาลตกแต่งได้แค่ของประดับ ปุ่ม/แท็บ/หัวเรื่องใช้สีกลาง (กติกาสีความหมาย: เขียว-แดงไว้บอกราคาเท่านั้น) */
    +'';
