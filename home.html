@@ -274,7 +274,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 }
 
 /* ===== หนังสือพิมพ์ (สไตล์การ์ตูนวาดมือ) ===== */
-.modal:has(.npwrap){background:rgba(120,160,190,.35);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);padding:10px}
+.modal:has(.npwrap){background:rgba(120,160,190,.62);padding:10px}
 .npwrap{perspective:1400px;width:min(980px,100%);max-height:calc(100vh - 20px);display:flex}
 .npaper{position:relative;flex:1;overflow:auto;max-height:calc(100vh - 20px);background:#f1ece2;color:var(--sv-ink);border:4px solid var(--sv-ink);border-radius:22px 34px 16px 28px/26px 18px 30px 20px;box-shadow:10px 14px 0 rgba(29,34,48,.18),0 30px 60px rgba(0,0,0,.25);
   transform:rotateX(4deg) rotate(-1.2deg);transform-origin:50% 0;padding:14px 22px 18px;font-family:"Itim","Mali","IBM Plex Sans Thai",system-ui,sans-serif;scrollbar-width:thin}
@@ -323,7 +323,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .phmk{margin-top:10px;font-size:12px;font-weight:700;background:rgba(0,0,0,.22);padding:5px 11px;border-radius:999px}
 .phnotes{width:100%;flex:1;overflow-y:auto;margin-top:16px;display:flex;flex-direction:column;gap:7px;scrollbar-width:none;padding:2px}
 .phnh{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;padding:0 6px;opacity:.95}.phnh button{border:0;background:rgba(0,0,0,.25);color:#fff;font:inherit;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;cursor:pointer}
-.phn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:20px;padding:11px 12px;cursor:pointer;color:var(--sv-ink);transition:transform .2s,opacity .2s,height .22s,padding .22s,margin .22s;animation:phin .3s cubic-bezier(.2,1.2,.4,1) both;touch-action:pan-y;user-select:none}
+.phn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.96);border-radius:20px;padding:11px 12px;cursor:pointer;color:var(--sv-ink);transition:transform .2s,opacity .2s,height .22s,padding .22s,margin .22s;animation:phin .3s cubic-bezier(.2,1.2,.4,1) both;touch-action:pan-y;user-select:none}
 .phn.gone{height:0!important;padding-top:0;padding-bottom:0;margin:-3.5px 0;overflow:hidden}
 .phn:nth-child(3){animation-delay:.04s}.phn:nth-child(4){animation-delay:.08s}.phn:nth-child(5){animation-delay:.12s}.phn:nth-child(6){animation-delay:.16s}.phn.urg{box-shadow:inset 4px 0 0 var(--sv-accent)}
 .phn .e{font-size:22px;width:38px;height:38px;border-radius:11px;background:var(--sv-accent-2);display:grid;place-items:center;flex:0 0 38px}.phn .tx{flex:1;display:flex;flex-direction:column;min-width:0}.phn b{font-size:14px}.phn small{font-size:12px;color:var(--sv-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.phn .go{font-size:20px;color:#b3bacb}
@@ -338,7 +338,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .phapps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;padding:12px 2px;flex:1;align-content:start;overflow-y:auto}
 .pha{border:0;background:none;font:inherit;color:#fff;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;padding:0}
 .pha span{width:56px;height:56px;border-radius:16px;background:linear-gradient(160deg,#ffffff,#e6e9f5);display:grid;place-items:center;font-size:28px;box-shadow:0 4px 10px rgba(0,0,0,.25);transition:transform .12s}.pha:active span,.pha.tap span{transform:scale(.88)}.pha small{font-size:11px;text-align:center;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.35)}
-.phdock{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(255,255,255,.22);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:26px;padding:10px 6px}.phdock .pha small{display:none}
+.phdock{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(255,255,255,.3);border-radius:26px;padding:10px 6px}.phdock .pha small{display:none}
 /* ตั้งค่า */
 .phset{flex:1;overflow-y:auto;padding:14px 12px;background:rgba(10,14,25,.82)}.phset h3{margin:4px 0 12px;font-size:19px}.phback{border:0;background:none;color:#9fc1ff;font:inherit;font-size:14px;cursor:pointer;padding:0}
 .phrow{display:flex;align-items:center;gap:10px;width:100%;border:0;background:#1b2133;color:#fff;font:inherit;text-align:left;padding:12px;border-radius:14px;margin-bottom:6px;cursor:pointer}.phrow span{font-size:20px}.phrow b{flex:1;font-size:14px}.phrow small{font-size:12px;color:#aab3c8;max-width:45%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.phrow i{font-style:normal;color:var(--sv-muted)}
@@ -401,7 +401,7 @@ body.haspeek .dpad{right:130px!important}body.haspeek #citynav{right:130px!impor
 .stcap{position:absolute;left:14px;right:14px;bottom:26px;font-size:15px;line-height:1.45;background:rgba(0,0,0,.28);padding:10px 12px;border-radius:14px;z-index:2}
 .sttap{position:absolute;top:70px;bottom:90px;width:40%;z-index:1;cursor:pointer}.sttap.l{left:0}.sttap.r{right:0;width:60%}
 /* แบนเนอร์แจ้งเตือนเด้งจากขอบบน */
-.phban{position:fixed;left:50%;top:10px;z-index:90;width:min(400px,calc(100% - 20px));transform:translate(-50%,-140%);transition:transform .35s cubic-bezier(.2,1.3,.4,1);display:flex;align-items:center;gap:10px;text-align:left;border:0;font:inherit;color:var(--sv-ink);background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:22px;padding:11px 14px;box-shadow:0 12px 34px rgba(0,0,0,.25);cursor:pointer;touch-action:none}
+.phban{position:fixed;left:50%;top:10px;z-index:90;width:min(400px,calc(100% - 20px));transform:translate(-50%,-140%);transition:transform .35s cubic-bezier(.2,1.3,.4,1);display:flex;align-items:center;gap:10px;text-align:left;border:0;font:inherit;color:var(--sv-ink);background:rgba(255,255,255,.98);border-radius:22px;padding:11px 14px;box-shadow:0 12px 34px rgba(0,0,0,.25);cursor:pointer;touch-action:none}
 .phban.on{transform:translate(-50%,0)}.phban .e{font-size:24px;width:42px;height:42px;border-radius:12px;background:var(--sv-accent-2);display:grid;place-items:center;flex:0 0 42px}.phban .tx{display:flex;flex-direction:column;min-width:0}.phban b{font-size:14.5px}.phban small{font-size:11.5px;color:var(--sv-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:600px){#phone{padding:0;justify-content:center;align-items:flex-end}.phdev{width:100%;height:calc(100% - 34px);border-radius:30px 30px 0 0;padding:6px 6px 0}.phscr{border-radius:26px 26px 0 0}.phnotch{display:none}.phclock{font-size:54px}}
 /* 📮 ตู้จดหมายหน้าบ้าน */
@@ -429,7 +429,7 @@ body.haspeek .dpad{right:130px!important}body.haspeek #citynav{right:130px!impor
 .hubrow{display:flex;gap:6px;padding:8px 10px;background:#1b2333}.hubi.sm{flex-direction:column;gap:4px;padding:8px 4px;background:#232d42;color:#e8edf7;box-shadow:none}.hubi.sm>i{background:none;width:auto;height:auto;flex:0 0 auto}.hubi.sm b{font-size:12px}
 .pha.lock>span{position:relative;filter:grayscale(1) brightness(.85)}.pha.lock>span:after{content:'🔒';position:absolute;right:-6px;bottom:-6px;font-size:14px;filter:none}.pha.lock small{opacity:.7}
 #foot{padding:0!important;background:none!important;box-shadow:none!important;border:0!important}
-.mbar.mini{display:flex;gap:12px;align-items:center;border:0;cursor:pointer;font:inherit;background:rgba(255,255,255,.88);backdrop-filter:blur(6px);border-radius:999px;padding:7px 14px;box-shadow:0 4px 14px rgba(20,30,60,.18);font-size:12.5px;color:var(--sv-ink);white-space:nowrap;max-width:calc(100vw - 30px);overflow:hidden}
+.mbar.mini{display:flex;gap:12px;align-items:center;border:0;cursor:pointer;font:inherit;background:rgba(255,255,255,.96);border-radius:999px;padding:7px 14px;box-shadow:0 4px 14px rgba(20,30,60,.18);font-size:12.5px;color:var(--sv-ink);white-space:nowrap;max-width:calc(100vw - 30px);overflow:hidden}
 .mbar.mini span{display:inline-flex;gap:4px}.mbar.mini em{font-style:normal;color:var(--sv-accent);font-weight:800}
 .hud .title #msub{display:block;max-width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:700px){.hud .title #msub{display:none}}
 /* ===== 🩺 หมอพอร์ต ===== */
