@@ -22,8 +22,12 @@
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
 body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui,sans-serif;color:var(--sv-ink);background:#cfe6ff;overflow-x:hidden}
-#scene{position:fixed;inset:0;z-index:0;transition:opacity .5s}
+#scene{position:fixed;inset:0;z-index:0;transition:opacity .5s;contain:strict;overflow:hidden}
 #scene svg{width:100%;height:100%;display:block}
+#scene svg *{animation:none!important}
+.scloud{position:absolute;left:0;width:160px;height:66px;pointer-events:none;will-change:transform;animation:cdrift 56s linear infinite}
+#scene.off .scloud{animation-play-state:paused}
+@keyframes cdrift{from{transform:translate3d(-180px,0,0)}to{transform:translate3d(calc(100vw + 180px),0,0)}}
 .wrap{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:16px 16px 60px}
 .glass{background:rgba(255,255,255,.94);border:1px solid var(--sv-line);border-radius:var(--sv-r-lg);box-shadow:var(--sv-shadow)}
 .top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 16px}
@@ -47,8 +51,9 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .stitle span{font-size:13px;opacity:.8}
 /* podium */
 .podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:12px;align-items:end;max-width:760px;margin:6px auto 8px}
-.pod{display:flex;flex-direction:column;align-items:center;cursor:pointer;border:0;background:none;font:inherit;color:inherit;padding:0}
-.pod .ch{width:120px;height:120px}
+.pod{display:flex;flex-direction:column;align-items:center;cursor:pointer;border:0;background:none;font:inherit;color:inherit;padding:0;contain:layout style paint}
+.pod .ch{width:120px;height:120px;animation:bob 2.6s ease-in-out infinite;transform-origin:50% 85%;will-change:transform}
+.pod.p2 .ch{animation-delay:-.9s}.pod.p3 .ch{animation-delay:-1.7s}
 .pod.p1 .ch{width:150px;height:150px}
 .pod .step{width:100%;border-radius:14px 14px 4px 4px;text-align:center;padding:8px 4px;color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(20,30,60,.2)}
 .pod .step b{display:block;font-size:20px}.pod .step small{font-weight:500;opacity:.9;font-size:11px}
@@ -57,7 +62,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .p3 .step{background:linear-gradient(180deg,#e7a67a,#b76a3b);height:58px}
 /* cards */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:14px;margin-top:10px}
-.card{content-visibility:auto;contain-intrinsic-block-size:auto 340px;min-width:0;position:relative;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:3px;border-radius:20px;background:var(--sv-faint);transition:transform .18s,box-shadow .18s;box-shadow:0 6px 18px rgba(20,30,60,.18)}
+.card{content-visibility:auto;contain:layout style paint;contain-intrinsic-block-size:auto 340px;min-width:0;position:relative;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:3px;border-radius:20px;background:var(--sv-faint);transition:transform .18s,box-shadow .18s;box-shadow:0 6px 18px rgba(20,30,60,.18)}
 .card:hover,.card:focus-visible{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 14px 30px rgba(20,30,60,.28);outline:none}
 .card.rSP{background:linear-gradient(135deg,#ffe27a,#f5a623,#ff6fd8,#7af0ff,#ffe27a);background-size:300% 300%}.card.rSP:hover{animation:holo 6s linear infinite}
 .card.rS{background:linear-gradient(135deg,#b06ad6,#6c2c91)}.card.rA{background:linear-gradient(135deg,#5fa2f5,#1f5fbf)}.card.rB{background:linear-gradient(135deg,#46c9bd,#127a71)}.card.rC{background:#a3a8b1}.card.rNA{background:#c7ccd4}
@@ -81,20 +86,12 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .role{font-size:11px;font-weight:700;color:#6c2c91;margin:-4px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .about{font-size:13px;line-height:1.5;background:var(--sv-accent-2);border-radius:var(--sv-r-sm);padding:8px 10px;margin:4px 0 10px;color:#2a2f3a}
 .about b{color:#6c2c91}
-/* char animation */
-.ch .bob{animation:bob 2.6s ease-in-out infinite;transform-origin:60px 100px}
-/* การ์ดในตาราง: ตัวละครนิ่งไว้ (518 ใบขยับพร้อมกันหนักมาก) ขยับเฉพาะตอนชี้/แตะ */
-#grid .card:not(:hover) .ch .bob,#grid .card:not(:hover) .ch .spk,#grid .card:not(:hover) .ch .blink{animation:none}
-@keyframes bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-4px) scale(1.02,.98)}}
-.ch .spk{animation:twinkle 1.6s ease-in-out infinite}
-@keyframes twinkle{0%,100%{opacity:.2}50%{opacity:1}}
-.ch .blink{animation:blink 4.5s infinite;transform-origin:center 66px}
-@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
-/* scene particles */
-.flt{animation:flt 9s ease-in-out infinite}
-@keyframes flt{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
-.drift{animation:drift 60s linear infinite}
-@keyframes drift{from{transform:translateX(-200px)}to{transform:translateX(1800px)}}
+/* char animation: ใช้ GPU transform บน <svg class="ch"> แทน SVG child <g class="bob"> (0 Layouts/s & 0 Paints/s) */
+.ch *{animation:none!important}
+#grid .card:hover .ch{animation:bob 2.6s ease-in-out infinite;transform-origin:50% 85%;will-change:transform}
+@keyframes bob{0%,100%{transform:translate3d(0,0,0) scale(1,1)}50%{transform:translate3d(0,-4px,0) scale(1.02,.98)}}
+/* scene particles (static inside SVG; GPU clouds layered above) */
+.flt,.drift{animation:none}
 /* modal */
 .modal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(10,15,30,.55);padding:16px}
 .modal.on{display:flex}
@@ -190,28 +187,33 @@ $('#tabs').innerHTML=['all',...secs].map(k=>{const th=TH[k]||TH.all;return '<but
 $('#tabs').onclick=e=>{const b=e.target.closest('.tab'); if(!b) return; sec=b.dataset.k; render(true);};
 $('#tiers').innerHTML=['S+','S','A','B','C'].map(t=>'<button class="tchip t'+TCLS(t)+'" type="button" data-t="'+t+'" aria-pressed="false">'+t+'</button>').join('');
 $('#tiers').onclick=e=>{const b=e.target.closest('.tchip'); if(!b) return; const t=b.dataset.t; tiers.has(t)?tiers.delete(t):tiers.add(t); render();};
-$('#q').oninput=e=>{q=e.target.value.trim().toLowerCase(); render();};
+let _cDeb=0;
+$('#q').oninput=e=>{ q=e.target.value.trim().toLowerCase(); clearTimeout(_cDeb); _cDeb=setTimeout(()=>render(),180); };
 $('#sort').onchange=e=>{sortK=e.target.value; render();};
 const keyOf = d => sortK==='pw'?d.pw : sortK==='chg'?d.chg : sortK==='life'?d.life.score : d.life[sortK];
 let lastScene=null;
 let GRID_IO=null, GRID_L=[], GRID_N=0;
-function gridMore(){ const G=$('#grid'), n=GRID_N, L=GRID_L; if(n>=L.length) return; GRID_N=Math.min(L.length,n+48); G.insertAdjacentHTML('beforeend',L.slice(n,GRID_N).map(cardHTML).join('')); if(GRID_N>=L.length&&GRID_IO) GRID_IO.disconnect(); }
+const GRID_STEP=()=>matchMedia('(max-width:700px)').matches?10:20;
+function gridMore(){ const G=$('#grid'), n=GRID_N, L=GRID_L; if(n>=L.length) return; GRID_N=Math.min(L.length,n+GRID_STEP()); const sl=L.slice(n,GRID_N); if(window.themePrepare) themePrepare(sl); G.insertAdjacentHTML('beforeend',sl.map(cardHTML).join('')); if(GRID_N>=L.length&&GRID_IO) GRID_IO.disconnect(); }
+const cloudLayers=()=>Array.from({length:5},(_,i)=>'<svg class="scloud" viewBox="-80 -44 160 72" style="top:'+(5+i*7)+'%;animation-delay:-'+(i*11)+'s;animation-duration:'+(48+i*9)+'s"><g fill="#fff" opacity=".88"><ellipse cx="0" cy="0" rx="64" ry="23"/><ellipse cx="36" cy="-12" rx="40" ry="27"/><ellipse cx="-36" cy="-5" rx="33" ry="20"/></g></svg>').join('');
+{ const topEl=document.querySelector('.top'), sc=$('#scene'); if(topEl&&sc&&typeof IntersectionObserver==='function'){ new IntersectionObserver(es=>{ sc.classList.toggle('off',!es[0].isIntersecting); }).observe(topEl); } }
 function render(sceneChange){
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===sec));
   document.querySelectorAll('.tchip').forEach(b=>b.setAttribute('aria-pressed',tiers.has(b.dataset.t)));
   const th=TH[sec]||TH.all;
-  if(lastScene!==sec){ $('#scene').innerHTML=sceneSVG(sec); lastScene=sec; document.documentElement.style.setProperty('--ink',th.ink); }
+  if(lastScene!==sec){ $('#scene').innerHTML=sceneSVG(sec).replace(/<g class="drift"[\s\S]*?<\/g><\/g>/g,'')+(sec==='all'?cloudLayers():''); lastScene=sec; document.documentElement.style.setProperty('--ink',th.ink); }
   let L=DATA.filter(d=>(sec==='all'||d.sec===sec)&&(!tiers.size||tiers.has(d.tier))&&(!q||d.t.toLowerCase().includes(q)||d.n.toLowerCase().includes(q)));
   L.sort((a,b)=>{const x=keyOf(a),y=keyOf(b); if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return y-x;});
   $('#stitle').innerHTML='<h2>'+th.e+' '+th.title+'</h2><span>'+th.sub+' · เรียงตาม '+$('#sort').selectedOptions[0].text+'</span>';
   $('#count').textContent=L.length+' ตัว';
   const top=L.slice(0,3);
+  if(window.themePrepare&&top.length) themePrepare(top);
   $('#podium').innerHTML = top.length===3 ? [1,0,2].map(i=>{const d=top[i];return '<button class="pod p'+(i+1)+'" type="button" data-t="'+d.t+'">'+charSVG(d)+'<div class="step"><b>'+d.t+'</b><small>#'+(i+1)+' · '+d.tier+' · PWR '+n0(d.pw)+'</small></div></button>';}).join('') : '';
   // วาดการ์ดทีละ 48 ใบ แล้วเติมเมื่อเลื่อนลงใกล้ท้าย (เดิมวาด 518 ใบพร้อมกัน)
   if(GRID_IO) GRID_IO.disconnect(); GRID_L=L; GRID_N=0; const G=$('#grid'); G.innerHTML='';
   if(!L.length){ G.innerHTML='<div class="glass empty">ไม่มีหุ้นตามเงื่อนไขนี้</div>'; }
-  else { gridMore(); if(GRID_N<L.length){ GRID_IO=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)) gridMore(); },{rootMargin:'900px'}); GRID_IO.observe($('#gridend')); } }
-  if(sceneChange) window.scrollTo({top:0,behavior:'smooth'});
+  else { gridMore(); if(GRID_N<L.length){ GRID_IO=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)) gridMore(); },{rootMargin:'350px'}); GRID_IO.observe($('#gridend')); } }
+  if(sceneChange) setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),60);
 }
 /* ---------- modal ---------- */
 const WHY={mom:d=>{const t=d.tech||{};return 'ผลตอบแทน 1 เดือน '+(t.r1m==null?'—':t.r1m.toFixed(1)+'%')+' · 3 เดือน '+(t.r3m==null?'—':t.r3m.toFixed(1)+'%')+' · '+(t.a200?'เหนือ':'ใต้')+' EMA200';},
@@ -232,7 +234,7 @@ function openM(t){
    +'<div class="acts"><a href="./#'+encodeURIComponent(d.t)+'">📈 ดูกราฟ & รายละเอียด</a><button type="button" id="mfav"></button><button type="button" id="mx">ปิด</button></div>'
    +'<div class="note">4 เสาหลักชีวิตคิดจากตัวเลขจริง เทียบกับหุ้นทั้งหมด (0–100) · ความสุขรวมผลของข่าวล่าสุด · เทียร์มาจาก Power Score · หน้าตาตัวละครสุ่มจากชื่อหุ้น สีและของประจำตัวตามหมวด อารมณ์ตาม % วันล่าสุด มงกุฎ = S+ · ไม่ใช่คำแนะนำลงทุน</div>'
    +'</div></div>';
-  $('#modal').classList.add('on'); $('#mx').focus();
+  $('#modal').classList.add('on'); setTimeout(()=>{ const x=$('#mx'); if(x) x.focus({preventScroll:true}); },60);
   loadNews(d.t).then(n=>{ const b=document.getElementById('mnews'); if(b){ b.style.cssText=''; b.innerHTML=newsListHTML(n,3); } });
   $('#mx').onclick=closeM;
   const fb=$('#mfav'), upd=()=>{ fb.textContent=getW().has(d.t)?'★ ติดดาวแล้ว':'☆ ติดดาว'; }; upd();
@@ -245,8 +247,8 @@ document.body.addEventListener('click',e=>{ const c=e.target.closest('.grid .car
 render();
 })();
 </script>
-<script src="vendor/supabase.js"></script>
-<script src="auth.js"></script>
+<script defer src="vendor/supabase.js"></script>
+<script defer src="auth.js"></script>
 <script src="backtrap.js"></script>
 <script>BackTrap(()=>(window.SVNAV&&SVNAV.isOn()?1:0)+(document.getElementById('modal')&&document.getElementById('modal').classList.contains('on')?1:0),()=>{ if(window.SVNAV&&SVNAV.isOn()){ SVNAV.close(); return; } const x=document.getElementById('mx'); if(x) x.click(); else document.getElementById('modal').classList.remove('on'); });</script>
 </body>

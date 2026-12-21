@@ -19,7 +19,8 @@
 <title>บัญชีบ้าน · หมู่บ้านหุ้น</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="sv.css">
 <style>:root{color-scheme:light only;--ink:var(--sv-ink);--mut:var(--sv-muted);--up:var(--sv-up);--dn:var(--sv-dn);--line:var(--sv-line);--pri:var(--sv-accent)}
 *{box-sizing:border-box}
@@ -724,8 +725,8 @@ const q=new URLSearchParams(location.search).get('add'); if(q&&BY[q.toUpperCase(
 const qa=new URLSearchParams(location.search).get('alert'); if(qa&&BY[qa.toUpperCase()]&&typeof alertModal==='function'){ history.replaceState(null,'',location.pathname); alertModal(qa.toUpperCase()); }
 })();
 </script>
-<script src="vendor/supabase.js"></script>
-<script src="auth.js"></script>
+<script defer src="vendor/supabase.js"></script>
+<script defer src="auth.js"></script>
 <script src="backtrap.js"></script>
 <script>BackTrap(()=>(window.SVNAV&&SVNAV.isOn()?1:0)+(document.getElementById('modal')&&document.getElementById('modal').classList.contains('on')?1:0),()=>{ if(window.SVNAV&&SVNAV.isOn()){ SVNAV.close(); return; } const m=document.getElementById('modal'), x=m&&m.querySelector('#acl,#fcl,#npC,#pcl,#shC'); if(x) x.click(); else { m.classList.remove('on'); m.innerHTML=''; } });</script>
 </body>

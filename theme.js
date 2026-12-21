@@ -48,10 +48,10 @@ const ITEMS={   // ของถือ วางมุมล่างขวาข
   loykrathong:'<path d="M1 18 Q12 26 23 18 Z" fill="#6aa84f" stroke="'+TK+'" stroke-width="1.5"/>'+[0,1,2].map(i=>'<path d="M'+(5+i*5)+' 18 Q'+(7.5+i*5)+' 10 '+(10+i*5)+' 18Z" fill="#ff9ec4" stroke="'+TK+'" stroke-width="1"/>').join('')+'<path d="M12 12 V5" stroke="#fff3c4" stroke-width="2"/><path d="M12 5 q-2 -3 0 -5 q2 2 0 5" fill="#ffb02e"/>',
   thanksgiving:'<path d="M1 16 H23 L20 23 H4Z" fill="#c98a3c" stroke="'+TK+'" stroke-width="1.6"/><path d="M2 16 Q12 8 22 16" fill="#e8b25c" stroke="'+TK+'" stroke-width="1.6"/>',
 };
-/* วัดตำแหน่งหัวของตัวละครแต่ละตัว (ครั้งเดียวต่อหุ้น) แล้ววางหมวกให้พอดี
-   - จำผลไว้ใน localStorage (ผูกกับธีม + ลายเซ็นของรูป SVG ถ้ารูปตัวละครเปลี่ยน จะวัดใหม่เอง)
-   - วัดล่วงหน้าเป็นชุดตอนเครื่องว่าง (themePrime) ทีละหลายตัวในการคำนวณ layout ครั้งเดียว
-     ไม่ต้องวัดทีละตัวตอนเปิดฟีดครั้งแรก (เดิมเป็นงานยาว ~1.5 วิ บนมือถือช้า) */
+/* ตำแหน่งกล่องตัวละครที่วัดไว้ล่วงหน้าสำหรับทุก prop (129 แบบ) และ archetype (12 แบบ) — 0 DOM layout!
+   (fallback เป็น batched thMeasureMany เฉพาะกรณีเจอ prop ใหม่ที่ไม่อยู่ในตาราง) */
+const THEME_PROP_BB={chip:[28.5,37,63,63],cpu:[28.5,37,63,63],wafer:[30.8,39.3,58.5,58.5],memory:[28.5,52.8,63,38.3],phone:[42,37,36,63],laptop:[28.5,46,63,47.3],cloud:[28.5,45,65.4,41.5],shield:[33,37,54,63],compass:[30.8,34.8,60.8,63],code:[28.5,43.8,63,49.5],database:[35.3,39.3,49.5,58.5],network:[30.8,43.3,58.5,50],server:[37.5,37,45,63],storage:[33,41.5,54,54],chartup:[28.5,39.3,63,58.5],card:[28.5,48.3,63,42.8],coin:[35.3,39.3,49.5,58.5],vault:[30.8,39.3,58.5,58.5],bell:[37.5,37,45,60.8],umbrella:[28.5,41.5,63,56.3],briefcase:[30.8,41.5,58.5,54],crypto:[30.8,39.3,58.5,58.5],pill:[29.6,38.6,67.6,57.7],syringe:[30.1,41.4,59.8,54.3],heart:[30.6,40.2,58.8,55.3],dna:[43.4,37,33.2,63],microscope:[36.7,37.1,48.1,58.4],flask:[34.6,39.3,50.8,58.5],tooth:[30.8,41.5,51.7,54.2],hospital:[33,50.5,54,47.3],shieldplus:[33,37,54,63],paw:[34.6,40.8,50.9,54.7],robotarm:[27.6,43.8,57.1,56.3],play:[28.5,43.8,63,49.5],gamepad:[26.3,55,67.5,35.5],megaphone:[33,43.8,52.9,49.5],tower:[41.8,39.3,36.3,60.8],news:[30.8,41.5,58.5,54],search:[33,41.5,56.3,56.3],chat:[28.5,46,63,49.5],ticket:[30.8,52.8,58.5,31.5],car:[33,57.2,54,38.3],evplug:[33,34.8,54,60.8],burger:[30.2,43.8,59.6,47.8],coffee:[35.3,37,51.8,56.3],pizza:[30.8,38.2,58.5,59.6],burrito:[27.9,45.8,65,47.5],chicken:[40.3,39,42.6,61.5],cart:[28.5,41.5,58.5,50.2],box:[30.8,41.5,58.5,58.5],shoe:[30.8,57.3,58.5,36],shirt:[30.8,39.3,58.5,58.5],handbag:[35.3,48.3,49.5,47.3],bed:[30.8,40,58.5,53.2],ship:[28.5,39.3,63,59.6],plane:[28.5,48.3,63.8,47.3],globe:[30.8,39.3,58.5,58.5],dice:[33,41.5,54,54],hammer:[29.3,41.1,52.3,56.9],wrench:[32.3,39.3,59.2,59.2],toy:[30.8,39.3,58.5,54],build:[30.8,37,60.8,58.5],lipstick:[43.4,37,33.2,63],watch:[39.8,34.8,40.5,67.5],soda:[42,34.8,36,65.3],can:[42,39.3,36,58.5],bottle:[42,34.8,36,65.3],beer:[33,39.1,54,58.6],cereal:[37.5,39.3,45,58.5],meat:[32.8,42.7,51.7,50.6],candy:[30.8,50.5,58.5,36],soap:[42,40.6,48.2,57.2],grain:[40.1,33.6,39.7,66.4],leaf:[34.6,39.3,52.4,56.3],truck:[28.5,52.8,63,40.5],train:[30.8,39.3,58.5,60.8],excavator:[28.5,46,65.3,49.5],tractor:[33,48.3,55.1,49.5],rocket:[39.8,37,40.5,63],jet:[30.8,37,58.5,63],badge:[37.5,37,45,65.3],fan:[28.5,41.5,63,54],bin:[35.3,39.3,49.5,58.5],elevator:[33,39.3,54,58.5],paycheck:[28.5,50.5,63,38.3],pin:[37.5,37,45,63],tools:[29.7,41.5,57.3,59.5],bolt:[37.5,37,45,63],drop:[37.5,37,45,65.3],flame:[39.8,37,40.5,58.5],wind:[35.3,37,45,63],solar:[30.8,37,58.5,63],atom:[30.8,37.5,58.5,61.9],key:[29.9,43.8,57.1,51.8],building:[39.8,39.3,40.5,60.8],apartment:[33,41.5,54,56.3],warehouse:[28.5,43.8,63,54],locker:[30.8,43.8,58.5,51.8],mall:[28.5,43.8,63,54],vaultbox:[33,46,54,49.5],casino:[30.8,39.3,58.5,58.5],paint:[35.3,38.7,59,58.3],gold:[30.8,52.8,58.5,38.3],steel:[30.8,52.8,58.5,31.5],copper:[30.8,39.3,58.5,58.5],sprout:[37.5,37,45,64.5],cardbox:[33,41.5,54,54],rock:[30.8,55,58.5,36],tree:[35.3,37,49.5,63],cylinder:[43.4,37,33.2,63],barrel:[39.8,39.3,40.5,58.5],pumpjack:[30.8,52.8,58.5,45],pipe:[28.5,46,54,54],fuel:[34.4,46,48.1,51.8],drill:[33,52.8,60.8,47.3],map:[30.8,41.5,58.5,54],calc:[37.5,37,45,63],people:[30.8,46,58.5,49],scale:[26.3,41.5,69.8,54],scanner:[28.5,46,63,45],bulb2:[41.2,37,37.7,58.5],gauge:[30.8,52.8,58.5,33.8],lock:[37.5,39.3,45,58.5],laser:[27.6,55,63.8,28.5],cable:[26.3,37,65.3,65.3],glass:[42,39.3,36,58.5],film:[30.8,41.5,58.5,54],bandaid:[27.7,41.2,65.8,56.4],wrestle:[39.8,43.8,40.5,51.8]};
+const THEME_ARCH_BB={robot:[28,20,64,86],banker:[24,12,72,94],doctor:[24,22,72,84],tv:[22,15,76,91],bag:[23,28,74,78],fruit:[22,24,76,82],gear:[26,22,68,84],bulb:[28,20,64,86],house:[22,26,76,80],crystal:[26,26,68,80],battery:[30,22,60,84],blob:[22,38,76,68]};
 const THEME_BB={}, THBB_KEY='thBB1:'+(THEME?THEME.k:'');
 let THBB_LS=null, THBB_T=0;
 const thHash=s=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36); };
@@ -60,25 +60,36 @@ function thSave(){ clearTimeout(THBB_T); THBB_T=setTimeout(()=>{ try{ const o=th
 function thHost(){ let host=document.getElementById('thMeasure'); if(!host){ host=document.createElement('div'); host.id='thMeasure'; host.style.cssText='position:absolute;left:-9999px;top:0;width:120px;height:120px;visibility:hidden;pointer-events:none;contain:strict'; document.body.appendChild(host); } return host; }
 function thKeep(t,h,b){ if(!b||!(b.w>0)) return; THEME_BB[t]=b; thLS()[t]=[h,+b.x.toFixed(2),+b.y.toFixed(2),+b.w.toFixed(2),+b.h.toFixed(2)]; thSave(); }
 function thFromLS(t,h){ const v=thLS()[t]; if(v&&v[0]===h){ const b={x:v[1],y:v[2],w:v[3],h:v[4]}; THEME_BB[t]=b; return b; } return null; }
+function themeStaticBox(d){
+  if(!d) return null;
+  if(typeof personaOf==='function'){ const P=personaOf(d); if(P&&P.svg){ const v=P.prop&&THEME_PROP_BB[P.prop]; return v?{x:v[0],y:v[1],w:v[2],h:v[3]}:null; } }
+  if(typeof ARCH!=='undefined'){ const a=ARCH[d.sec]||'blob', v=THEME_ARCH_BB[a]||THEME_ARCH_BB.blob; if(v) return {x:v[0],y:v[1],w:v[2],h:v[3]}; }
+  return null;
+}
 /* วัดหลายตัวพร้อมกัน: ใส่ทุกตัวลงกล่องซ่อนก่อน แล้วอ่าน getBBox ต่อกันรวดเดียว (layout ครั้งเดียว) */
 function thMeasureMany(items){ if(!items.length||!document.body) return; const host=thHost();
   host.innerHTML=items.map(it=>'<div style="position:absolute;left:0;top:0;width:120px;height:120px">'+it.svg+'</div>').join('');
   const kids=host.children;
   for(let i=0;i<items.length;i++){ const k=kids[i], el=k&&(k.querySelector('.torso')||k.querySelector('.bob')); let b=null; try{ const r=el.getBBox(); b={x:r.x,y:r.y,w:r.width,h:r.height}; }catch(e){} thKeep(items[i].t,items[i].h,b); }
   host.innerHTML=''; }
-function themeBox(svg,t){ if(THEME_BB[t]) return THEME_BB[t]; if(!document.body) return null;
+function themeBox(svg,d){ const t=typeof d==='string'?d:(d&&d.t); if(t&&THEME_BB[t]) return THEME_BB[t];
+  if(d&&typeof d==='object'){ const sb=themeStaticBox(d); if(sb){ if(t) THEME_BB[t]=sb; return sb; } }
+  if(!document.body||!t) return null;
   const h=thHash(svg), c=thFromLS(t,h); if(c) return c;
   thMeasureMany([{t,h,svg}]); return THEME_BB[t]||null; }
-/* วัดล่วงหน้าตอนเครื่องว่าง ทีละชุด (เรียกจากเกมหลังเปิดหน้า) */
-window.themePrime=function(list){ if(!THEME||!HATS[THEME.k]||typeof window.CHAR_RAW!=='function'||!Array.isArray(list)) return;
-  const todo=list.filter(d=>d&&d.t&&!THEME_BB[d.t]); let i=0;
-  const idle=window.requestIdleCallback||(f=>setTimeout(()=>f({timeRemaining:()=>8}),200));
-  const step=dl=>{ const batch=[]; while(i<todo.length&&batch.length<10&&(dl.timeRemaining()>6||!batch.length)){ const d=todo[i++]; if(THEME_BB[d.t]) continue; let svg; try{ svg=window.CHAR_RAW(d); }catch(e){ continue; } if(typeof svg!=='string') continue; const h=thHash(svg); if(!thFromLS(d.t,h)) batch.push({t:d.t,h,svg}); }
-    thMeasureMany(batch); if(i<todo.length) idle(step,{timeout:2000}); };
-  idle(step,{timeout:2000}); };
+/* เตรียมกล่องหัวแบบ batch เดียวก่อนเรนเดอร์ชุดใหญ่ (fallback เฉพาะตัวที่ไม่อยู่ในตาราง static) */
+window.themePrepare=function(list){ if(!THEME||!HATS[THEME.k]||typeof window.CHAR_RAW!=='function'||!Array.isArray(list)||!document.body) return;
+  const batch=[], seen=new Set();
+  for(let i=0;i<list.length;i++){ const d=list[i]; if(!d||!d.t||THEME_BB[d.t]||seen.has(d.t)) continue; seen.add(d.t);
+    const sb=themeStaticBox(d); if(sb){ THEME_BB[d.t]=sb; continue; }
+    let svg; try{ svg=window.CHAR_RAW(d); }catch(e){ continue; } if(typeof svg!=='string') continue;
+    const h=thHash(svg); if(!thFromLS(d.t,h)) batch.push({t:d.t,h,svg}); }
+  if(batch.length) thMeasureMany(batch); };
+/* คง API themePrime ไว้เพื่อความเข้ากันได้ (ไม่สร้าง forced layout loop ตอน idle อีกต่อไป) */
+window.themePrime=function(list){ window.themePrepare(list); };
 function themeDress(svg,d){
   if(!THEME||!d||!HATS[THEME.k]||typeof svg!=='string'||svg.indexOf('</g></svg>')<0) return svg;
-  const b=themeBox(svg,d.t); if(!b) return svg;
+  const b=themeBox(svg,d); if(!b) return svg;
   const bot=(svg.match(/class="torso" style="transform-origin:60px ([\d.]+)px"/)||[])[1]||100;
   const hw=Math.max(24,Math.min(46,b.w*.62)), hs=hw/40, cx=b.x+b.w/2, top=b.y;
   const hat='<g transform="translate('+(cx-hw/2).toFixed(1)+' '+(top-hw+hw*.28).toFixed(1)+') rotate(-8 20 40) scale('+hs.toFixed(3)+')">'+HATS[THEME.k]+'</g>';
