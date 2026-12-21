@@ -1,13 +1,16 @@
 /* เสียงประกอบ + เพลงเบาๆ สร้างสดด้วย Web Audio (ไม่มีไฟล์เสียง ไม่ต้องโหลดเพิ่ม)
    โหมด: 'off' ปิด · 'sfx' เฉพาะเสียงกด · 'all' เสียง+เพลง  (ค่าเริ่มต้น: เสียงกดอย่างเดียว) */
-const SND={ctx:null,mode:localStorage.getItem('sound')||'sfx',music:null,scene:'city'};
-function sndCtx(){ if(!SND.ctx){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null; SND.ctx=new A(); SND.master=SND.ctx.createGain(); SND.master.gain.value=.5; SND.master.connect(SND.ctx.destination); } if(SND.ctx.state==='suspended') SND.ctx.resume(); return SND.ctx; }
+const SND={ctx:null,mode:localStorage.getItem('sound')||'sfx',music:null,scene:'city',gest:false,whooshBuf:null};
+const sndUnlock=e=>{ if(e&&(!e.isTrusted||(e.type==='click'&&!(e.target&&e.target.closest&&e.target.closest('button,.btn,a,.walker'))))) return; SND.gest=true; document.removeEventListener('click',sndUnlock,{capture:true}); document.removeEventListener('keydown',sndUnlock,{capture:true}); };
+document.addEventListener('click',sndUnlock,{capture:true,passive:true});
+document.addEventListener('keydown',sndUnlock,{capture:true,passive:true});
+function sndCtx(){ if(!SND.gest&&!(navigator.userActivation&&navigator.userActivation.hasBeenActive)) return null; if(!SND.ctx){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null; SND.ctx=new A(); SND.master=SND.ctx.createGain(); SND.master.gain.value=.5; SND.master.connect(SND.ctx.destination); } if(SND.ctx.state==='suspended') SND.ctx.resume(); return SND.ctx; }
 function sndTone(f,t0,d,type,vol,dest){ const c=SND.ctx, o=c.createOscillator(), g=c.createGain(); o.type=type||'sine'; o.frequency.value=f; g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol||.2,t0+.012); g.gain.exponentialRampToValueAtTime(.0001,t0+d); o.connect(g); g.connect(dest||SND.master); o.start(t0); o.stop(t0+d+.05); }
-function sfx(k){ if(SND.mode==='off') return; const c=sndCtx(); if(!c) return; const t=c.currentTime;
+function sfx(k){ if(SND.mode==='off') return; if(!SND.ctx){ if(SND.gest&&!SND._init&&!(typeof FX3D!=='undefined'&&FX3D.flying)){ SND._init=1; setTimeout(()=>{ SND._init=0; sndCtx(); },60); } return; } const c=SND.ctx; if(c.state==='suspended') c.resume(); const t=c.currentTime;
   if(k==='click') sndTone(880,t,.06,'triangle',.08);
   else if(k==='coin'){ sndTone(988,t,.09,'square',.07); sndTone(1319,t+.08,.22,'square',.07); }
   else if(k==='pop'){ [523,659,784,1047].forEach((f,i)=>sndTone(f,t+i*.06,.25,'triangle',.12)); }
-  else if(k==='whoosh'){ const n=c.createBufferSource(), b=c.createBuffer(1,c.sampleRate*.9,c.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/d.length); n.buffer=b; const f=c.createBiquadFilter(); f.type='bandpass'; f.frequency.setValueAtTime(300,t); f.frequency.exponentialRampToValueAtTime(2200,t+.45); f.frequency.exponentialRampToValueAtTime(400,t+.9); const g=c.createGain(); g.gain.value=.25; n.connect(f); f.connect(g); g.connect(SND.master); n.start(t); }
+  else if(k==='whoosh'){ if(!SND.whooshBuf){ const len=Math.floor(c.sampleRate*.45), b=c.createBuffer(1,len,c.sampleRate), d=b.getChannelData(0); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/len); SND.whooshBuf=b; } const n=c.createBufferSource(); n.buffer=SND.whooshBuf; const f=c.createBiquadFilter(); f.type='bandpass'; f.frequency.setValueAtTime(300,t); f.frequency.exponentialRampToValueAtTime(2200,t+.22); f.frequency.exponentialRampToValueAtTime(400,t+.45); const g=c.createGain(); g.gain.value=.25; n.connect(f); f.connect(g); g.connect(SND.master); n.start(t); }
   else if(k==='ok'){ sndTone(660,t,.12,'sine',.15); sndTone(990,t+.1,.25,'sine',.15); }
   else if(k==='no'){ sndTone(330,t,.18,'sine',.12); sndTone(247,t+.14,.3,'sine',.12); }
   else if(k==='mail') { sndTone(1175,t,.15,'sine',.1); sndTone(1568,t+.12,.3,'sine',.1); }
