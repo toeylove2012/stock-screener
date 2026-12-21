@@ -125,7 +125,7 @@ function spawn(list){
   list.forEach((d,i)=>{
     const el=document.createElement('div'); el.className='walker'; el.setAttribute('role','button'); el.tabIndex=0; el.setAttribute('aria-label',d.t+' เทียร์ '+d.tier);
     el.innerHTML='<div class="fx"></div>'+(d.chg!=null&&d.chg<=-2?'<span class="raincloud" title="ร่วงแรงเมื่อวาน">🌧️</span>':'')+'<div class="bubble"></div><span class="zz">💤</span>'+((d.nw&&d.nw.ts&&Date.now()/1000-d.nw.ts<172800)?'<span class="nwflag" title="มีข่าวใหม่">📰</span>':'')+'<div class="body">'+charSVG(d)+'</div><div class="meters">'+LIFE.map(([k,e,n,c])=>'<span title="'+e+' '+n+' '+n0(d.life[k])+'"><i style="width:'+(d.life[k]==null?0:d.life[k])+'%;background:'+c+'"></i></span>').join('')+'</div>';
-    const w={d,el,x:A.x0+Math.random()*(A.x1-A.x0),y:A.y0+Math.random()*(A.y1-A.y0),tx:0,ty:0,wait:Math.random()*120,sleep:false,talk:0};
+    const w={d,el,bub:el.querySelector('.bubble'),x:A.x0+Math.random()*(A.x1-A.x0),y:A.y0+Math.random()*(A.y1-A.y0),tx:0,ty:0,wait:Math.random()*120,sleep:false,talk:0};
     w.tx=w.x; w.ty=w.y;
     if(NIGHT && Math.random()<0.35){ w.sleep=true; el.classList.add('sleep'); }
     setTimeout(()=>setExp(w,baseExp(w)),0);
@@ -223,7 +223,15 @@ function idleAct(w){
 }
 /* จัดบับเบิลไม่ให้ทับกัน: ตัวที่อยู่ล่างวางก่อน ตัวที่ชนจะถูกยกขึ้น/เลื่อนข้าง */
 function declutter(){
-  const bs=[...document.querySelectorAll('#world .bubble.on')]; if(bs.length<2){ bs.forEach(b=>{ if(b._oy||b._ox){ b.style.setProperty('--by','0px'); b.style.setProperty('--bx','0px'); } b._oy=0; b._ox=0; }); return; }
+  let active=null, n=0;
+  for(let i=0;i<walkers.length;i++){ const w=walkers[i]; if(w.talk>0&&!w.in&&w._vis!==false){ n++; if(n===1) active=w; } }
+  if(n<2){
+    if(active){ const b=active.bub||(active.bub=active.el.querySelector('.bubble')); if(b&&(b._oy||b._ox)){ b.style.setProperty('--by','0px'); b.style.setProperty('--bx','0px'); b._oy=0; b._ox=0; } }
+    return;
+  }
+  const bs=[];
+  for(let i=0;i<walkers.length;i++){ const w=walkers[i]; if(w.talk>0&&!w.in&&w._vis!==false){ const b=w.bub||(w.bub=w.el.querySelector('.bubble')); if(b&&b.classList.contains('on')) bs.push(b); } }
+  if(bs.length<2){ bs.forEach(b=>{ if(b._oy||b._ox){ b.style.setProperty('--by','0px'); b.style.setProperty('--bx','0px'); b._oy=0; b._ox=0; } }); return; }
   // 1) อ่านอย่างเดียว: ตำแหน่ง/ขนาดของฟองทุกอัน (เบราว์เซอร์คำนวณ layout ครั้งเดียว) · กล่องแม่ที่ซ้ำกันอ่านครั้งเดียว
   const PR=new Map(), items=bs.map(b=>{ const op=b.offsetParent||b.parentNode; let q=PR.get(op); if(!q){ const P=op.getBoundingClientRect(); q={P,k:(P.width/(op.offsetWidth||1))||1}; PR.set(op,q); } const P=q.P, k=q.k;
     return {b,k,l:P.left+(b.offsetLeft-b.offsetWidth/2)*k,t:P.top+(b.offsetTop-4)*k,w:b.offsetWidth*k,h:b.offsetHeight*k}; }).sort((a,c)=>c.t-a.t);
@@ -231,7 +239,7 @@ function declutter(){
   const placed=[], pad=6, out=[], W=VPW;
   items.forEach(it=>{ let ox=0, oy=0;
     if(it.l<4) ox=4-it.l; else if(it.l+it.w>W-4) ox=W-4-it.l-it.w;
-    for(let n=0;n<8;n++){ const L=it.l+ox, T=it.t-oy, hit=placed.find(p=>L<p.l+p.w+pad&&L+it.w+pad>p.l&&T<p.t+p.h+pad&&T+it.h+pad>p.t); if(!hit) break; oy+=(T+it.h+pad)-hit.t; }
+    for(let k=0;k<8;k++){ const L=it.l+ox, T=it.t-oy, hit=placed.find(p=>L<p.l+p.w+pad&&L+it.w+pad>p.l&&T<p.t+p.h+pad&&T+it.h+pad>p.t); if(!hit) break; oy+=(T+it.h+pad)-hit.t; }
     oy=Math.min(oy,Math.max(0,it.t-70)); placed.push({l:it.l+ox,t:it.t-oy,w:it.w,h:it.h});
     if(Math.abs(oy-(it.b._oy||0))>1||Math.abs(ox-(it.b._ox||0))>1) out.push([it,ox,oy]); });
   // 3) เขียนอย่างเดียว
@@ -241,15 +249,22 @@ function declutter(){
 let ANIM=null, ANIM_CAM='';
 /* ย้ายชิ้นที่ขยับออกจากภาพแผนที่ใหญ่ ไปไว้ชั้นบางๆ ด้านบน (ขยับแล้ววาดใหม่แค่ชิ้นเล็ก ไม่ต้องวาดแผนที่ใหม่) */
 function animList(){ const svg=$('#citysvg'); if(!svg) return []; if(ANIM&&ANIM.svg===svg) return ANIM.list;
-  let fx=$('#fxl'); if(fx) fx.remove(); fx=document.createElement('div'); fx.id='fxl'; svg.parentNode.appendChild(fx); if(window.HEAT_ON) setTimeout(()=>{ try{ heatOverlay(); }catch(e){} },0);
   const sel='.spinb,.flame,.smoke,.blink,.nod,.wave,.wheel,.flt', list=[], NS='http://www.w3.org/2000/svg';
   const userM=n=>{ let M=svg.createSVGMatrix(); for(let e=n;e&&e!==svg;e=e.parentNode){ const t=e.transform&&e.transform.baseVal&&e.transform.baseVal.consolidate(); if(t) M=t.matrix.multiply(M); } return M; };
-  const els=[...svg.querySelectorAll(sel)].filter(el=>!el.parentNode.closest(sel)), groups=new Map();
-  els.forEach(el=>{ const par=el.parentNode, M=userM(par); let bb; try{ bb=el.getBBox(); }catch(e){ return; }
-    const cx=bb.x+bb.width/2, cy=bb.y+bb.height/2, wx=M.a*cx+M.c*cy+M.e, wy=M.b*cx+M.d*cy+M.f;
-    const key=[M.a,M.b,M.c,M.d,M.e,M.f].map(v=>v.toFixed(2)).join(','); let g=groups.get(key);
-    if(!g){ let s=fx.firstChild; if(!s){ s=document.createElementNS(NS,'svg'); s.setAttribute('width',CW); s.setAttribute('height',CH); s.setAttribute('viewBox','0 0 '+CW+' '+CH); s.style.cssText='position:absolute;left:0;top:0;width:'+CW+'px;height:'+CH+'px;overflow:visible'; fx.appendChild(s); } g=document.createElementNS(NS,'g'); g.setAttribute('transform','matrix('+key+')'); s.appendChild(g); groups.set(key,g); }
-    g.appendChild(el); list.push({el,x:wx,y:wy,on:false}); });
+  // Pass 1 (READ ONLY): อ่าน getBBox + matrix ของทุกชิ้นและแคชกรอบตึกก่อนแก้ไข DOM (1 layout แทน 89 forced layouts)
+  plBoxes();
+  const els=[...svg.querySelectorAll(sel)].filter(el=>!el.parentNode.closest(sel)), measured=[];
+  for(let i=0;i<els.length;i++){ const el=els[i], par=el.parentNode, M=userM(par); let bb; try{ bb=el.getBBox(); }catch(e){ continue; }
+    const cx=bb.x+bb.width/2, cy=bb.y+bb.height/2;
+    measured.push({el, wx:M.a*cx+M.c*cy+M.e, wy:M.b*cx+M.d*cy+M.f, key:[M.a,M.b,M.c,M.d,M.e,M.f].map(v=>v.toFixed(2)).join(',')}); }
+  // Pass 2 (WRITE ONLY): สร้างชั้น #fxl และย้ายทุกชิ้นรวดเดียวโดยไม่อ่าน layout แทรก
+  let fx=$('#fxl'); if(fx) fx.remove(); fx=document.createElement('div'); fx.id='fxl';
+  const groups=new Map(); let s=null;
+  for(let i=0;i<measured.length;i++){ const m=measured[i]; let g=groups.get(m.key);
+    if(!g){ if(!s){ s=document.createElementNS(NS,'svg'); s.setAttribute('width',CW); s.setAttribute('height',CH); s.setAttribute('viewBox','0 0 '+CW+' '+CH); s.style.cssText='position:absolute;left:0;top:0;width:'+CW+'px;height:'+CH+'px;overflow:visible'; fx.appendChild(s); }
+      g=document.createElementNS(NS,'g'); g.setAttribute('transform','matrix('+m.key+')'); s.appendChild(g); groups.set(m.key,g); }
+    g.appendChild(m.el); list.push({el:m.el,x:m.wx,y:m.wy,on:false}); }
+  svg.parentNode.appendChild(fx); if(window.HEAT_ON) setTimeout(()=>{ try{ heatOverlay(); }catch(e){} },0);
   positionCity(); ANIM={svg,list}; ANIM_CAM=''; if(typeof ctBuild==='function') ctBuild(svg,fx); return list; }
 function cullAnim(){ if(map!=='city') return; const f=cityFit(), cam=f.ox.toFixed(0)+','+f.oy.toFixed(0)+','+f.s.toFixed(3); const L=animList(); if(cam===ANIM_CAM) return; ANIM_CAM=cam;
   const m=200, x0=(-m-f.ox)/f.s, x1=(VPW+m-f.ox)/f.s, y0=(-m-f.oy)/f.s, y1=(VPH+m+300-f.oy)/f.s;
@@ -270,8 +285,8 @@ function setupWeather(){ let w=$('#wx'); if(!w){ w=document.createElement('div')
   if(WINTER&&W.k==='rain'){ W.k='snow'; W.t=W.t.replace('🌧️ ฝนตก','❄️ หิมะตก'); w.className='wx-snow'; }
   const use3=!window.LITE&&!window.LOWEND, rdy=typeof fx3dReady==='function'&&fx3dReady(), g3=use3&&rdy, k3=W.k==='snow'||WINTER?'snow':(W.k==='rain'||W.k==='storm'?(W.k==='storm'?'storm':'rain'):null);
   if(!use3&&rdy) fx3dWeather(null);   // เพิ่งเข้าโหมดประหยัด: หยุดหิมะ 3D
-  const pend=!g3&&use3&&!CFX.wx3no&&typeof fx3dLoad==='function';   // กำลังโหลด three.js: ยังไม่วาดหิมะ CSS (ไม่สลับ CSS→WebGL กลางทางจนจอกระพริบ)
-  if(g3) fx3dWeather(k3); else if(pend) fx3dLoad().then(r=>{ if(!r) CFX.wx3no=true; if(map==='city'&&CFX.on) setupWeather(); });
+  const pend=!g3&&use3&&!CFX.wx3no&&typeof fx3dDefer==='function';   // กำลังโหลด three.js หลัง First Paint + ctBuild
+  if(g3) fx3dWeather(k3); else if(pend&&!CFX.wx3hook){ CFX.wx3hook=true; fx3dDefer().then(r=>{ CFX.wx3hook=false; if(!r) CFX.wx3no=true; if(map==='city'&&CFX.on) setupWeather(); }); }
   const css3=!g3&&!pend;
   w.innerHTML=(WINTER&&css3?'<div class="snow"></div><div class="snow s2"></div>':'')+(W.k==='snow'?'<div class="ovc"></div>':'')+((W.k==='rain'||W.k==='storm')&&css3?'<div class="rain"></div><div class="rain r2"></div>':'')+(W.k==='storm'?'<div class="flash"></div>':'')+(W.k==='rainbow'?'<div class="rbow"></div>':'')+(W.k==='cloud'||W.k==='rain'||W.k==='storm'?'<div class="ovc"></div>':'');
   let b=$('#wxb'); if(!b){ b=document.createElement('div'); b.id='wxb'; document.body.appendChild(b); } b.textContent=W.t+(window.MARKET_OFF?' · 🏖️ ตลาดหุ้นอเมริกาปิด ('+window.MARKET_OFF+')':'')+(()=>{ const E=window.EVENTS||{}, d0=window.US_DAY, d6=new Date(new Date(d0+'T12:00:00Z').getTime()+6*864e5).toISOString().slice(0,10); const v=Object.values(E), td=v.filter(e=>e.e===d0).length, wk=v.filter(e=>e.e&&e.e>=d0&&e.e<=d6).length; return td?' · 📢 วันนี้ประกาศงบ '+td+' บริษัท':wk>=10?' · 🎤 ฤดูประกาศงบ: สัปดาห์นี้ '+wk+' บริษัท':''; })(); }
@@ -284,7 +299,7 @@ function setupBadges(){ document.querySelectorAll('.cbadge').forEach(e=>e.remove
     e.onclick=()=>flyCam(C.id,Math.max(CITY_Z,1)); world.appendChild(e); CFX.badges.push({e,C,m}); }); }
 /* ----- เหตุการณ์ ❗ (ข่าวจริงที่ขยับราคาแรง) ----- */
 /* ข่าวตลาดจริง -> เหตุการณ์ในเมือง (หุ้นขยับแรง ≥3% จากข่าว) */
-const newsHot=()=>DATA.filter(d=>d.nwx&&Math.abs(d.nwx.imp)>=3).sort((a,b)=>Math.abs(b.nwx.imp)-Math.abs(a.nwx.imp)).slice(0,innerWidth<600?8:12);
+const newsHot=()=>DATA.filter(d=>d.nwx&&Math.abs(d.nwx.imp)>=3).sort((a,b)=>Math.abs(b.nwx.imp)-Math.abs(a.nwx.imp)).slice(0,VPW<600?8:12);
 const NEWS_SCN={ earnU:['🎉','🎈','🎊','งบดีเกินคาด','rise'], earnD:['🌧️','💧','💧','งบไม่ปัง','fall'], deal:['🤝','🚚','📦','ดีลใหม่','rise'], drugU:['🚑','💊','✨','ข่าวยา/สุขภาพ','rise'], drugD:['🚑','💔','💊','ข่าวยาไม่ดี','fall'],
   crypto:['🪙','🚀','💥','กระแสคริปโต','rise'], cryptoD:['🪙','📉','💨','คริปโตร่วง','fall'], ai:['🤖','⚡','✨','กระแส AI','rise'], aiD:['🤖','💨','⚡','AI ร่วง','fall'], contract:['📝','🚚','📦','ได้สัญญา/ออร์เดอร์','rise'], space:['🚀','⭐','✨','ข่าวอวกาศ','rise'], layoff:['📦','🚶','💼','ลดพนักงาน','fall'], record:['🏆','🎉','⭐','ทำสถิติใหม่','rise'],
   rateU:['📈','⭐','⬆️','นักวิเคราะห์อัปเกรด','rise'], rateD:['📉','⚠️','⬇️','โดนลดเรท','fall'], legal:['🚓','📸','⚖️','ข่าวคดี/ผู้บริหาร','rise'], genU:['🎤','📸','✨','เป็นข่าวดัง','rise'], genD:['🎤','📸','💨','เป็นข่าวแรง','fall'] };
@@ -354,8 +369,8 @@ function lmVisit(k){ let s=[]; try{ s=JSON.parse(localStorage.getItem('lmSeen')|
 /* ----- แผนที่ย่อ ----- */
 function setupMinimap(){ let c=$('#mmap'); if(!c){ c=document.createElement('canvas'); c.id='mmap'; document.body.appendChild(c);
     c.addEventListener('click',e=>{ const r=c.getBoundingClientRect(), X=(e.clientX-r.left)/r.width*CW, Y=(e.clientY-r.top)/r.height*CH, u=(X-OX)/(TW/2), v=(Y-OY)/(ITH/2); flyCamTo((u+v)/2,(v-u)/2); }); }
-  const mob=innerWidth<600, w=mob?140:200, h=Math.round(w*CH/CW); c.width=w*2; c.height=h*2; c.style.width=w+'px'; c.style.height=h+'px'; CFX.mm=c; drawMinimap(); }
-function mmShown(){ const c=CFX.mm; if(!c) return false; if(CFX.mmVW!==VPW||CFX.mmVH!==VPH){ CFX.mmVW=VPW; CFX.mmVH=VPH; CFX.mmV=!!c.offsetParent&&c.style.display!=='none'; } return CFX.mmV; }   // ตรวจครั้งเดียวต่อขนาดจอ (มือถือซ่อนแผนที่ย่อด้วย CSS)
+  const mob=VPW<600, w=mob?140:200, h=Math.round(w*CH/CW); c.width=w*2; c.height=h*2; c.style.width=w+'px'; c.style.height=h+'px'; CFX.mm=c; drawMinimap(); }
+function mmShown(){ const c=CFX.mm; return !!(c&&VPW>700&&map==='city'&&c.style.display!=='none'); }   // ใช้ VPW แทน offsetParent (ไม่บังคับ forced layout)
 function drawMinimap(){ const c=CFX.mm; if(!c||!mmShown()) return; const g=c.getContext('2d'), sx=c.width/CW, sy=c.height/CH, P=(a,b)=>{ const p=iso(a,b); return [p[0]*sx,p[1]*sy]; };
   g.clearRect(0,0,c.width,c.height); g.fillStyle='#4fb3e8'; g.fillRect(0,0,c.width,c.height);
   g.beginPath(); USA.forEach((p,i)=>{ const q=P(p[0],p[1]); i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]); }); g.closePath(); g.fillStyle='#7cc66a'; g.fill(); g.strokeStyle='#2b2840'; g.lineWidth=2; g.stroke();
@@ -366,7 +381,7 @@ function drawMinimap(){ const c=CFX.mm; if(!c||!mmShown()) return; const g=c.get
 /* ----- ฉากขยับ: คนเดินถนน, เรือ, บอลลูน, ฝูงนก ----- */
 const PED_COL=['#e2455f','#5fa2f5','#ffd23f','#3fa34d','#c27df0','#ff8a3a'];
 function setupScenery(){ document.querySelectorAll('.ped,.boat,.balloon').forEach(e=>e.remove()); CFX.peds=[]; CFX.props=[];
-  if(innerWidth>=600) Object.values(CITIES).forEach((C,ci)=>{ for(let i=0;i<(C.bw*C.bh>=8?6:3);i++){ const e=document.createElement('div'); e.className='ped'; e.innerHTML='<svg viewBox="0 0 12 22" width="12" height="22"><circle cx="6" cy="4" r="3.4" fill="#f2c9a0" stroke="#2b2840" stroke-width="1"/><rect x="2.5" y="8" width="7" height="8" rx="2" fill="'+PED_COL[(ci+i)%6]+'" stroke="#2b2840" stroke-width="1"/><path d="M4 16v5M8 16v5" stroke="#2b2840" stroke-width="1.6"/></svg>'; world.appendChild(e);
+  if(VPW>=600) Object.values(CITIES).forEach((C,ci)=>{ for(let i=0;i<(C.bw*C.bh>=8?6:3);i++){ const e=document.createElement('div'); e.className='ped'; e.innerHTML='<svg viewBox="0 0 12 22" width="12" height="22"><circle cx="6" cy="4" r="3.4" fill="#f2c9a0" stroke="#2b2840" stroke-width="1"/><rect x="2.5" y="8" width="7" height="8" rx="2" fill="'+PED_COL[(ci+i)%6]+'" stroke="#2b2840" stroke-width="1"/><path d="M4 16v5M8 16v5" stroke="#2b2840" stroke-width="1.6"/></svg>'; world.appendChild(e);
       const g=[C.RX[Math.floor(Math.random()*C.RX.length)],C.RY[Math.floor(Math.random()*C.RY.length)]]; CFX.peds.push({e,C,g,path:[],lane:(Math.random()<.5?-1:1)*.42,sp:.012+Math.random()*.008}); } });
   [[[-6,70],[10,85]],[[186,40],[196,70]],[[110,104],[130,108]],[[0,40],[-8,60]]].forEach(([a,b],i)=>{ const e=document.createElement('div'); e.className='boat'; e.textContent=i%2?'🚢':'⛵'; world.appendChild(e); CFX.props.push({e,a,b,t:Math.random(),sp:.0006+i*.0001}); });
   [[60,40],[150,30],[90,60]].forEach((p,i)=>{ const e=document.createElement('div'); e.className='balloon'; e.textContent='🎈'; e.style.animationDelay=(-i*2)+'s'; world.appendChild(e); CFX.props.push({e,a:p,b:[p[0]+12,p[1]-6],t:Math.random(),sp:.0002,z:260}); }); }
@@ -374,8 +389,8 @@ function pedStep(p){ if(!p.path.length){ const pts=[]; p.C.RX.forEach(x=>p.C.RY.
   const t=p.path[0]; if(!t){ p.path=[]; return; } const dx=t[0]-p.g[0], dy=t[1]-p.g[1], d=Math.hypot(dx,dy); if(d<=p.sp){ p.g=t.slice(); p.path.shift(); } else { p.g=[p.g[0]+dx/d*p.sp,p.g[1]+dy/d*p.sp]; p.dir=Math.abs(dx)>Math.abs(dy)?'x':'y'; } }
 function birds(){ if(map!=='city'||Math.random()<.5) return; const e=document.createElement('div'); e.className='birds'; e.textContent='🕊️ 🕊️  🕊️'; e.style.top=(110+Math.random()*200)+'px'; document.body.appendChild(e); setTimeout(()=>e.remove(),14000); }
 /* ----- ตั้งค่า/อัปเดต/ซ่อน ----- */
-function cityFxSetup(){ CFX.on=true; setupWeather(); setupBadges(); setupEvents(); setupMinimap(); setupScenery(); questBtn(); clearInterval(CFX.bt); CFX.bt=setInterval(birds,25000); document.body.classList.add('incity'); }
-function cityFxHide(){ questUnguide(); CFX.on=false; if(typeof fx3dWeather==='function') fx3dWeather(null); document.body.classList.remove('incity'); clearInterval(CFX.bt); document.querySelectorAll('.cbadge,.cevt,.cgnd,.ped,.boat,.balloon,.birds').forEach(e=>e.remove()); }
+function cityFxSetup(){ CFX.on=true; document.body.classList.add('incity'); setupWeather(); setupBadges(); setupEvents(); setupMinimap(); setupScenery(); questBtn(); clearInterval(CFX.bt); CFX.bt=setInterval(birds,25000); }
+function cityFxHide(){ questUnguide(); CFX.on=false; if(typeof fx3dWeatherPause==='function') fx3dWeatherPause(true); else if(typeof fx3dWeather==='function') fx3dWeather(null); document.body.classList.remove('incity'); clearInterval(CFX.bt); document.querySelectorAll('.cbadge,.cevt,.cgnd,.ped,.boat,.balloon,.birds').forEach(e=>e.remove()); }
 function cityFxStep(){ if(!CFX.on||map!=='city') return; const f=cityFit(), W=VPW, H=VPH, vis=(x,y)=>x>-80&&x<W+80&&y>-80&&y<H+120, far=f.s<.33;
   (CFX.badges||[]).forEach(b=>{ const p=gridToScreen(b.C.mid[0],b.C.oy-1.5); const v=far&&vis(p.x,p.y); setD(b.e,v?'':'none'); if(v) setT(b.e,'translate('+(p.x|0)+'px,'+((p.y-40)|0)+'px) translate(-50%,-100%)'); });
   (CFX.evts||[]).forEach(o=>{ const H2=HQ_AT[o.d.t]; if(!H2){ setD(o.e,'none'); return; } const p=gridToScreen(H2.c.gx+H2.c.W/2,H2.c.gy+H2.c.D/2), k=Math.max(.5,Math.min(1.2,f.s*1.6)); const v=!far&&vis(p.x,p.y); setD(o.e,v?'':'none'); if(v) setT(o.e,'translate('+(p.x|0)+'px,'+((p.y-170*f.s)|0)+'px) translate(-50%,-100%) scale('+k.toFixed(2)+')');
@@ -649,7 +664,7 @@ function maybeMorning(){ let last=''; try{ last=localStorage.getItem('mornDay')|
 /* ---------- ห้องในบ้าน ---------- */
 function houseHotspot(m){
   document.querySelectorAll('.househot').forEach(e=>e.remove()); if(m!=='home'||!HOME_STYLE||!HOME_STYLE.box) return;
-  const W=innerWidth,H=innerHeight, sc=Math.max(W/1600,H/900), ox=(W-1600*sc)/2, oy=H-900*sc, B=HOME_STYLE.box; // xMidYMax slice
+  const W=VPW,H=VPH, sc=Math.max(W/1600,H/900), ox=(W-1600*sc)/2, oy=H-900*sc, B=HOME_STYLE.box; // xMidYMax slice
   const b=document.createElement('button'); b.className='hot househot'; b.type='button'; b.setAttribute('aria-label','เข้าบ้าน'); b.title='🚪 เข้าบ้าน';
   b.style.left=(ox+B.x*sc)+'px'; b.style.top=(oy+B.y*sc)+'px'; b.style.width=(B.w*sc)+'px'; b.style.height=(B.h*sc)+'px'; b.onclick=()=>openRoom(0); b.innerHTML='<span class="doorsign">🚪 แตะเพื่อเข้าบ้าน</span>'; world.appendChild(b);
   // 📮 ตู้จดหมายหน้าบ้าน (อ่านจดหมายได้ที่นี่ที่เดียว) · ธงแดงตั้งขึ้นเมื่อมีจดหมายยังไม่อ่าน
@@ -771,7 +786,7 @@ function meetFx(a,b){
 const jit=(p,r)=>({x:p[0]+(Math.random()*2-1)*r,y:p[1]+(Math.random()*.8-.4)*r*.6});
 /* ชีวิตในเมือง: ทุกตัวเริ่มอยู่ในตึกบริษัทตัวเอง (ตัวในบ้านเราเริ่มจากย่านที่พัก) → ทยอยออกมาเดินไปที่ที่อยากไป → เดินเข้าตึก
    อยู่ข้างในสักพัก แล้วสลับกันออกมาเดินเล่น/ไปที่ต่อไป · จำกัดจำนวนตัวที่อยู่ข้างนอกพร้อมกันไม่ให้แน่นจอ */
-const CAP=()=>innerWidth<600?6:12;
+const CAP=()=>VPW<600?6:12;
 const outsideN=()=>walkers.filter(w=>!w.in).length;
 function setIn(w,v){ w.in=v; w.el.classList.toggle('inside',v); if(v){ w.el.querySelector('.bubble').classList.remove('on'); w.talk=0; w.el.classList.remove('moving'); } }
 const near=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<1e-3;
@@ -874,13 +889,16 @@ function cityNav(){ let nav=$('#citynav'); if(!nav){ nav=document.createElement(
   nav.style.display=map==='city'?'':'none';
   setTimeout(cullAnim,300); }   // ไม่ล้าง ANIM: แคชผูกกับ SVG ตัวเดิมอยู่แล้ว (เมืองเดิม = ใช้ชั้น #fxl และแผ่นภาพเดิมต่อ)
 function placeHotspots(){
-  document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); PL_BOX=null; HOV=null; const dp=$('#dpad'); if(dp) dp.classList.toggle('on',map==='city'); if(map!=='city') return;
+  document.querySelectorAll('.hot:not(.househot),.plabel').forEach(e=>e.remove()); const svg=$('#citysvg'); if(!PL_BOX||PL_BOX.svg!==svg) PL_BOX=null; HOV=null; const dp=$('#dpad'); if(dp) dp.classList.toggle('on',map==='city'); if(map!=='city') return;
   const lb=document.createElement('button'); lb.type='button'; lb.className='plabel'; lb.id='plab'; lb.onclick=()=>{ if(HOV) openPlace(HOV); }; document.body.appendChild(lb);
 }
 /* ตึก: ชี้แล้วขอบขาว + ป้ายชื่อ (หาตึกจากพิกัดบนแผนที่ ไม่ต้องมีปุ่มทับ) */
 let PL_BOX=null, HOV=null, HOV_T=0;
 function plBoxes(){ const svg=$('#citysvg'); if(!svg) return []; if(PL_BOX&&PL_BOX.svg===svg) return PL_BOX.list;
-  const list=[...svg.querySelectorAll('.pl')].map(g=>{ const b=g.getBBox(); return {k:g.dataset.pl,g,x:b.x,y:b.y,w:b.width,h:b.height}; }); PL_BOX={svg,list}; return list; }
+  const hid=svg.style.display==='none'; if(hid) svg.style.display='';
+  const list=[...svg.querySelectorAll('.pl')].map(g=>{ const b=g.getBBox(); return {k:g.dataset.pl,g,x:b.x,y:b.y,w:b.width,h:b.height}; });
+  if(hid) svg.style.display='none';
+  PL_BOX={svg,list}; return list; }
 function hitPlace(cx,cy){ const f=cityFit(), mx=(cx-f.ox)/f.s, my=(cy-f.oy)/f.s; let best=null;
   plBoxes().forEach(b=>{ if(mx>=b.x-6&&mx<=b.x+b.w+6&&my>=b.y-6&&my<=b.y+b.h+6&&(!best||b.w*b.h<best.w*best.h)) best=b; }); return best?best.k:null; }
 /* ชั้นวาดทับ (ใช้ตอนแผนที่แสดงเป็นแผ่นภาพ): ขอบขาวตอนชี้ตึก + ตึกเด้ง */
@@ -890,7 +908,7 @@ function setHover(k){ const lb=$('#plab'); HOV=k; document.querySelectorAll('#ci
     else hb.g.parentNode.insertBefore(c,hb.g); } world.classList.toggle('ptr',!!k);
   if(!lb) return; if(!k){ lb.classList.remove('on'); return; } placeLabel(); lb.classList.add('on'); }
 function placeLabel(){ const lb=$('#plab'); if(!lb||!HOV) return; const b=plBoxes().find(x=>x.k===HOV); if(!b) return; const inside=walkers.filter(w=>w.in&&w.at===HOV).length; if(HOV.startsWith('lm:')){ const L2=LANDMARKS[HOV.slice(3)]; lb.textContent=L2.e+' '+L2.n; } else if(HOV.startsWith('hq:')){ const t=HOV.slice(3), w=walkers.find(x=>x.d.t===t); const zz=HQ_AT[t]?secZ(HQ_AT[t].sec):null; lb.textContent=(HQ_AT[t]&&!HQ_AT[t].open?'🟫 ที่ดินของ '+t+' · รอเปิดบริษัท (กดดาวหรือติดท็อป)':(zz?zz[0]:'🏢')+' สำนักงาน '+t+(zz?' · โซน'+HQ_AT[t].sec:'')+(w?(w.in&&w.at===HOV?' · อยู่ข้างใน':' · ออกไปข้างนอก'):'')); } else { const P=PLACES[HOV]; lb.textContent=P.e+' '+P.n+(inside?' · 👥 '+inside:''); }
-  let q=cityToScreen(b.x+b.w/2,b.y), y=q.y-8; if(y<110){ q=cityToScreen(b.x+b.w/2,b.y+b.h); y=q.y+lb.offsetHeight+8; } lb.style.left=clampN(q.x,70,innerWidth-70)+'px'; lb.style.top=y+'px'; }
+  let q=cityToScreen(b.x+b.w/2,b.y), y=q.y-8; if(y<110){ q=cityToScreen(b.x+b.w/2,b.y+b.h); y=q.y+lb.offsetHeight+8; } lb.style.left=clampN(q.x,70,VPW-70)+'px'; lb.style.top=y+'px'; }
 function openPlace(k){
   onbHit('tap');
   if(k==='univ'||k==='tutor'||(PLACES[k]&&PLACES[k].local==='lib')){ openSchool(); return; }
@@ -911,7 +929,7 @@ function drawPortraits(){
   box.innerHTML=team.map((w,i)=>'<button class="port" type="button" data-t="'+w.d.t+'" title="'+LIFE.map(([k,e,n])=>e+' '+n+' '+Math.round(w.d.life[k]||0)).join(' · ')+'"><svg viewBox="0 0 72 72" class="pring"><circle cx="36" cy="36" r="30" fill="#fff" stroke="#e4e8f0" stroke-width="5"/>'+ring(w.d)+'</svg><div class="face">'+charSVG(w.d)+'</div><b>P'+(i+1)+' '+w.d.t+'</b><small>'+LIFE.map(([k,e])=>e+Math.round(w.d.life[k]||0)).join(' ')+'</small></button>').join('');
   box.querySelectorAll('.port').forEach(b=>b.onclick=()=>openP(DATA.find(d=>d.t===b.dataset.t)));
 }
-addEventListener('resize',()=>{ if(map==='city'){ positionCity(); PL_BOX=null; placeLabel(); } });
+addEventListener('resize',()=>{ if(map==='city'){ positionCity(); placeLabel(); } });
 /* เลื่อนเมือง: กดค้างลาก (เมาส์/นิ้ว) · ปุ่มลูกศรบนคีย์บอร์ด · ปุ่มลูกศรบนจอ */
 function panCity(dx,dy){ flyCancel(); CITY_PX+=dx; CITY_PY+=dy; cityPan(); positionCity(); placeLabel(); }
 (function(){ let sx=null, sy=0, px=0, py=0, moved=false, ptype='mouse';
@@ -940,7 +958,7 @@ function panCity(dx,dy){ flyCancel(); CITY_PX+=dx; CITY_PY+=dy; cityPan(); posit
     b.addEventListener('pointerdown',e=>{ e.preventDefault(); press(k); }); ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>held.delete(k))); dp.appendChild(b); });
   { const hb=document.createElement('button'); hb.type='button'; hb.className='zh'; hb.id='heatFab'; hb.textContent='🌡️'; hb.title='สีวันนี้: ระบายตึกตาม % วันนี้'; hb.setAttribute('aria-label','สีวันนี้บนแผนที่'); hb.setAttribute('aria-pressed',!!window.HEAT_ON); hb.onclick=()=>heatToggle(); dp.appendChild(hb); }
   { const sb=document.createElement('button'); sb.type='button'; sb.className='zs'; sb.id='searchFab'; sb.textContent='🔍'; sb.title='ค้นหาหุ้น / ไปที่เมือง'; sb.setAttribute('aria-label','ค้นหาหุ้นหรือไปที่เมือง'); sb.onclick=()=>openSearch(); dp.appendChild(sb); }
-  [['zi','＋',1.2,'ซูมเข้า'],['zo','－',1/1.2,'ซูมออก']].forEach(([c,t,f,n])=>{ const b=document.createElement('button'); b.type='button'; b.className=c; b.textContent=t; b.setAttribute('aria-label',n); b.onclick=()=>{ zoomCity(f,innerWidth/2,innerHeight/2); placeLabel(); }; dp.appendChild(b); });
+  [['zi','＋',1.2,'ซูมเข้า'],['zo','－',1/1.2,'ซูมออก']].forEach(([c,t,f,n])=>{ const b=document.createElement('button'); b.type='button'; b.className=c; b.textContent=t; b.setAttribute('aria-label',n); b.onclick=()=>{ zoomCity(f,VPW/2,VPH/2); placeLabel(); }; dp.appendChild(b); });
   document.body.appendChild(dp);
   world.addEventListener('wheel',e=>{ if(map!=='city') return; e.preventDefault(); zoomCity(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY); placeLabel(); },{passive:false}); })();
 /* 🤏 สองนิ้วถ่าง/หุบ = ซูม (แทนปุ่ม ＋/－ บนมือถือ) */
@@ -979,7 +997,7 @@ function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden
   $('#emptyBox').innerHTML='';
   let list;
   if(m==='city'){
-    const W=getW(), fav=DATA.filter(d=>W.has(d.t)), lim=innerWidth<600?14:26;
+    const W=getW(), fav=DATA.filter(d=>W.has(d.t)), lim=VPW<600?14:26;
     list=[...fav.sort((a,b)=>(b.pw||0)-(a.pw||0)), ...DATA.filter(d=>!W.has(d.t)&&d.pw!=null).sort((a,b)=>b.pw-a.pw)].slice(0,lim);
     window.CITY_OPEN=new Set([...DATA.filter(d=>d.tier==='S+').map(d=>d.t),...W,...(window.VIEW?[]:PF_HELD()),...newsHot().map(d=>d.t)]);   // + บริษัทที่เป็นข่าวแรงวันนี้ โผล่ชั่วคราว   // ตึกโผล่เฉพาะ S+ / ติดดาว / ถือในพอร์ต ที่เหลือเป็นสวนหรือที่โล่ง
     const cb=sceneBox('city'), ob=sceneBox('other'), ck=cityKey(list,W);
@@ -989,12 +1007,12 @@ function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden
     positionCity(); $('#scene').style.background=NIGHT_C?'linear-gradient(#16224a 0 35%,#3d6f53 35%)':'linear-gradient(#9bd8ff 0 35%,#8fd77c 35%)';
     $('#mtitle').textContent='🏙️ '+cityName()+' ✏️'; $('#msub').textContent='หุ้นที่คุณกด ⭐ ('+fav.length+') + ตัวท็อปของวัน · แต่ละตัวไปไหนขึ้นกับตัวเลขจริง · ชี้/แตะตึกเพื่อดูชื่อ · กดค้างลาก หรือปุ่มลูกศร เพื่อเลื่อนเมือง';
   } else if(m==='home'){
-    houseLevel(); const W=window.VIEW?new Set(window.VIEW.w):new Set(PF_HELD()); list=DATA.filter(d=>W.has(d.t)).sort((a,b)=>(b.pw||0)-(a.pw||0)).slice(0,innerWidth<600?15:40);
+    houseLevel(); const W=window.VIEW?new Set(window.VIEW.w):new Set(PF_HELD()); list=DATA.filter(d=>W.has(d.t)).sort((a,b)=>(b.pw||0)-(a.pw||0)).slice(0,VPW<600?15:40);
     sceneBox('city').hidden=true; const ob=sceneBox('other'); ob.hidden=false; ob.innerHTML=homeScene(list);
     $('#mtitle').textContent=window.VIEW?'🏡 บ้านของ '+window.VIEW.name:'🏡 บ้านของฉัน'; $('#msub').textContent=(list.length?'🔑 ลูกบ้าน '+list.length+' ตัว (หุ้นที่ถือจริง) · บ้านโตตามจำนวนหุ้นและมูลค่าพอร์ต · ':'')+(HOME_STYLE?HOME_STYLE.label+(HOME_STYLE.n?' · มีของแปลกๆ '+HOME_STYLE.n+' ชิ้นโผล่มาในบ้าน มาจากหุ้นตัวไหนนะ 🤔':''):'')+(NIGHT?' · กลางคืนแล้ว บางตัวหลับ 💤':'');
     if(!list.length) $('#emptyBox').innerHTML=window.VIEW?'<div class="glass empty"><h2>บ้านของเพื่อนยังว่าง 🏚️</h2><p>เพื่อนยังไม่ได้จดหุ้นที่ซื้อในบัญชีบ้าน</p></div>':'<div class="glass empty"><h2>บ้านยังว่างอยู่ 🏚️</h2><p>ลูกบ้านคือหุ้นที่คุณ<b>ซื้อจริง</b> · จดไว้ใน 📒 บัญชีบ้าน แล้วหุ้นตัวนั้นจะได้กุญแจ 🔑 ย้ายเข้ามา<br>ยิ่งมีหุ้นหลายตัวหรือมูลค่าพอร์ตสูงขึ้น บ้านจะยิ่งใหญ่และสวยขึ้น</p><a class="btn" href="portfolio.html">📒 จดหุ้นที่ซื้อ</a> <a class="btn alt" href="portfolio.html?doll=1" id="tryDoll">🎮 ยังไม่ได้ซื้อ? ลองพอร์ตซ้อม (เงินปลอม) ก่อน</a></div>';
   } else {
-    list=DATA.filter(d=>d.tier==='S+').sort((a,b)=>b.pw-a.pw).slice(0,innerWidth<600?12:30);
+    list=DATA.filter(d=>d.tier==='S+').sort((a,b)=>b.pw-a.pw).slice(0,VPW<600?12:30);
     sceneBox('city').hidden=true; const ob=sceneBox('other'); ob.hidden=false; ob.innerHTML=hallScene();
     $('#mtitle').textContent='👑 หอเกียรติยศ'; $('#msub').textContent='ตัวท็อปเทียร์ S+ ของวันนี้ ('+list.length+' ตัว) · เปลี่ยนตามข้อมูลทุกวัน';
   }

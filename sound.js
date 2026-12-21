@@ -1,7 +1,10 @@
 /* เสียงประกอบ + เพลงเบาๆ สร้างสดด้วย Web Audio (ไม่มีไฟล์เสียง ไม่ต้องโหลดเพิ่ม)
    โหมด: 'off' ปิด · 'sfx' เฉพาะเสียงกด · 'all' เสียง+เพลง  (ค่าเริ่มต้น: เสียงกดอย่างเดียว) */
-const SND={ctx:null,mode:localStorage.getItem('sound')||'sfx',music:null,scene:'city'};
-function sndCtx(){ if(!SND.ctx){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null; SND.ctx=new A(); SND.master=SND.ctx.createGain(); SND.master.gain.value=.5; SND.master.connect(SND.ctx.destination); } if(SND.ctx.state==='suspended') SND.ctx.resume(); return SND.ctx; }
+const SND={ctx:null,mode:localStorage.getItem('sound')||'sfx',music:null,scene:'city',gest:false};
+const sndUnlock=()=>{ SND.gest=true; };
+document.addEventListener('pointerdown',sndUnlock,{capture:true,once:true,passive:true});
+document.addEventListener('keydown',sndUnlock,{capture:true,once:true,passive:true});
+function sndCtx(){ if(!SND.gest&&!(navigator.userActivation&&navigator.userActivation.hasBeenActive)) return null; if(!SND.ctx){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null; SND.ctx=new A(); SND.master=SND.ctx.createGain(); SND.master.gain.value=.5; SND.master.connect(SND.ctx.destination); } if(SND.ctx.state==='suspended') SND.ctx.resume(); return SND.ctx; }
 function sndTone(f,t0,d,type,vol,dest){ const c=SND.ctx, o=c.createOscillator(), g=c.createGain(); o.type=type||'sine'; o.frequency.value=f; g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol||.2,t0+.012); g.gain.exponentialRampToValueAtTime(.0001,t0+d); o.connect(g); g.connect(dest||SND.master); o.start(t0); o.stop(t0+d+.05); }
 function sfx(k){ if(SND.mode==='off') return; const c=sndCtx(); if(!c) return; const t=c.currentTime;
   if(k==='click') sndTone(880,t,.06,'triangle',.08);

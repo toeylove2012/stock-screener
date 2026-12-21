@@ -41,13 +41,13 @@ async function ctBuild(svg,fx){
     CT.box=box; CT.svg=svg; CT.idx=ctIndex(svg);
     const bw=Math.round(CW/16), bh=Math.round(CH/16), base=await ctRaster(0,0,CW,CH,bw,bh,CT.idx.items);
     if(g!==CT.gen) return false; box.appendChild(ctPlace(base,0,0,CW,CH,0)); CT.base=base;
-    CT.on=true; CT.ready=true; svg.style.visibility='hidden'; svg.classList.add('ctdone');   // มีภาพรองพื้นทั้งประเทศแล้ว: ซ่อน SVG ตัวจริงทันที (ไม่ต้องลาก 16,000 ชิ้นไปมาระหว่างรอแผ่นคมชัด)
-    ctDrawNow(); return true;
+    CT.on=true; CT.ready=true; svg.style.display='none'; svg.classList.add('ctdone');   // มีภาพรองพื้นทั้งประเทศแล้ว: ซ่อน SVG ตัวจริงด้วย display:none (ตัด 11,851 โหนดออกจาก style recalc/layout)
+    ctDrawNow(); dispatchEvent(new Event('ct-ready')); return true;
   }catch(e){ console.warn('citytiles',e); ctOff(); return false; } }
 /* ออกจากโหมดเมือง: พักการวาดแต่เก็บแผ่นภาพไว้ (กลับมาใช้ต่อได้ทันที) */
 function ctSuspend(){ CT.paused=true; CT.queue=[]; clearTimeout(CT_DT); }
 function ctResume(){ if(!CT.paused) return; CT.paused=false; if(CT.on) ctDrawNow(); }
-function ctOff(keep){ CT.on=false; CT.ready=false; CT.paused=false; if(!keep) CT.gen++; CT.cache.forEach(t=>ctFree(t.c)); CT.cache.clear(); CT.queue=[]; if(CT.base){ ctFree(CT.base); CT.base=null; } if(CT.svg){ CT.svg.style.visibility=''; CT.svg.classList.remove('ctdone'); } }
+function ctOff(keep){ CT.on=false; CT.ready=false; CT.paused=false; if(!keep) CT.gen++; CT.cache.forEach(t=>ctFree(t.c)); CT.cache.clear(); CT.queue=[]; if(CT.base){ ctFree(CT.base); CT.base=null; } if(CT.svg){ CT.svg.style.display=''; CT.svg.style.visibility=''; CT.svg.classList.remove('ctdone'); } }
 function ctLevel(s){ const need=s*ctDpr()*.9; let L=CT_LV.findIndex(r=>r>=need); if(L<0) L=CT_LV.length-1; if(VPW<700) L=Math.max(1,Math.min(L,3));
   // กันสลับความคมไปมาตอนซูมค้างแถวรอยต่อระดับ (ต้นเหตุภาพกระพริบ): เปลี่ยนระดับเมื่อเลยรอยต่อไปชัดๆ เท่านั้น
   const c=CT.L; if(c!=null&&c>=0&&c<CT_LV.length){ if(L>c&&need<CT_LV[c]*1.2) L=c; else if(L<c&&L>=0&&need>CT_LV[L]*.8) L=c; }
@@ -65,7 +65,7 @@ function ctDrawNow(){ if(!CT.on||CT.paused) return; const f=cityFit(), L=ctLevel
   CT.cache.forEach(t=>{ const inView=t.x1>=x0&&t.x0<=x1&&t.y1>=y0&&t.y0<=y1, v=inView&&t.L>=L-2&&(t.L<=L+1||busy); if(v!==t.v){ t.v=v; t.c.style.display=v?'':'none'; } if(v) t.last=now; });
   if(L!==CT.L){ CT.L=L; CT_LT=performance.now(); }
   need.sort((a,b)=>a.d-b.d); CT.queue=need; ctPump();
-  if(!need.length&&!CT.ready){ CT.ready=true; if(CT.svg){ CT.svg.style.visibility='hidden'; CT.svg.classList.add('ctdone'); } } }
+  if(!need.length&&!CT.ready){ CT.ready=true; if(CT.svg){ CT.svg.style.display='none'; CT.svg.classList.add('ctdone'); } } }
 async function ctPump(){ if(CT.busy) return; CT.busy=true; let did=0;
   try{ while(CT.on&&!CT.paused&&CT.queue.length){
       // พักวาดแผ่นใหม่ระหว่างลาก/ซูม (ใช้ภาพรองพื้นไปก่อน) และรอให้ระดับซูมนิ่ง 120ms ก่อนวาด
@@ -78,7 +78,14 @@ async function ctPump(){ if(CT.busy) return; CT.busy=true; let did=0;
   finally{ CT.busy=false; }
   // วาดแผ่นใหม่ไปแล้ว: ตรวจซ้ำอีกครั้งเดียวว่าครบ/ซ่อนแผ่นต่างระดับ (ไม่วนเช็กทุก 250ms อีกต่อไป · หยุดลากเมื่อไรจะเรียก ctDraw เอง)
   if(did&&CT.on&&!CT.paused&&!CT.queue.length) setTimeout(()=>{ if(CT.on&&!CT.paused&&!CT.busy&&!CITY_PANNING) ctDrawNow(); },0); }
-function ctEvict(){ const max=CT_MAX(); if(CT.cache.size<=max) return; [...CT.cache.entries()].filter(([k,t])=>!t.v).sort((a,b)=>(a[1].L===CT.L)-(b[1].L===CT.L)||a[1].last-b[1].last).slice(0,CT.cache.size-max).forEach(([k,t])=>{ ctFree(t.c); CT.cache.delete(k); }); }
+function ctEvict(){ const max=CT_MAX(); if(CT.cache.size<=max) return;
+  let excess=CT.cache.size-max;
+  const off=[...CT.cache.entries()].filter(([,t])=>!t.v).sort((a,b)=>(a[1].L===CT.L)-(b[1].L===CT.L)||a[1].last-b[1].last);
+  for(const [k,t] of off){ if(excess<=0) break; ctFree(t.c); CT.cache.delete(k); excess--; }
+  if(excess>0){ const stale=[...CT.cache.entries()].filter(([,t])=>t.L!==CT.L).sort((a,b)=>a[1].last-b[1].last);
+    for(const [k,t] of stale){ if(excess<=0) break; ctFree(t.c); CT.cache.delete(k); excess--; } }
+  if(excess>0){ const oldest=[...CT.cache.entries()].sort((a,b)=>a[1].last-b[1].last);
+    for(const [k,t] of oldest){ if(excess<=0) break; ctFree(t.c); CT.cache.delete(k); excess--; } } }
 function ctInvalidate(x0,y0,x1,y1){ if(!CT.on) return; [...CT.cache.entries()].forEach(([k,t])=>{ if(t.x1>=x0&&t.x0<=x1&&t.y1>=y0&&t.y0<=y1){ ctFree(t.c); CT.cache.delete(k); } }); ctDraw(); }
 function ctHideEl(el,on){ if(!CT.idx) return; const it=CT.idx.items.find(x=>x.el===el); if(!it) return; if(on) CT.hidden.add(el); else CT.hidden.delete(el); ctInvalidate(it.x0,it.y0,it.x1,it.y1); }
 function ctFrontOf(el){ if(!CT.idx) return []; const it=CT.idx.items.find(x=>x.el===el); if(!it) return []; return ctItemsIn(it.x0,it.y0,it.x1,it.y1).filter(x=>x.i>it.i&&x.y1>it.y1-40).map(x=>x.el); }

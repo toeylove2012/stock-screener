@@ -170,7 +170,8 @@ const setW=w=>{ try{ localStorage.setItem('wl',JSON.stringify([...w])); }catch(e
 const TCLS = t=>t==='S+'?'SP':t==='—'?'NA':t;
 const STATS=LIFE.map(([k,e,n,c])=>[k,e,n,'',c]);
 const n0 = v=>v==null?'—':Math.round(v);
-const px = v=>v==null?'—':'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const NF_PX = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const px = v=>v==null?'—':'$'+NF_PX.format(v);
 const chgH = d=>d.chg==null?'':'<span class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'▲ +':'▼ ')+d.chg.toFixed(2)+'%</span>';
 function cardHTML(d){
   const th=TH[d.sec]||TH.all;

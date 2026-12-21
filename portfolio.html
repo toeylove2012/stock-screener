@@ -242,12 +242,15 @@ let MSEC='sum', st=PF.load(), view=st.cur, range='3M', cmp=false, hide=localStor
 const port=()=>st.ports.find(p=>p.id===st.cur);
 const save=()=>{ PF.save(st); };
 /* ---------- format ---------- */
-const usd=(v,sign)=>(sign&&v>0?'+':v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const thb=(v,sign)=>RATE?(sign&&v>0?'+':v<0?'−':'')+'฿'+Math.abs(v*RATE).toLocaleString('th-TH',{maximumFractionDigits:0}):'';
+const NF_USD=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const NF_THB=new Intl.NumberFormat('th-TH',{maximumFractionDigits:0});
+const NF_Q=new Intl.NumberFormat('en-US',{maximumFractionDigits:4});
+const usd=(v,sign)=>(sign&&v>0?'+':v<0?'−':'')+'$'+NF_USD.format(Math.abs(v));
+const thb=(v,sign)=>RATE?(sign&&v>0?'+':v<0?'−':'')+'฿'+NF_THB.format(Math.abs(v*RATE)):'';
 const pct=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2)+'%';
 const cls=v=>v>0?'up':v<0?'dn':'';
 const M=s=>'<span class="mny">'+s+'</span>';
-const qf=q=>(+q).toLocaleString('en-US',{maximumFractionDigits:4});
+const qf=q=>NF_Q.format(+q);
 function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove('on'),2600); }
 $('#tk').innerHTML=DATA.map(d=>'<option value="'+d.t+'">'+esc(d.n)+(role(d)!==d.n?' · '+esc(role(d)):'')+'</option>').join('');
 /* ---------- ราคาย้อนหลัง ---------- */
@@ -453,7 +456,7 @@ function render(keepChart){
   mt.querySelectorAll('button').forEach(b=>b.onclick=()=>{ MSEC=b.dataset.k; document.body.dataset.msec=MSEC; mt.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); scrollTo({top:0,behavior:'smooth'}); if(MSEC==='sum') drawChart(P.lots); });
   document.body.dataset.msec=MSEC; mt.style.display='';
   bind(P,S,open);
-  if(!window._cnt){ window._cnt=1; const bg=document.querySelector('.big .mny')||document.querySelector('.big'); if(bg&&!hide&&!matchMedia('(prefers-reduced-motion: reduce)').matches){ const fin=bg.textContent, m=fin.match(/[\d,.]+/); const v=m?parseFloat(m[0].replace(/,/g,'')):0, pre=fin.slice(0,m?m.index:0), t0=performance.now(); if(v>0){ const f=now=>{ const p=Math.min(1,(now-t0)/700), e=1-Math.pow(1-p,3); bg.textContent=pre+(v*e).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); if(p<1) requestAnimationFrame(f); else bg.textContent=fin; }; requestAnimationFrame(f); } } }
+  if(!window._cnt){ window._cnt=1; const bg=document.querySelector('.big .mny')||document.querySelector('.big'); if(bg&&!hide&&!matchMedia('(prefers-reduced-motion: reduce)').matches){ const fin=bg.textContent, m=fin.match(/[\d,.]+/); const v=m?parseFloat(m[0].replace(/,/g,'')):0, pre=fin.slice(0,m?m.index:0), t0=performance.now(); if(v>0){ const f=now=>{ const p=Math.min(1,(now-t0)/700), e=1-Math.pow(1-p,3); bg.textContent=pre+NF_USD.format(v*e); if(p<1) requestAnimationFrame(f); else bg.textContent=fin; }; requestAnimationFrame(f); } } }
   extras(P,S,open,part);
   drawChart(P.lots).then(()=>drawCal(P.lots));
   if(open.length) loadPNews(open);

@@ -4,16 +4,18 @@
    3) พลุกระดาษ 3 มิติ: ตอนเปิดบริษัทใหม่ ลูกบ้านย้ายเข้า และทำภารกิจครบ
    เครื่องที่ไม่รองรับ WebGL หรือโหลดไม่สำเร็จ ใช้เอฟเฟกต์แบบเดิมอัตโนมัติ */
 const FX3D={T:null,ready:false,jobs:new Set(),wx:null};
+const fxW=()=>typeof VPW!=='undefined'?VPW:innerWidth, fxH=()=>typeof VPH!=='undefined'?VPH:innerHeight;
 function fx3dLoad(){ if(window.LITE||window.LOWEND) return Promise.resolve(null);   // โหมดประหยัด/มือถือรุ่นเริ่มต้น: ไม่โหลด three.js (เมฆ/พลุ ใช้แบบธรรมดาแทน)
   if(FX3D.p) return FX3D.p;
   FX3D.p=(async()=>{ try{ const c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) return null;
       if(matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
       const T=await import('./vendor/three.module.min.js'); FX3D.T=T;
-      const r=new T.WebGLRenderer({alpha:true,antialias:false,powerPreference:'default'}); r.setPixelRatio(Math.min(innerWidth<700?1:1.5,devicePixelRatio||1)); r.setSize(innerWidth,innerHeight); r.setClearColor(0,0);
+      const w=fxW(), h=fxH();
+      const r=new T.WebGLRenderer({alpha:true,antialias:false,powerPreference:'default'}); r.setPixelRatio(Math.min(w<700?1:1.5,devicePixelRatio||1)); r.setSize(w,h); r.setClearColor(0,0);
       r.domElement.id='fx3d'; r.domElement.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:45;display:none';
       document.body.appendChild(r.domElement); FX3D.r=r;
-      FX3D.scene=new T.Scene(); FX3D.cam=new T.PerspectiveCamera(60,innerWidth/innerHeight,.1,300);
-      addEventListener('resize',()=>{ r.setSize(innerWidth,innerHeight); FX3D.cam.aspect=innerWidth/innerHeight; FX3D.cam.updateProjectionMatrix(); });
+      FX3D.scene=new T.Scene(); FX3D.cam=new T.PerspectiveCamera(60,w/h,.1,300);
+      addEventListener('resize',()=>{ const rw=fxW(), rh=fxH(); r.setSize(rw,rh); FX3D.cam.aspect=rw/rh; FX3D.cam.updateProjectionMatrix(); });
       document.addEventListener('visibilitychange',()=>{ if(!document.hidden) fx3dKick(); });
       // การ์ดจอรีเซ็ต (มือถือสลับแอปนานๆ): หยุดวาด แล้วสร้างของใหม่เมื่อกลับมา
       r.domElement.addEventListener('webglcontextlost',e=>{ e.preventDefault(); FX3D.lost=true; if(FX3D.raf){ cancelAnimationFrame(FX3D.raf); FX3D.raf=0; } },false);
@@ -51,13 +53,19 @@ function fx3dClouds(mid,opt){ if(!FX3D.ready||FX3D.flying) return null; opt=opt|
       const a=p<.42?p/.42:p>.58?(1-p)/.42:1; cm.opacity=Math.max(0,Math.min(1,a*1.15)); g.rotation.z+=dt*.05;
       cover.material.opacity=Math.max(0,1-Math.abs(p-.5)/.12)*.96; cover.position.z=cam.position.z-3;
       if(!fired&&p>=.5){ fired=true; try{ mid&&mid(); }catch(e){ console.warn(e); } }
-      return p<1; }, done:()=>{ S.remove(g); S.remove(cover); cm.dispose(); cg.dispose(); im.dispose(); cover.geometry.dispose(); cover.material.dispose(); FX3D.flying=false; if(FX3D.wx) FX3D.wx.pts.visible=true; res(); } };
+      return p<1; }, done:()=>{ S.remove(g); S.remove(cover); cm.dispose(); cg.dispose(); im.dispose(); cover.geometry.dispose(); cover.material.dispose(); FX3D.flying=false; if(FX3D.wx&&!FX3D.wx.paused) FX3D.wx.pts.visible=true; res(); } };
     FX3D.jobs.add(job); fx3dKick(); }); }
+/* พัก/กลับมาแสดงหิมะ/ฝน 3D โดยไม่ทำลาย shader/geometry (ไม่เสียเวลา compile GLSL ใหม่ตอนสลับโหมด) */
+function fx3dWeatherPause(paused){ if(!FX3D.wx) return; FX3D.wx.paused=!!paused;
+  if(paused){ FX3D.wx.pts.visible=false; FX3D.jobs.delete(FX3D.wx.job); if(!FX3D.jobs.size) fx3dShow(false); }
+  else { if(!FX3D.flying) FX3D.wx.pts.visible=true; FX3D.jobs.add(FX3D.wx.job); fx3dKick(); } }
 /* 2) หิมะ/ฝน มีมิติ (kind: 'snow' | 'rain' | 'storm' | null=ปิด) */
 function fx3dWeather(kind){ if(!FX3D.ready) return false; const T=FX3D.T, S=FX3D.scene;
-  if(FX3D.wx){ FX3D.jobs.delete(FX3D.wx.job); S.remove(FX3D.wx.pts); FX3D.wx.pts.geometry.dispose(); const m=FX3D.wx.pts.material; if(m.uniforms&&m.uniforms.map&&m.uniforms.map.value) m.uniforms.map.value.dispose(); if(m.map) m.map.dispose(); m.dispose(); FX3D.wx=null; }
+  if(kind&&FX3D.wx&&FX3D.wx.kind===kind){ fx3dWeatherPause(false); return true; }
+  if(FX3D.wx){ FX3D.jobs.delete(FX3D.wx.job); S.remove(FX3D.wx.pts); FX3D.wx.pts.geometry.dispose(); const m=FX3D.wx.pts.material; if(m.uniforms&&m.uniforms.map&&m.uniforms.map.value) m.uniforms.map.value.dispose(); if(m.map) m.map.dispose(); m.dispose(); FX3D.wx=null; if(!FX3D.jobs.size) fx3dShow(false); }
   if(!kind) return true;
-  const snow=kind==='snow', n=Math.round((innerWidth<700?.4:.85)*(snow?1400:kind==='storm'?2600:1700)), pos=new Float32Array(n*3), vel=new Float32Array(n);
+  const w=fxW(), h=fxH();
+  const snow=kind==='snow', n=Math.round((w<700?.4:.85)*(snow?1400:kind==='storm'?2600:1700)), pos=new Float32Array(n*3), vel=new Float32Array(n);
   const W=40, H=26, D=30; for(let i=0;i<n;i++){ pos[i*3]=(Math.random()-.5)*W; pos[i*3+1]=(Math.random()-.5)*H; pos[i*3+2]=-Math.random()*D; vel[i]=snow?.6+Math.random()*1.2:9+Math.random()*7; }
   const geo=new T.BufferGeometry(); geo.setAttribute('position',new T.BufferAttribute(pos,3)); geo.setAttribute('aVel',new T.BufferAttribute(vel,1)); geo.setAttribute('aSeed',new T.BufferAttribute(Float32Array.from({length:n},(_,i)=>i),1));
   const c=document.createElement('canvas'); c.width=c.height=32; const g=c.getContext('2d');
@@ -65,7 +73,7 @@ function fx3dWeather(kind){ if(!FX3D.ready) return false; const T=FX3D.T, S=FX3D
   else { g.strokeStyle='rgba(200,225,255,.9)'; g.lineWidth=2.4; g.beginPath(); g.moveTo(17,1); g.lineTo(15,31); g.stroke(); }
   const tex=new T.CanvasTexture(c);
   // การ์ดจอคำนวณตำแหน่งทุกเม็ดเอง (shader) — CPU ส่งแค่เวลา + ระยะที่กล้องเลื่อน (เดิมวนหลายพันเม็ดทุกเฟรมบน CPU)
-  const U={map:{value:tex},uT:{value:0},uOff:{value:new T.Vector2(0,0)},uSize:{value:(snow?.32:.55)*innerHeight*.5*FX3D.r.getPixelRatio()},uOp:{value:snow?.95:.6},uSnow:{value:snow?1:0},uW:{value:W},uH:{value:H},uD:{value:D}};
+  const U={map:{value:tex},uT:{value:0},uOff:{value:new T.Vector2(0,0)},uSize:{value:(snow?.32:.55)*h*.5*FX3D.r.getPixelRatio()},uOp:{value:snow?.95:.6},uSnow:{value:snow?1:0},uW:{value:W},uH:{value:H},uD:{value:D}};
   const mat=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,
     vertexShader:'attribute float aVel; attribute float aSeed; uniform float uT,uSize,uSnow,uW,uH,uD; uniform vec2 uOff;'
       +'void main(){ vec3 p=position; float depth=1.0+p.z/uD*0.7;'
@@ -80,9 +88,9 @@ function fx3dWeather(kind){ if(!FX3D.ready) return false; const T=FX3D.T, S=FX3D
       return true; }};
   FX3D.wx={pts,job,kind}; FX3D.jobs.add(job); fx3dKick(); return true; }
 /* 3) พลุกระดาษ 3 มิติ ที่จุดบนจอ (x,y เป็นพิกเซล) */
-function fx3dConfetti(x,y,n){ if(window.LITE) return false; if(typeof sfx==='function') sfx('pop'); if(!FX3D.ready) return false; const T=FX3D.T, S=FX3D.scene, cam=FX3D.cam; n=n||(innerWidth<700?90:160);
+function fx3dConfetti(x,y,n){ if(window.LITE) return false; if(typeof sfx==='function') sfx('pop'); if(!FX3D.ready) return false; const T=FX3D.T, S=FX3D.scene, cam=FX3D.cam, w=fxW(), h=fxH(); n=n||(w<700?90:160);
   cam.position.set(0,0,10); cam.rotation.set(0,0,0); cam.updateMatrixWorld();
-  const v=new T.Vector3((x/innerWidth)*2-1,-(y/innerHeight)*2+1,.5).unproject(cam), dir=v.sub(cam.position).normalize(), o=cam.position.clone().add(dir.multiplyScalar(10/Math.abs(dir.z)*.9));
+  const v=new T.Vector3((x/w)*2-1,-(y/h)*2+1,.5).unproject(cam), dir=v.sub(cam.position).normalize(), o=cam.position.clone().add(dir.multiplyScalar(10/Math.abs(dir.z)*.9));
   const geo=new T.PlaneGeometry(.22,.12), mat=new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true}); const mesh=new T.InstancedMesh(geo,mat,n);
   const cols=[0xffd23f,0xff5c7a,0x5fa2f5,0x3fd07a,0xc27df0,0xff8a3a].map(c=>new T.Color(c)), P=[], d=new T.Object3D();
   for(let i=0;i<n;i++){ const a=Math.random()*6.28, sp=4+Math.random()*6; P.push({p:o.clone(),v:new T.Vector3(Math.cos(a)*sp*.7,4+Math.random()*7,(Math.random()-.5)*4),r:new T.Euler(Math.random()*6,Math.random()*6,0),w:new T.Vector3(Math.random()*9,Math.random()*9,Math.random()*4)}); mesh.setColorAt(i,cols[i%cols.length]); }
@@ -90,5 +98,14 @@ function fx3dConfetti(x,y,n){ if(window.LITE) return false; if(typeof sfx==='fun
   const job={step:(dt)=>{ t+=dt; P.forEach((q,i)=>{ q.v.y-=9.5*dt; q.v.multiplyScalar(1-1.6*dt); q.p.addScaledVector(q.v,dt); q.r.x+=q.w.x*dt; q.r.y+=q.w.y*dt; q.r.z+=q.w.z*dt; d.position.copy(q.p); d.rotation.copy(q.r); d.updateMatrix(); mesh.setMatrixAt(i,d.matrix); });
       mesh.instanceMatrix.needsUpdate=true; mat.opacity=Math.max(0,Math.min(1,(2.6-t)/.6)); return t<2.6; }, done:()=>{ S.remove(mesh); geo.dispose(); mat.dispose(); mesh.dispose(); }};
   FX3D.jobs.add(job); fx3dKick(); return true; }
-// โหลดล่วงหน้าตอนเครื่องว่าง (ครั้งแรกที่ใช้จะได้ไม่ต้องรอ)
-(window.requestIdleCallback||setTimeout)(()=>fx3dLoad(),{timeout:4000});
+// โหลดล่วงหน้าหลัง First Paint + ctBuild เสร็จ (ไม่แข่งกับ main thread ตอนเปิดหน้าแรก)
+function fx3dDefer(){ if(window.LITE||window.LOWEND) return Promise.resolve(null);
+  if(FX3D.p) return FX3D.p;
+  if(FX3D._dp) return FX3D._dp;
+  FX3D._dp=new Promise(res=>{
+    let done=false;
+    const go=()=>{ if(done) return; done=true; const ric=window.requestIdleCallback||(f=>setTimeout(f,300)); requestAnimationFrame(()=>ric(()=>fx3dLoad().then(res),{timeout:2500})); };
+    if((typeof CT!=='undefined'&&CT.ready)||/[?&]svg=1/.test(location.search)) setTimeout(go,400);
+    else { addEventListener('ct-ready',()=>setTimeout(go,500),{once:true}); setTimeout(go,4500); }
+  });
+  return FX3D._dp; }

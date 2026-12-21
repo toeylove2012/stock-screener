@@ -318,9 +318,10 @@ const dt = new Date(J.updated_at);
 document.querySelector('.stamp').textContent = 'อัปเดตล่าสุด '+dt.toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'})+' · แหล่งที่มา Yahoo Finance · ข้อมูลหลังตลาดปิด ไม่ใช่เรียลไทม์';
 const $ = s => document.querySelector(s);
 const med = a => { a = a.filter(x => x != null && isFinite(x)).sort((x,y)=>x-y); if(!a.length) return null; const m=a.length>>1; return a.length%2?a[m]:(a[m-1]+a[m])/2; };
-const fmt = (v,d=1,suf='') => v==null||!isFinite(v) ? '—' : v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})+suf;
+const NF_EN = [0,1,2,3].map(d => new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}));
+const fmt = (v,d=1,suf='') => v==null||!isFinite(v) ? '—' : (NF_EN[d]||(NF_EN[d]=new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}))).format(v)+suf;
 const money = b => b==null ? '—' : b>=1000 ? '$'+(b/1000).toFixed(2)+'T' : '$'+b.toFixed(0)+'B';
-const price = v => v==null ? '—' : '$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const price = v => v==null ? '—' : '$'+NF_EN[2].format(v);
 
 /* ---- derive ---- */
 DATA.forEach(d=>{
@@ -466,7 +467,8 @@ chipRow($('#fSize'),'size',SIZES.map(s=>[s,DATA.filter(d=>d.size===s).length]).f
   Object.keys(ICTF).forEach(k=>{ const b=document.createElement('button'); b.type='button'; b.className='chip'; b.setAttribute('aria-pressed','false'); b.dataset.v=k; b.title=ICTF[k][2];
     b.innerHTML=ICTF[k][0]+'<span class="c">'+DATA.filter(ICTF[k][1]).length+'</span>';
     b.onclick=()=>{ S.ict.has(k)?S.ict.delete(k):S.ict.add(k); preset=null; render(); }; el.appendChild(b); }); })();
-NUMF.forEach(([id])=>{ $('#'+id).addEventListener('input',e=>{ const v=e.target.value; S[id]=v===''?null:parseFloat(v); preset=null; render(); }); });
+let _debT=0; const renderDeb=()=>{ clearTimeout(_debT); _debT=setTimeout(render,120); };
+NUMF.forEach(([id])=>{ $('#'+id).addEventListener('input',e=>{ const v=e.target.value; S[id]=v===''?null:parseFloat(v); preset=null; renderDeb(); }); });
 /* 🛡️ ตัวกรองด่านรับ: สร้างหลังโหลด data/levels.json */
 if(window.LVL) LVL.load().then(()=>{ const el=$('#fSup'); if(!el) return; el.innerHTML='';
   Object.keys(LVL.SUPST).forEach(k=>{ const m=LVL.SUPST[k], b=document.createElement('button'); b.type='button'; b.className='chip'; b.dataset.v=k; b.title=m[2]; b.setAttribute('aria-pressed','false');
@@ -476,10 +478,10 @@ if(window.LVL) LVL.load().then(()=>{ const el=$('#fSup'); if(!el) return; el.inn
     const b=document.createElement('button'); b.type='button'; b.className='chip'; b.dataset.v=k; b.setAttribute('aria-pressed','false'); b.innerHTML=lab+'<span class="c">'+DATA.filter(f).length+'</span>';
     b.onclick=()=>{ S.sc=S.sc||new Set(); S.sc.has(k)?S.sc.delete(k):S.sc.add(k); preset=null; render(); }; sc.appendChild(b); }); }
   render(); });
-$('#q').addEventListener('input',e=>{S.q=e.target.value.trim();render();});
+$('#q').addEventListener('input',e=>{S.q=e.target.value.trim();renderDeb();});
 $('#grp').addEventListener('change',e=>{grp=e.target.value;render();});
 $('#onlyW').onclick=()=>{S.onlyW=!S.onlyW;render();};
-$('#resetF').onclick=()=>{S=blank();preset=null;$('#q').value='';render();};
+$('#resetF').onclick=()=>{clearTimeout(_debT);S=blank();preset=null;$('#q').value='';render();};
 $('#toggleF').onclick=()=>{ $('#filters').classList.toggle('collapsed'); syncTgl(); };
 function syncTgl(){ const c=$('#filters').classList.contains('collapsed'); $('#toggleF').textContent=c?'แสดง ▾':'ซ่อน ▴'; $('#toggleF').setAttribute('aria-expanded',!c); }
 function applyMobile(){ const m = matchMedia('(max-width:900px)').matches; $('#toggleF').style.display = m?'':'none'; if(!m) $('#filters').classList.remove('collapsed'); else if(!applyMobile.done){ $('#filters').classList.add('collapsed'); } applyMobile.done=true; syncTgl(); }
@@ -580,14 +582,22 @@ $('#scrim').onclick=()=>closeD();
 
 /* ---- detail ---- */
 let cur=null, lastFocus=null;
-function pct(f,d){ const arr=DATA.map(f).filter(x=>x!=null&&isFinite(x)).sort((a,b)=>a-b); const v=f(d); if(v==null||!arr.length) return null; const below=arr.filter(x=>x<v).length; return {p:below/Math.max(arr.length-1,1)*100, med:med(arr), lo:arr[0], hi:arr[arr.length-1], rank:arr.length-below, n:arr.length}; }
-function meter(label,f,d,fm){ const v=f(d); const p=pct(f,d); const val = fm(v);
+const PCT_CACHE=new Map();
+function pctArr(key,f){ let c=PCT_CACHE.get(key); if(c) return c;
+  const arr=DATA.map(f).filter(x=>x!=null&&isFinite(x)).sort((a,b)=>a-b);
+  const m=arr.length?((arr.length%2)?arr[arr.length>>1]:(arr[(arr.length>>1)-1]+arr[arr.length>>1])/2):null;
+  c={arr,med:m,lo:arr[0],hi:arr[arr.length-1],n:arr.length}; PCT_CACHE.set(key,c); return c; }
+function pct(f,d,key){ const fn=typeof f==='string'?(x=>x[f]):f, k=key||(typeof f==='string'?f:f);
+  const c=pctArr(k,fn), v=fn(d); if(v==null||!c.n) return null;
+  let lo=0, hi=c.n; while(lo<hi){ const m=(lo+hi)>>1; if(c.arr[m]<v) lo=m+1; else hi=m; }
+  const below=lo; return {p:below/Math.max(c.n-1,1)*100, med:c.med, lo:c.lo, hi:c.hi, rank:c.n-below, n:c.n}; }
+function meter(label,f,d,fm){ const fn=typeof f==='string'?(x=>x[f]):f; const v=fn(d); const p=pct(f,d); const val = fm(v);
   let bar='';
   if(p){ const span=p.hi-p.lo||1; const pos=Math.min(100,Math.max(0,(v-p.lo)/span*100)); const mp=Math.min(100,Math.max(0,(p.med-p.lo)/span*100)); bar='<div class="meter" title="เทียบกับหุ้นทั้งรายการ (ขีด = มัธยฐาน)"><i style="width:'+pos+'%"></i><u style="left:'+mp+'%"></u></div>'; }
   return '<div class="m"><div class="t"><span>'+label+'</span><span class="num">'+val+'</span></div>'+bar+'</div>'; }
 function openD(t){
   const d=DATA.find(x=>x.t===t); if(!d) return; disposeChart(); cur=t; lastFocus=document.activeElement;
-  const sp = pct(x=>x.score,d);
+  const sp = pct('score',d);
   const scoreBox = d.score!=null
    ? '<div class="scorebox"><div class="big num">'+fmt(d.score,1)+' <span class="pill '+scoreClass(d.score)+'">'+scoreLabel(d.score)+'</span></div>'
      +'<div class="eq num">EV ÷ กำไรขั้นต้น = '+fmt(d.evgp,1)+' เท่า<br>โตรายได้ + FCF margin = '+fmt(d.g,1)+'% + '+fmt(d.fm,1)+'% = '+fmt(d.denom*100,1)+'%<br>'+fmt(d.evgp,1)+' ÷ '+fmt(d.denom,3)+' = '+fmt(d.score,1)+(sp?' · ถูกเป็นอันดับที่ '+sp.rank+' จาก '+sp.n+' ตัวที่คำนวณได้':'')+'</div></div>'
@@ -610,27 +620,27 @@ function openD(t){
    +ictBox(d)
    +'<div class="sec"><h3>คะแนนตามสูตร (ต่ำ = ถูกเมื่อเทียบกับการเติบโต)</h3>'+scoreBox+'</div>'
    +'<div class="sec"><h3>มูลค่า</h3><div class="grid2">'
-     +M('มูลค่าตลาด',x=>x.mc,money)+M('EV',x=>x.ev,money)
-     +M('P/E (ย้อนหลัง)',x=>x.pe,v=>fmt(v,1))+M('Forward P/E',x=>x.fpe,v=>fmt(v,1))
-     +M('PEG',x=>x.peg,v=>fmt(v,2))+M('P/S',x=>x.ps,v=>fmt(v,1))
-     +M('EV/EBITDA',x=>x.eve,v=>fmt(v,1))+M('EV ÷ กำไรขั้นต้น',x=>x.evgp,v=>fmt(v,1))
+     +M('มูลค่าตลาด','mc',money)+M('EV','ev',money)
+     +M('P/E (ย้อนหลัง)','pe',v=>fmt(v,1))+M('Forward P/E','fpe',v=>fmt(v,1))
+     +M('PEG','peg',v=>fmt(v,2))+M('P/S','ps',v=>fmt(v,1))
+     +M('EV/EBITDA','eve',v=>fmt(v,1))+M('EV ÷ กำไรขั้นต้น','evgp',v=>fmt(v,1))
    +'</div></div>'
    +'<div class="sec"><h3>การเติบโตและกำไร</h3><div class="grid2">'
-     +M('รายได้ 12 เดือน',x=>x.rev,money)+M('โตรายได้ (YoY)',x=>x.g,v=>fmt(v,1,'%'))
-     +M('Gross margin',x=>x.gm,v=>fmt(v,1,'%'))+M('Operating margin',x=>x.om,v=>fmt(v,1,'%'))
-     +M('Net margin',x=>x.nm,v=>fmt(v,1,'%'))+M('FCF 12 เดือน',x=>x.fcf,v=>v==null?'—':(v<0?'-':'')+money(Math.abs(v)))
-     +M('FCF margin',x=>x.fm,v=>fmt(v,1,'%'))
+     +M('รายได้ 12 เดือน','rev',money)+M('โตรายได้ (YoY)','g',v=>fmt(v,1,'%'))
+     +M('Gross margin','gm',v=>fmt(v,1,'%'))+M('Operating margin','om',v=>fmt(v,1,'%'))
+     +M('Net margin','nm',v=>fmt(v,1,'%'))+M('FCF 12 เดือน','fcf',v=>v==null?'—':(v<0?'-':'')+money(Math.abs(v)))
+     +M('FCF margin','fm',v=>fmt(v,1,'%'))
    +'</div></div>'
    +'<div class="sec"><h3>ผลตอบแทนและความเสี่ยง</h3><div class="grid2">'
-     +M('ปันผล',x=>x.div,v=>fmt(v,2,'%'))+M('ROE',x=>x.roe,v=>fmt(v,1,'%'))
-     +M('หนี้ต่อทุน (D/E)',x=>x.de,v=>fmt(v,2))
+     +M('ปันผล','div',v=>fmt(v,2,'%'))+M('ROE','roe',v=>fmt(v,1,'%'))
+     +M('หนี้ต่อทุน (D/E)','de',v=>fmt(v,2))
    +'</div></div>'
    +(d.fl.length?'<div class="warnbox">⚠ '+d.fl.join('<br>⚠ ')+'</div>':'')
    +'<p class="help">แถบสีเทียบตำแหน่งกับหุ้นทั้ง '+DATA.length+' ตัวในรายการ ขีดดำคือมัธยฐาน</p>'
    +'<div class="dfoot"><button type="button" class="dfb" data-star="'+d.t+'" aria-pressed="'+W.has(d.t)+'">'+(W.has(d.t)?'★ ติดดาวแล้ว':'☆ ติดดาว')+'</button><a class="dfb" href="home.html">🏡 ดูในหมู่บ้าน</a><button type="button" class="dfb" id="xd2">✕ ปิด</button></div>';
   $('#drawer').classList.add('on'); { const x2=$('#xd2'); if(x2) x2.onclick=closeD; } if(window.SVNAV&&!$('#drawer').dataset.sw){ $('#drawer').dataset.sw=1; SVNAV.dragClose($('#drawer'),()=>closeD()); } $('#scrim').classList.add('on'); $('#drawer').setAttribute('aria-hidden','false');
   document.querySelectorAll('#drawer [data-rel]').forEach(a=>a.onclick=e=>{ e.preventDefault(); openD(a.dataset.rel); });
-  $('#xd').onclick=closeD; $('#xd').focus(); if(window.LVL) LVL.load().then(()=>{ const b=document.getElementById('lvsec'); if(b&&cur===d.t) b.innerHTML=LVL.scaleHTML(d.t)+LVL.supHTML(d.t,d.px); }); initChart(d); loadNews(d.t).then(n=>{ const b=document.getElementById('newsbox'); if(b&&cur===d.t){ b.className=''; b.innerHTML=newsListHTML(n,6); } });
+  $('#xd').onclick=closeD; requestAnimationFrame(()=>{ const x=$('#xd'); if(x&&$('#drawer').classList.contains('on')) x.focus({preventScroll:true}); }); if(window.LVL) LVL.load().then(()=>{ const b=document.getElementById('lvsec'); if(b&&cur===d.t) b.innerHTML=LVL.scaleHTML(d.t)+LVL.supHTML(d.t,d.px); }); initChart(d); loadNews(d.t).then(n=>{ const b=document.getElementById('newsbox'); if(b&&cur===d.t){ b.className=''; b.innerHTML=newsListHTML(n,6); } });
 }
 function closeD(){ disposeChart(); $('#drawer').classList.remove('on'); $('#scrim').classList.remove('on'); $('#drawer').setAttribute('aria-hidden','true'); cur=null; if(lastFocus&&lastFocus.focus) try{lastFocus.focus();}catch(e){} }
 
