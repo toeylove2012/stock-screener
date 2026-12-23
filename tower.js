@@ -26,8 +26,11 @@ const ACT={morning:['☕ ชงกาแฟ','🥐 มื้อเช้า','�
 const TALK={up:[['วันนี้เขียวสวยเลย 🎉','ฉลองกันไหม 🍰'],['ขึ้นแรงมาก 🚀','อย่าเพิ่งลอยนะ 😆']],dn:[['แดงอีกแล้ว 😢','เดี๋ยวก็ฟื้น 🤝'],['ใจไม่ดีเลย 😵','กอดหน่อย 🫂']],
   any:[['กาแฟไหม ☕','เอาสักแก้ว 😋'],['ข่าวเช้านี้เห็นยัง 📰','เห็นแล้ว ตื่นเต้น 👀'],['ลิฟต์ช้าจัง 😅','ตึกเราดังนะ 😂'],['ห้องเธอสวยนะ ✨','ขอบใจ แต่งเองเลย 🪴']]};
 
+/* บทพูดตามนิสัยหุ้น (towertalk.js) · ไม่มีไฟล์ = ใช้บทสั้นในไฟล์นี้ */
+function line(d,cat,o){ const TT=window.TOWER_TALK, ty=TT&&window.towerType?towerType(d):null, P=ty&&TT[ty]&&TT[ty][cat];
+  if(!P||!P.length) return null; return pick(P).replace(/\{t\}/g,d.t).replace(/\{o\}/g,o?o.t:'เพื่อน'); }
 let T=null, GEN=0;
-const alive=g=>T&&g===GEN&&T.root.isConnected&&!document.hidden&&T.root.offsetParent!==null;
+const alive=g=>T&&g===GEN&&T.root.isConnected&&!document.hidden&&T.root.getClientRects().length>0;
 
 function css(){ if(document.getElementById('twcss')) return; const s=document.createElement('style'); s.id='twcss'; s.textContent=`
 html.tower-on #world{display:none}html.tower-on #foot{display:none!important}
@@ -67,7 +70,7 @@ html.tower-on #world{display:none}html.tower-on #foot{display:none!important}
 .tw-ch.flip.walk svg{animation-name:twbobf}
 @keyframes twbob{from{transform:translateY(0)}to{transform:translateY(-4px)}}@keyframes twbobf{from{transform:scaleX(-1) translateY(0)}to{transform:scaleX(-1) translateY(-4px)}}
 .tw-ch.gone{opacity:0;pointer-events:none}
-.tw-bb{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:2px;background:#fff;border-radius:12px;padding:3px 8px;font:700 11.5px/1.35 system-ui,sans-serif;color:#26324a;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.18);animation:twpop .25s ease-out}
+.tw-bb{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:2px;background:#fff;border-radius:12px;padding:3px 8px;font:700 11.5px/1.35 system-ui,sans-serif;color:#26324a;white-space:normal;width:max-content;max-width:min(170px,52vw);text-align:center;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.18);animation:twpop .25s ease-out}
 .tw-bb:after{content:'';position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:#fff}
 @keyframes twpop{from{transform:translateX(-50%) scale(.6);opacity:0}}
 .tw-ch.flip .tw-bb{transform:translateX(-50%)}
@@ -130,7 +133,8 @@ async function life(c,g){
     if(c.guest){ if(r<.5) await walk(c,c.x+rnd(-40,40)); else say(c,pick(['รอห้องว่างอยู่ 🧳','ตึกนี้น่าอยู่จัง ✨','ซื้อฉันสิ 🥺','แค่แวะมาดู 👀'])); }
     else if(ph==='night'&&r<.7){ say(c,'💤',3200); }
     else if(r<.55){ const [a,b]=sideRange(c.home.side); await walk(c,roomX(c.home.side,a,b)); }
-    else if(r<.75){ say(c,mktOpen()&&r<.65?'💻 ตลาดเปิดแล้ว!':pick(ACT[ph])); }
+    else if(r<.75){ const ch=c.d.chg, cat=mktOpen()&&r<.6?'open':ch>=2&&r<.68?'up':ch<=-2&&r<.68?'dn':r<.7?'idle':null;
+      say(c,(cat&&line(c.d,cat))||(cat==='open'?'💻 ตลาดเปิดแล้ว!':pick(ACT[ph])),3200); }
     else await visit(c,g);
   }catch(e){}
   if(g===GEN) setTimeout(()=>life(c,g),rnd(2200,5200)); }
@@ -143,7 +147,8 @@ async function visit(c,g){
     if(!alive(g)) return;
     const tx=o.x+(o.home.side==='l'?T.CW*.9:-T.CW*.9); await walk(c,tx); c.el.classList.toggle('flip',o.x<c.x); o.el.classList.toggle('flip',c.x<o.x);
     const k=(c.d.chg>=1.5&&o.d.chg>=0)?'up':(c.d.chg<=-1.5)?'dn':'any', P=pick(TALK[k]);
-    say(c,P[0],2400); await wait(2000); say(o,P[1],2400); await wait(2600);
+    const a1=(k==='any'||Math.random()<.4)&&line(c.d,'chat',o.d)||(k!=='any'&&line(c.d,k))||P[0], a2=line(o.d,'reply',c.d)||P[1];
+    say(c,a1,2900); await wait(2400); say(o,a2,2900); await wait(3000);
     await walk(c,shaftX()); if(c.fl!==c.home.fl) await ride(c,c.home.fl);
     const [a,b]=sideRange(c.home.side); await walk(c,roomX(c.home.side,a,b));
   } finally { c.busy=false; o.busy=false; } }
