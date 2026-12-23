@@ -509,9 +509,9 @@ async function openFriends(){ const share=String(LSget('share','0'))==='1', uid=
    +(uid?'<div style="display:flex;gap:8px;align-items:center;background:var(--sv-accent-2);border-radius:14px;padding:9px 12px;margin-bottom:8px"><div style="flex:1"><small style="color:var(--sv-muted);font-size:11.5px">รหัสเพื่อนของคุณ</small><div style="font-size:22px;font-weight:900;letter-spacing:3px">'+code+'</div></div><button class="btn alt" id="cpc" style="padding:8px 10px">📋 คัดลอก</button><button class="btn" id="lns" style="padding:8px 10px;background:var(--sv-accent)">LINE</button></div>'
       +'<label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin:0 0 8px"><input type="checkbox" id="shr" '+(share?'checked':'')+'> เปิดให้เพื่อนเข้ามาดูบ้านฉันได้ (ต้องเปิด เพื่อนถึงจะเพิ่มคุณได้)</label>'
       +'<div style="display:flex;gap:6px;margin-bottom:10px"><input id="fci" maxlength="6" placeholder="ใส่รหัสเพื่อน เช่น K7Q2MX" style="flex:1;font:inherit;font-size:15px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:9px 12px;border-radius:12px;border:2px solid #dde1ea"><button class="btn" id="fca" style="padding:8px 12px;white-space:nowrap">➕ เพิ่ม</button></div>'
-     :'<p style="font-size:13.5px;background:#fff6dc;border-radius:10px;padding:8px 10px">เข้าสู่ระบบด้วย Google ก่อน ถึงจะเพิ่มเพื่อน ไปบ้านเพื่อน และร่วมลีกได้</p>')
+     :'<p style="font-size:13.5px;background:#fff6dc;border-radius:10px;padding:8px 10px">เข้าสู่ระบบก่อน ถึงจะเพิ่มเพื่อน ไปบ้านเพื่อน และร่วมลีกได้<button type="button" class="btn" id="frLogin" style="display:block;width:100%;margin-top:8px">เข้าสู่ระบบด้วย Google</button></p>')
    +'<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:14px">🏡 เพื่อนบ้าน & ลีก</b><small style="color:#7a8396;font-size:11px">แตะเพื่อนเพื่อไปเยี่ยมบ้าน</small></div><div id="lg" style="margin-top:6px"><div style="font-size:12px;opacity:.7">กำลังโหลด…</div></div>'
-   +'<div class="acts"><button class="btn alt" id="px">ปิด</button></div></div>'; $('#modal').classList.add('on'); $('#px').onclick=closeP;
+   +'<div class="acts"><button class="btn alt" id="px">ปิด</button></div></div>'; $('#modal').classList.add('on'); $('#px').onclick=closeP; { const fl=$('#frLogin'); if(fl) fl.onclick=()=>window.SBLOGIN&&SBLOGIN(); }
   const s=$('#shr'); if(s) s.onchange=()=>{ LSset('share',s.checked?'1':'0'); xToast(s.checked?'🔓 เพื่อนดูบ้านคุณได้แล้ว':'🔒 ปิดการแชร์บ้านแล้ว'); };
   const ensureShare=()=>{ if(String(LSget('share','0'))!=='1'){ LSset('share','1'); if(s) s.checked=true; } };
   const msg='มาเป็นเพื่อนบ้านกันในหมู่บ้านหุ้น! รหัสเพื่อนของฉัน: '+code+' หรือกดลิงก์นี้ '+shareLink('friend='+uid);
@@ -1908,7 +1908,7 @@ function openPhone(page){ feedData(); if(/^(feed|feedmine|post:|tag:|prof:|likes
   } else { const snd=typeof SND!=='undefined'?SND.mode:'off', ab=document.getElementById('authBtn');
     const row=(id,e,t,v)=>'<button type="button" class="phrow" data-s="'+id+'"><span>'+e+'</span><b>'+t+'</b><small>'+v+'</small><i>›</i></button>';
     scr.innerHTML=bar+'<div class="phset"><button type="button" class="phback">‹ หน้าหลัก</button><h3>⚙️ ตั้งค่า</h3>'
-      +row('acct','👤','บัญชี Google',ab?(window.SB_USER?ab.textContent.trim()+' · แตะเพื่อออก':'ยังไม่ได้เข้าสู่ระบบ'):'—')
+      +(window.SB_USER?row('acct','👤','บัญชี Google',ab?ab.textContent.trim()+' · แตะเพื่อออก':'เข้าสู่ระบบแล้ว'):row('acct','👤','เข้าสู่ระบบด้วย Google','เก็บพอร์ตและหุ้นติดดาวไว้ใช้ได้ทุกเครื่อง'))
       +row('sound',snd==='off'?'🔇':snd==='all'?'🎵':'🔉','เสียง',snd==='off'?'ปิด':snd==='all'?'เสียง+เพลง':'เสียงกดเท่านั้น')
       +row('lang','🌐','ภาษาข่าว',(typeof NEWS_LANG!=='undefined'&&NEWS_LANG==='en')?'English':'ไทย (แปลอัตโนมัติ)')
       +row('notify','🔔','แจ้งเตือนนอกแอป',window.PWA&&PWA.notifyOn&&PWA.notifyOn()?'เปิดอยู่':'ปิด')
@@ -1918,7 +1918,7 @@ function openPhone(page){ feedData(); if(/^(feed|feedmine|post:|tag:|prof:|likes
       +row('undis','🔁','แสดงแจ้งเตือนที่ล้างไปแล้ว','วันนี้')+'</div>';
     scr.querySelector('.phback').onclick=()=>openPhone('home');
     scr.querySelectorAll('.phrow').forEach(b=>b.onclick=()=>{ const k=b.dataset.s;
-      if(k==='acct'){ const ab=document.getElementById('authBtn'); if(!ab) return; if(window.SB_USER&&!b.dataset.sure){ b.dataset.sure='1'; b.querySelector('small').textContent='แตะอีกครั้งเพื่อออกจากระบบ'; return; } if(window.SB_USER) ab.dataset.sure='1'; ab.click(); setTimeout(()=>openPhone('set'),400); return; }
+      if(k==='acct'){ if(!window.SB_USER){ if(window.SBLOGIN) SBLOGIN(); return; } if(!b.dataset.sure){ b.dataset.sure='1'; b.querySelector('small').textContent='แตะอีกครั้งเพื่อออกจากระบบ'; return; } SBLOGOUT(); return; }
       if(k==='undis'){ try{ localStorage.removeItem('phDis'); }catch(e){} phoneBadge(); openPhone('notes'); return; }
       if(k==='big'){ window.UIBig&&UIBig.toggle(); openPhone('set'); return; }
       if(k==='lite'){ window.LITE=!window.LITE; document.documentElement.classList.toggle('lite',window.LITE); try{ localStorage.setItem('lite',window.LITE?'1':'0'); }catch(e){} openPhone('set'); return; }
@@ -2207,6 +2207,7 @@ setTimeout(()=>{ if(window.themePrime) themePrime(DATA); },8000);   // วัด
 /* มือถือรุ่นเริ่มต้น/โหมดประหยัด: หยุดแอนิเมชันวนซ้ำภายใน SVG ของตัวละครที่ยืนนิ่ง (เด้งตัว กะพริบตา ประกาย)
    trace: แอนิเมชันบนชิ้นส่วนใน SVG ไม่ถูกส่งไปทำบนการ์ดจอ ต้องคำนวณ layout + วาดใหม่ทุกเฟรม (ตัวการหลักของ layout ~57 ครั้ง/วิ ตอนเมืองนิ่ง) */
 const animLo=()=>document.documentElement.classList.toggle('anim-lo',!!(window.LITE||window.LOWEND)); animLo();
+addEventListener('sv-auth',()=>{ try{ if(phOn()&&document.querySelector('#phone .phscr').dataset.p==='set') openPhone('set'); }catch(e){} });   // สถานะบัญชีเปลี่ยน: อัปเดตหน้าตั้งค่าที่เปิดอยู่
 addEventListener('sv-lite',()=>{ animLo(); if(map==='city'&&CFX.on) setupWeather(); });   // โหมดประหยัดเปิด/ปิดกลางทาง: สลับอากาศครั้งเดียว
 /* บันทึกรหัสเพื่อนลงบัญชีอัตโนมัติหลังล็อกอิน เพื่อให้คนอื่นค้นเจอ */
 [4000,20000].forEach(ms=>setTimeout(()=>{ try{ const u=window.SB_USER&&window.SB_USER.id; if(u){ const c=friendCode(u); if(localStorage.getItem('fcode')!==JSON.stringify(c)&&localStorage.getItem('fcode')!==c) LSset('fcode',c); } }catch(e){} },ms));
