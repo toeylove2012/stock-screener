@@ -1,28 +1,34 @@
-/* tower.js — 🏢 ตึกของฉัน (มุมผ่าครึ่งตึก สีสดใส)
-   หุ้นที่ถือจริง = ลูกบ้าน มีห้องของตัวเอง (ประเภทห้องตามกลุ่มธุรกิจ, บรรยากาศตามราคาวันนี้)
-   ตัวละครเดินในห้อง ออกมากดลิฟต์ ขึ้นลงไปหาเพื่อน คุยกัน ทำกิจกรรมตามเวลาจริง
-   ล็อบบี้ = หุ้นที่ติดดาว (แขกรอเข้าพัก) · ขยับทุกอย่างด้วย transform (ลื่นบนมือถือรุ่นเล็ก) · หยุดเองเมื่อออกจากหน้านี้/สลับแท็บ */
+/* tower.js — 🏢 ตึกของฉัน (มุมผ่าครึ่งตึก สีสดใส) · ภาพห้องอยู่ใน towerart.js · บทพูดอยู่ใน towertalk.js
+   หุ้นที่ถือจริง = ลูกบ้าน มีห้องตามกลุ่มธุรกิจ · ห้องกว้างตามสัดส่วนในพอร์ต (≥25% ได้ห้องคู่) · บรรยากาศตามราคาวันนี้
+   ลิฟต์อยู่ริมซ้าย ตัวละครเดินผ่านประตูห้องไปขึ้นลิฟต์ หาเพื่อนชั้นอื่น แล้วคุยกัน
+   ยังไม่ถือหุ้น = เห็น "ตึกตัวอย่าง" ที่มีชีวิตเหมือนกัน · ล็อบบี้ = หุ้นที่ติดดาว
+   ขยับทุกอย่างด้วย transform · ชั้นที่อยู่นอกจอหยุดเล่น · หยุดเองเมื่อออกจากหน้านี้/สลับแท็บ */
 (function(){
 const SEC={
-  'เทคโนโลยี':{r:'แล็บเทค',w:'#d4ecff',f:'#8ec0f0',p:['💻','🖥️','🤖'],a:'#3d8bff'},
-  'การเงิน':{r:'ห้องนิรภัย',w:'#fff3c4',f:'#e9c46a',p:['💰','🏦','📈'],a:'#e0a100'},
-  'เฮลท์แคร์':{r:'คลินิก',w:'#dcfbef',f:'#8fdcbc',p:['🩺','💊','🧪'],a:'#16a37a'},
-  'อุตสาหกรรม':{r:'โรงช่าง',w:'#ffe3cc',f:'#f0a96b',p:['🔧','⚙️','🏗️'],a:'#e8742c'},
-  'สินค้าฟุ่มเฟือย':{r:'ร้านเท่',w:'#ffe0f0',f:'#f3a3c8',p:['🛍️','👟','🎧'],a:'#e0468a'},
-  'สินค้าจำเป็น':{r:'ครัว',w:'#fff1dc',f:'#f3c58b',p:['🍞','🥛','🛒'],a:'#d98a1f'},
-  'อสังหาริมทรัพย์':{r:'ออฟฟิศนายหน้า',w:'#ece3ff',f:'#bba3f0',p:['🏠','🔑','🪴'],a:'#7b55e0'},
-  'สาธารณูปโภค':{r:'ห้องไฟฟ้า',w:'#e6f7ff',f:'#9fd3ea',p:['💡','🔌','🚰'],a:'#1f98c9'},
-  'วัสดุ':{r:'ห้องแร่',w:'#efe8dc',f:'#c9b28c',p:['⛏️','🧱','💎'],a:'#9b7b45'},
-  'สื่อสาร':{r:'สตูดิโอ',w:'#ffe6e3',f:'#f2a59b',p:['🎙️','📡','🎬'],a:'#e0533f'},
-  'พลังงาน':{r:'ห้องเครื่องปั่นไฟ',w:'#fff0d6',f:'#f5b85c',p:['🛢️','⚡','🔋'],a:'#e07b00'}};
-const DEF={r:'ห้องพัก',w:'#fff0dd',f:'#e8c595',p:['🪴','📚','☕'],a:'#ff9f43'};
-const SKY={morning:['#ffe0b2','#a5dcff'],day:['#79c7ff','#d2f0ff'],evening:['#ff9e70','#ffd59a'],night:['#4a5bb0','#8f9be0']};
-const phase=()=>{ const h=new Date().getHours(); return h<6?'night':h<11?'morning':h<17?'day':h<20?'evening':'night'; };
-const mktOpen=()=>{ const n=new Date(), h=n.getHours()+n.getMinutes()/60, w=n.getDay(); return (h>=21.5&&w>=1&&w<=5)||(h<4&&w>=2&&w<=6); };   // ตลาดสหรัฐฯ ตามเวลาไทย (โดยประมาณ)
+  'เทคโนโลยี':{r:'แล็บเทค',w:'#d4ecff',f:'#8ec0f0',a:'#3d8bff'},
+  'การเงิน':{r:'ห้องนิรภัย',w:'#fff3c4',f:'#e9c46a',a:'#e0a100'},
+  'เฮลท์แคร์':{r:'คลินิก',w:'#dcfbef',f:'#8fdcbc',a:'#16a37a'},
+  'อุตสาหกรรม':{r:'โรงช่าง',w:'#ffe3cc',f:'#f0a96b',a:'#e8742c'},
+  'สินค้าฟุ่มเฟือย':{r:'ร้านเท่',w:'#ffe0f0',f:'#f3a3c8',a:'#e0468a'},
+  'สินค้าจำเป็น':{r:'ครัว',w:'#fff1dc',f:'#f3c58b',a:'#d98a1f'},
+  'อสังหาริมทรัพย์':{r:'ออฟฟิศนายหน้า',w:'#ece3ff',f:'#bba3f0',a:'#7b55e0'},
+  'สาธารณูปโภค':{r:'ห้องไฟฟ้า',w:'#e6f7ff',f:'#9fd3ea',a:'#1f98c9'},
+  'วัสดุ':{r:'ห้องแร่',w:'#efe8dc',f:'#c9b28c',a:'#9b7b45'},
+  'สื่อสาร':{r:'สตูดิโอ',w:'#ffe6e3',f:'#f2a59b',a:'#e0533f'},
+  'พลังงาน':{r:'ห้องเครื่องปั่นไฟ',w:'#fff0d6',f:'#f5b85c',a:'#e07b00'}};
+const DEF={r:'ห้องพัก',w:'#fff0dd',f:'#e8c595',a:'#ff9f43'};
+const SKY={morning:['#ffd9b0','#a9e2ff'],day:['#5cc0ff','#d4f3ff'],evening:['#ff8f7a','#ffd79a'],night:['#3a4bb0','#8c9bf0']};
+const FAR={morning:'#8fd0ee',day:'#8ed3f7',evening:'#f08f8f',night:'#2c3a94'};
+const hour=()=>typeof bkkHour==='function'?bkkHour():new Date().getHours();
+const phase=()=>{ const h=hour(); return h<5.5||h>=19?'night':h<10?'morning':h<16.8?'day':'evening'; };
+/* ตลาดหุ้นสหรัฐฯ: 9:30–16:00 เวลานิวยอร์ก (ปรับเวลาออมแสงเอง) เว้นเสาร์อาทิตย์และวันหยุด NYSE */
+const HOL=['2026-12-25','2027-01-01','2027-01-18','2027-02-15','2027-03-26','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-11-25','2027-12-24'], HALF=['2026-12-24','2027-11-26'];
+function mktOpen(now){ try{ const P={}; new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(now||new Date()).forEach(x=>P[x.type]=x.value);
+  const k=P.year+'-'+P.month+'-'+P.day, m=(+P.hour)*60+(+P.minute); return !/Sat|Sun/.test(P.weekday)&&!HOL.includes(k)&&m>=570&&m<(HALF.includes(k)?780:960); }catch(e){ return false; } }
 const pick=a=>a[Math.floor(Math.random()*a.length)], rnd=(a,b)=>a+Math.random()*(b-a);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const pct=v=>v==null||!isFinite(v)?'':(v>=0?'+':'')+(+v).toFixed(2)+'%';
-const ACT={morning:['☕ ชงกาแฟ','🥐 มื้อเช้า','🧘 ยืดเส้น'],day:['📊 ดูกราฟ','📞 ประชุม','📝 จดโน้ต'],evening:['🎮 เล่นเกม','📺 ดูซีรีส์','🍜 หาอะไรกิน'],night:['💤','💤','🌙 นอนไม่หลับ']};
+const num=v=>v!=null&&isFinite(v), pct=v=>num(v)?(v>=0?'+':'')+(+v).toFixed(2)+'%':'—';
+const ACT={morning:['☕ ชงกาแฟ','🥐 มื้อเช้า','🧘 ยืดเส้น'],day:['📊 ดูกราฟ','📞 ประชุม','📝 จดโน้ต'],evening:['🎮 เล่นเกม','📺 ดูซีรีส์','🍜 หาอะไรกิน'],night:['🍿 หนังรอบดึก','🎧 ฟังเพลง','🌙 ยังไม่ง่วง','🛁 แช่น้ำอุ่น']};
 const TALK={up:[['วันนี้เขียวสวยเลย 🎉','ฉลองกันไหม 🍰'],['ขึ้นแรงมาก 🚀','อย่าเพิ่งลอยนะ 😆']],dn:[['แดงอีกแล้ว 😢','เดี๋ยวก็ฟื้น 🤝'],['ใจไม่ดีเลย 😵','กอดหน่อย 🫂']],
   any:[['กาแฟไหม ☕','เอาสักแก้ว 😋'],['ข่าวเช้านี้เห็นยัง 📰','เห็นแล้ว ตื่นเต้น 👀'],['ลิฟต์ช้าจัง 😅','ตึกเราดังนะ 😂'],['ห้องเธอสวยนะ ✨','ขอบใจ แต่งเองเลย 🪴']]};
 
@@ -33,126 +39,130 @@ let T=null, GEN=0;
 const alive=g=>T&&g===GEN&&T.root.isConnected&&!document.hidden&&T.root.getClientRects().length>0;
 
 function css(){ if(document.getElementById('twcss')) return; const s=document.createElement('style'); s.id='twcss'; s.textContent=`
-html.tower-on #world{display:none}html.tower-on #foot{display:none!important}
-.tw-wrap{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;z-index:1;padding:150px 0 110px;box-sizing:border-box}
-.tw-cloud{position:absolute;font-size:46px;opacity:.85;pointer-events:none}
-.tw-bld{position:relative;margin:0 auto;width:min(94vw,980px);background:#fff;border-radius:18px 18px 6px 6px;box-shadow:0 10px 30px rgba(20,40,80,.25),0 0 0 5px #fff}
-.tw-roof{position:relative;height:74px;background:linear-gradient(#ff8fa3,#ff6b8b);border-radius:18px 18px 0 0;display:flex;align-items:center;justify-content:center;color:#fff;font:800 17px/1.2 system-ui,sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.15)}
-.tw-roof small{display:block;font-weight:600;font-size:11.5px;opacity:.9}.tw-roof .tw-flag{position:absolute;right:18px;top:-22px;font-size:26px}
-.tw-fl{position:relative;display:flex;height:var(--fh);border-top:6px solid #fff}
-.tw-rm{position:relative;flex:1 1 0;min-width:0;overflow:hidden;background:linear-gradient(var(--w),#fff 160%);cursor:pointer}
-.tw-rm:before{content:'';position:absolute;left:0;right:0;bottom:0;height:16px;background:var(--f);box-shadow:inset 0 3px 0 rgba(0,0,0,.08)}
-.tw-win{position:absolute;top:14px;left:12px;width:46px;height:40px;border:4px solid #fff;border-radius:8px;background:linear-gradient(var(--s1),var(--s2));box-shadow:0 2px 0 rgba(0,0,0,.08)}
-.tw-rm.r .tw-win{left:auto;right:12px}
-.tw-pr{position:absolute;bottom:12px;font-size:24px;line-height:1;pointer-events:none}
-.tw-lamp{position:absolute;top:0;width:2px;height:16px;background:#999}.tw-lamp:after{content:'';position:absolute;left:-9px;top:14px;width:20px;height:10px;border-radius:10px 10px 3px 3px;background:var(--a)}
-.tw-tag{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#fff;border-radius:999px;padding:2px 9px;font:800 11.5px/1.5 system-ui,sans-serif;color:#26324a;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.15)}
-.tw-tag i{font-style:normal;margin-left:4px}.tw-tag .u{color:#10a36b}.tw-tag .d{color:#e5484d}
-.tw-tag small{display:block;font-weight:600;font-size:10px;color:#6a7690;text-align:center;line-height:1.2}
-.tw-rm.up{box-shadow:inset 0 0 40px rgba(255,214,90,.55)}.tw-rm.dn{filter:saturate(.75) brightness(.93)}
-.tw-rm.dn .tw-win{background:linear-gradient(#8b98b5,#b9c3d6)}
-.tw-rm.tw-empty{background:repeating-linear-gradient(45deg,#eef3fb 0 12px,#e3eaf6 12px 24px);cursor:default}
-.tw-rm.tw-empty .tw-tag{color:#8a96ad;white-space:normal;text-align:center;max-width:88%}
-.tw-sh{position:relative;width:var(--sh);flex:none;background:linear-gradient(90deg,#d9dfeb,#eef2f8 50%,#d9dfeb)}
-.tw-sh:before{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:#c5ccda}
-.tw-door{position:absolute;bottom:0;left:6px;right:6px;height:62px;border:3px solid #b8c1d3;border-bottom:0;border-radius:6px 6px 0 0;background:rgba(255,255,255,.35)}
-.tw-lob{height:var(--lh);border-top:6px solid #fff;position:relative;background:linear-gradient(#fff6e8,#ffe9c9);overflow:hidden}
-.tw-lob:before{content:'';position:absolute;left:0;right:0;bottom:0;height:20px;background:repeating-linear-gradient(90deg,#f1cf9c 0 30px,#e9c189 30px 60px)}
-.tw-lob .tw-tag{top:10px}.tw-sofa{position:absolute;bottom:16px;height:26px;width:120px;border-radius:12px 12px 4px 4px;background:#ff9fb2;box-shadow:inset 0 -6px 0 rgba(0,0,0,.08)}
-.tw-ent{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:84px;height:76px;border:5px solid #fff;border-bottom:0;border-radius:40px 40px 0 0;background:linear-gradient(#bfe6ff,#e9f6ff)}
-.tw-car{position:absolute;top:0;width:calc(var(--sh) - 10px);height:66px;border-radius:7px;background:#ffd166;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform var(--ld,.9s) cubic-bezier(.45,.05,.35,1);will-change:transform;z-index:3}
-.tw-car:after{content:'';position:absolute;left:50%;top:6px;bottom:6px;width:2px;background:rgba(0,0,0,.15)}
-.tw-car.busy{background:#ffb347}
-.tw-ch{position:absolute;left:0;top:0;width:var(--cw);z-index:4;transition:transform var(--wd,1s) linear,opacity .3s;will-change:transform;cursor:pointer}
-.tw-ch svg{width:100%;height:auto;display:block;transform-origin:50% 100%}
-.tw-ch.flip svg{transform:scaleX(-1)}
-.tw-ch.walk svg{animation:twbob .38s ease-in-out infinite alternate}
-.tw-ch.flip.walk svg{animation-name:twbobf}
-@keyframes twbob{from{transform:translateY(0)}to{transform:translateY(-4px)}}@keyframes twbobf{from{transform:scaleX(-1) translateY(0)}to{transform:scaleX(-1) translateY(-4px)}}
-.tw-ch.gone{opacity:0;pointer-events:none}
-.tw-bb{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:2px;background:#fff;border-radius:12px;padding:3px 8px;font:700 11.5px/1.35 system-ui,sans-serif;color:#26324a;white-space:normal;width:max-content;max-width:min(170px,52vw);text-align:center;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.18);animation:twpop .25s ease-out}
-.tw-bb:after{content:'';position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:#fff}
-@keyframes twpop{from{transform:translateX(-50%) scale(.6);opacity:0}}
-.tw-ch.flip .tw-bb{transform:translateX(-50%)}
-.tw-help{margin:14px auto 0;width:min(94vw,980px);text-align:center;font:600 12px/1.5 system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
-@media (prefers-reduced-motion:reduce){.tw-ch,.tw-car{transition-duration:.01s!important}.tw-ch.walk svg{animation:none}}
+html.tower-on #world,html.tower-on #skytint,html.tower-on #emptyBox:empty{display:none!important}html.tower-on #foot{display:none!important}
+.tw-wrap{--k:#2b2350;position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;z-index:1;padding:76px 0 0;box-sizing:border-box;font-family:inherit;color:var(--k)}
+.tw-sky{position:absolute;pointer-events:none;height:auto!important}.tw-wrap{display:flex;flex-direction:column}.tw-wrap>*{flex:none}
+.tw-cta{position:relative;z-index:6;margin:0 auto 14px;width:min(94vw,560px);box-sizing:border-box;background:#fff;border:3px solid var(--k);border-radius:18px;padding:12px 14px;box-shadow:0 4px 0 var(--k);text-align:center}
+.tw-cta b{display:block;font-size:16px;font-weight:800;line-height:1.35}.tw-cta p{margin:3px 0 10px;font-size:13px;line-height:1.5;color:#56507a}
+.tw-cta div{display:flex;gap:8px}.tw-cta a{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:2.5px solid var(--k);font-size:13.5px;font-weight:800;text-decoration:none;color:var(--k);background:#fff;line-height:1.25;padding:4px 6px}.tw-cta a.p{background:#ffd34d}
+.tw-bld{position:relative;margin:auto auto 0;width:var(--bw)}
+.tw-roof{position:relative;height:var(--rh)}.tw-roof>svg{position:absolute;left:0;bottom:0;width:100%;height:100px;display:block}
+.tw-sign{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);min-width:138px;text-align:center;background:#ff5f7e;color:#fff;border:3px solid var(--k);border-radius:14px;padding:6px 14px 7px;text-decoration:none;box-shadow:0 4px 0 var(--k);white-space:nowrap}
+.tw-sign:before,.tw-sign:after{content:'';position:absolute;top:100%;width:5px;height:16px;background:var(--k)}.tw-sign:before{left:24px}.tw-sign:after{right:24px}
+.tw-sign b{display:block;font-size:16px;font-weight:800;line-height:1.3;max-width:200px;overflow:hidden;text-overflow:ellipsis}.tw-sign span{display:block;font-size:12.5px;font-weight:700;line-height:1.35}
+.tw-body{position:relative;border:4px solid var(--k);border-radius:10px 10px 0 0;background:#fff;overflow:hidden;box-shadow:0 0 0 5px #fff,0 0 0 8px var(--k)}
+.tw-fl{position:relative;display:flex;height:var(--fh);box-sizing:border-box;border-bottom:5px solid var(--k);content-visibility:auto;contain-intrinsic-size:auto var(--fh)}
+.tw-rm{position:relative;flex:none;height:100%;overflow:hidden;padding:0;margin:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent}
+.tw-rm>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tw-rm:after{content:'';position:absolute;left:0;top:0;width:4px;height:45%;background:var(--k);border-radius:0 0 3px 3px}
+.tw-rm:focus-visible{outline:3px solid #ffb800;outline-offset:-5px}
+@media (hover:hover){.tw-rm[data-t]:hover .tw-tag{background:#ffd34d}}
+.tw-tag{position:absolute;z-index:1;top:6px;left:10px;max-width:calc(100% - 18px);box-sizing:border-box;background:#fff;border:2px solid var(--k);border-radius:9px;padding:1px 8px 2px;font-size:12.5px;font-weight:800;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tw-tag i{font-style:normal;margin-left:5px;font-variant-numeric:tabular-nums}.tw-tag .u{color:#0a8a57}.tw-tag .d{color:#d92d45}.tw-tag small{margin-left:6px;font-size:11px;font-weight:600;color:#6a6390}
+.tw-none{background:repeating-linear-gradient(135deg,#e7ecff 0 14px,#dbe2ff 14px 28px)}
+.tw-none span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;font-size:12.5px;font-weight:700;line-height:1.4;padding:8px;color:#4d5796}.tw-none span b{font-size:24px;line-height:1.1}
+.tw-sh{position:relative;width:var(--sh);flex:none;background:linear-gradient(90deg,#aeb9e6,#cfd7f7 45%,#aeb9e6)}
+.tw-sh:before{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:#7d8ac4}
+.tw-sh b{position:absolute;top:7px;left:50%;transform:translateX(-50%);background:var(--k);color:#ffd34d;border-radius:6px;font-size:11.5px;font-weight:800;padding:0 6px;line-height:1.55}
+.tw-lob>svg{position:absolute;inset:0;width:100%;height:100%}.tw-lob .tw-tag{left:calc(var(--sh) + 10px)}
+.tw-car{position:absolute;left:3px;top:0;width:calc(var(--sh) - 6px);height:var(--ch);box-sizing:border-box;border:3px solid var(--k);border-radius:8px;background:linear-gradient(#fff3a8 0 22%,#ffc23d 22%);transition:transform var(--ld,.9s) cubic-bezier(.45,.05,.35,1);z-index:3}
+.tw-ch{position:absolute;left:0;top:0;width:var(--cw);z-index:4;transition:transform var(--wd,1s) var(--we,linear);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tw-ch svg{width:100%;height:auto;display:block;transform-origin:50% 100%;pointer-events:none}
+.tw-ch.walk svg{animation:twbob .34s ease-in-out infinite alternate}
+.tw-ch.off{visibility:hidden}.tw-ch.off *{animation:none!important}
+@keyframes twbob{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-4px) rotate(2deg)}}
+.tw-bb{position:absolute;left:calc(50% + var(--bx,0px));bottom:100%;transform:translateX(-50%);margin-bottom:4px;background:#fff;border:2px solid var(--k);border-radius:12px;padding:3px 9px;font-size:12px;font-weight:700;line-height:1.4;width:max-content;max-width:176px;text-align:center;pointer-events:none;animation:twpop .22s ease-out}
+.tw-bb:after{content:'';position:absolute;left:calc(50% - var(--bx,0px));top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--k)}
+.tw-ch.talk{z-index:6}@keyframes twpop{from{transform:translateX(-50%) scale(.6);opacity:0}}
+.tw-gnd{position:relative;margin-top:-1px;height:calc(150px + env(safe-area-inset-bottom,0px));background:linear-gradient(#8a86a8 0 16px,#5b5780 16px 20px,#6d6994 20px 58px,#6fcf7f 58px);border-top:4px solid #2b2350}
+.tw-gnd:before{content:'';position:absolute;left:0;right:0;top:37px;height:4px;background:repeating-linear-gradient(90deg,#ffe27a 0 26px,transparent 26px 52px)}
+.tw-help{position:absolute;left:0;right:0;top:66px;text-align:center;font-size:12px;font-weight:700;color:#14532d;padding:0 16px}
+@media (min-width:701px){.tw-wrap{padding-top:112px}.tw-tag{font-size:13.5px}.tw-tag small{font-size:12px}.tw-bb{font-size:13px;max-width:220px}.tw-sign b{font-size:19px}}
+@media (prefers-reduced-motion:reduce){.tw-ch,.tw-car{transition-duration:.01s!important}.tw-ch svg,.tw-bb{animation:none!important}}
 `; document.head.appendChild(s); }
 
-function roomHTML(d,side){
-  if(!d) return '<div class="tw-rm tw-empty '+side+'"><div class="tw-tag">ห้องว่าง<small>ซื้อหุ้นเพื่อเปิดห้องใหม่</small></div></div>';
-  const S=SEC[d.sec]||DEF, c=d.chg, mood=c>=2?' up':c<=-2?' dn':'';
-  const props=S.p.map((e,i)=>'<span class="tw-pr" style="left:'+(side==='r'?14+i*27:'auto')+'px;'+(side==='r'?'':'right:'+(14+i*27)+'px')+'">'+e+'</span>').join('');
-  return '<div class="tw-rm '+side+mood+'" data-t="'+esc(d.t)+'" style="--w:'+S.w+';--f:'+S.f+';--a:'+S.a+'"><div class="tw-win"></div><div class="tw-lamp" style="left:'+(side==='r'?'38%':'62%')+'"></div>'
-    +'<div class="tw-tag">'+esc(d.t)+'<i class="'+(c>=0?'u':'d')+'">'+pct(c)+'</i><small>'+esc(S.r)+(c>=2?' · 🎉':c<=-2?' · 💧':'')+'</small></div>'+props+'</div>'; }
+/* จัดห้องลงชั้น: ชั้นละ U ช่อง ห้องคู่กิน 2 ช่อง · ช่องที่เหลือดึงห้องเล็กตัวถัดไปมาเติม เหลือจริงๆ ค่อยเป็นห้องว่าง */
+function plan(list,W,U){ const q=list.map((d,i)=>({d,u:U>1&&(W?(W[d.t]||0)>=25:i===0&&list.length>1)?2:1})), F=[];
+  while(q.length){ const f=[]; let left=U; for(let i=0;i<q.length&&left>0;){ if(q[i].u<=left){ left-=q[i].u; f.push(q.splice(i,1)[0]); } else i++; } while(left-->0) f.push({d:null,u:1}); F.push(f); }
+  return F; }
+function roomHTML(it,w,FH,o){ const d=it.d;
+  if(!d) return '<a class="tw-rm tw-none" href="portfolio.html" style="width:'+w+'px"><span><b>🔑</b>ห้องว่าง'+(o.miss.length?'<br>ตึกนี้ยังไม่มี'+esc((SEC[o.miss.shift()]||DEF).r):'')+'</span></a>';
+  const S=SEC[d.sec]||DEF, c=d.chg, mood=num(c)&&c>=2?'up':num(c)&&c<=-2?'dn':'';
+  return '<button type="button" class="tw-rm" data-t="'+esc(d.t)+'" aria-label="ห้องของ '+esc(d.t)+' '+esc(S.r)+' วันนี้ '+pct(c)+'" style="width:'+w+'px">'+TWART.room(d,w*150/FH,S,{mood,sky:o.sky,night:o.night})
+    +'<div class="tw-tag">'+esc(d.t)+'<i class="'+(num(c)?c>=0?'u':'d':'')+'">'+pct(c)+'</i>'+(it.u>1||w>210?'<small>'+esc(S.r)+(o.w&&o.w[d.t]?' · ถือ '+Math.round(o.w[d.t])+'%':'')+'</small>':'')+'</div></button>'; }
 
-/* วาดตึก · list = หุ้นที่ถือ (เรียงแล้ว) · guests = หุ้นที่ติดดาวแต่ยังไม่ได้ถือ · ctx.open(d) เปิดการ์ดหุ้น */
+/* วาดตึก · list = ลูกบ้าน (เรียงจากถือมากไปน้อย) · guests = หุ้นติดดาวที่ยังไม่ได้ถือ
+   ctx: open(d) เปิดการ์ดหุ้น · owner ชื่อเจ้าของ (ตึกเพื่อน) · w {ชื่อย่อ:% ในพอร์ต} · day % วันนี้ทั้งพอร์ต · demo ตึกตัวอย่าง */
 function render(box,list,guests,ctx){
-  css(); GEN++; const g=GEN; document.documentElement.classList.add('tower-on');
-  const mob=innerWidth<600, FH=mob?150:178, SH=mob?50:64, LH=mob?150:178, CW=mob?54:74, ph=phase(), sk=SKY[ph];
-  const rooms=list.slice(); if(rooms.length%2||!rooms.length) rooms.push(null); if(!list.length) rooms.push(null);
-  const F=rooms.length/2, name=ctx&&ctx.owner?ctx.owner:'ฉัน';
-  let h='<div class="tw-wrap" style="--fh:'+FH+'px;--sh:'+SH+'px;--lh:'+LH+'px;--cw:'+CW+'px;--s1:'+sk[0]+';--s2:'+sk[1]+';background:linear-gradient('+sk[0]+','+sk[1]+')">'
-    +'<span class="tw-cloud" style="top:150px;left:4%">☁️</span><span class="tw-cloud" style="top:420px;right:3%">☁️</span>'+(ph==='night'?'<span class="tw-cloud" style="top:120px;right:12%;font-size:34px">🌙</span>':'')
-    +'<div class="tw-bld"><div class="tw-roof"><span class="tw-flag">🚩</span><div>🏢 ตึกของ'+esc(name)+'<small>ลูกบ้าน '+list.length+' ตัว · '+(mktOpen()?'🔔 ตลาดเปิดอยู่':'ตลาดปิด')+'</small></div></div>';
-  for(let i=0;i<F;i++){ const L=rooms[i*2], R=rooms[i*2+1];
-    h+='<div class="tw-fl">'+roomHTML(L,'l')+'<div class="tw-sh"><div class="tw-door"></div></div>'+roomHTML(R,'r')+'</div>'; }
-  h+='<div class="tw-lob"><div class="tw-tag">🛎️ ล็อบบี้<small>'+(guests.length?'หุ้นที่ติดดาว · แขกรอเข้าพัก':'ติดดาวหุ้นไว้ แล้วจะมีแขกมารอที่นี่')+'</small></div><div class="tw-sofa" style="left:6%"></div><div class="tw-sofa" style="right:6%"></div><div class="tw-ent"></div></div>'
-    +'<div class="tw-car" style="left:calc(50% - var(--sh)/2 + 5px)"></div></div><div class="tw-help">แตะห้องหรือตัวละครเพื่อดูหุ้น · ตัวละครเดินไปหาเพื่อนเองได้</div></div>';
+  css(); GEN++; const g=GEN; ctx=ctx||{}; document.documentElement.classList.add('tower-on');
+  const vw=document.documentElement.clientWidth||innerWidth, mob=vw<=700, FH=mob?150:176, SH=mob?56:74, CW=mob?58:76, CH=mob?76:92, BW=Math.floor(Math.min(vw*.95-(mob?0:12),1180)/2)*2-(mob?6:0), U=BW>=940?4:BW>=640?3:2;
+  const IW=BW-8, ph=phase(), sk=SKY[ph], night=ph==='night', cell=Math.floor((IW-SH)/U), F=plan(list,ctx.w,U), N=F.length, have=new Set(list.map(d=>d.sec));
+  const o={sky:sk,night,w:ctx.demo?null:ctx.w,miss:Object.keys(SEC).filter(k=>!have.has(k))}, RH=mob?118:134, LH=FH, open=mktOpen();
+  const xmas=typeof THEME!=='undefined'&&THEME&&/christmas|newyear/.test(THEME.k);
+  let h='<div class="tw-wrap" style="--fh:'+FH+'px;--sh:'+SH+'px;--cw:'+CW+'px;--ch:'+CH+'px;--bw:'+BW+'px;--rh:'+RH+'px;background:'+TWART.skyline(FAR[ph],night?'#ffe27a':'')+' repeat-x center bottom/'+(mob?'560px':'980px')+' auto,linear-gradient('+sk[0]+','+sk[1]+')">'+TWART.SKYDEF(sk[0],sk[1])
+    +'<svg class="tw-sky" style="right:7%;top:70px;width:64px" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#fff" opacity=".25"/><circle cx="32" cy="32" r="21" fill="'+(night?'#fff6c9':ph==='evening'?'#ffb14d':'#ffe066')+'"/></svg>'
+    +[['4%','150px',84],['78%','330px',70],['10%','620px',64]].map(q=>'<svg class="tw-sky" style="left:'+q[0]+';top:'+q[1]+';width:'+q[2]+'px" viewBox="0 0 84 40" aria-hidden="true"><path d="M12 38a12 12 0 0 1 2-24 18 18 0 0 1 34-6 15 15 0 0 1 22 12 9 9 0 0 1 1 18z" fill="#fff" opacity="'+(night?.3:.9)+'"/></svg>').join('')
+    +(ctx.demo?'<div class="tw-cta"><b>ตึกนี้เป็นตึกตัวอย่าง</b><p>จดหุ้นที่คุณถือ แล้วแต่ละตัวจะย้ายเข้ามามีห้องของตัวเอง ห้องเปลี่ยนไปตามราคาจริงทุกวัน</p><div><a class="p" href="portfolio.html">จดหุ้นของฉัน</a><a href="portfolio.html?doll=1">ลองด้วยเงินปลอม</a></div></div>':'')
+    +'<div class="tw-bld"><div class="tw-roof">'+TWART.roof(BW)+'<a class="tw-sign" href="'+(ctx.owner?'home.html#home':'portfolio.html')+'"><b>'+(ctx.demo?'ตึกตัวอย่าง':ctx.owner?'ตึกของ'+esc(ctx.owner):'ตึกของฉัน')+'</b><span>'+(num(ctx.day)&&!ctx.demo?'พอร์ตวันนี้ '+pct(ctx.day):'ลูกบ้าน '+list.length+' ตัว')+' · '+(open?'ตลาดเปิด':'ตลาดปิด')+'</span></a></div><div class="tw-body">';
+  F.forEach((f,i)=>{ h+='<div class="tw-fl" data-f="'+i+'"><div class="tw-sh"><b>'+(N-i+1)+'</b></div>'+f.map((it,j)=>roomHTML(it,j===f.length-1?IW-SH-cell*(U-it.u):cell*it.u,FH,o)).join('')+'</div>'; });
+  h+='<div class="tw-fl tw-lob" data-f="'+N+'" style="border-bottom:0">'+TWART.lobby(IW*150/LH,xmas,SH*150/LH).replace('<svg ','<svg style="left:0" ')+'<div class="tw-sh"><b>1</b></div><div class="tw-tag">ล็อบบี้<small>'+(guests.length?'หุ้นติดดาวแวะมาเยี่ยม':'ติดดาวหุ้น แล้วจะมีแขกมา')+'</small></div></div>'
+    +'<div class="tw-car"></div></div></div><div class="tw-gnd"><div class="tw-help">แตะห้องหรือตัวละครเพื่อดูข้อมูลหุ้น · ข้อมูลเพื่อการศึกษา ไม่ใช่คำแนะนำซื้อขาย</div></div></div>';
   box.innerHTML=h;
-  const root=box.querySelector('.tw-wrap'), bld=root.querySelector('.tw-bld'), car=bld.querySelector('.tw-car');
+  const root=box.querySelector('.tw-wrap'), body=root.querySelector('.tw-body'), car=root.querySelector('.tw-car');
   ['pointerdown','touchstart','wheel','mousedown'].forEach(ev=>root.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
-  const BW=bld.clientWidth, RW=(BW-SH)/2, top0=74+6;
-  const flY=i=>top0+i*(FH+6)+FH-16, lobY=top0+F*(FH+6)+LH-20;   // เส้นพื้นของแต่ละชั้น
-  T={root,bld,car,FH,SH,CW,BW,RW,F,flY,lobY,chars:[],lift:Promise.resolve(),carFl:F,ctx};
-  carTo(F,true);
-  const open=d=>{ if(ctx&&ctx.open&&d) ctx.open(d); };
-  bld.querySelectorAll('.tw-rm[data-t]').forEach(el=>el.addEventListener('click',()=>open(list.find(d=>d.t===el.dataset.t))));
-  const mk=(d,fl,side,guest)=>{ const el=document.createElement('div'); el.className='tw-ch'; el.innerHTML=typeof charSVG==='function'?charSVG(d):'🙂'; el.setAttribute('role','button'); el.setAttribute('aria-label',d.t);
-    el.addEventListener('click',e=>{ e.stopPropagation(); open(d); }); bld.appendChild(el);
-    const c={d,el,fl,side,home:{fl,side},guest,x:0,y:0}; c.x=guest?rnd(BW*.08,BW*.3)+(side==='r'?BW*.6:0):roomX(side,.25,.75); c.y=(guest?lobY:flY(fl))-chH(c); place(c,0); T.chars.push(c); return c; };
-  rooms.forEach((d,i)=>{ if(d) mk(d,Math.floor(i/2),i%2?'r':'l',false); });
-  guests.slice(0,mob?3:5).forEach((d,i)=>mk(d,F,i%2?'r':'l',true));
-  T.chars.forEach((c,i)=>setTimeout(()=>life(c,g),800+i*450));
+  T={root,body,car,FH,SH,CW,CH,IW,N,cell,flY:i=>i*FH+Math.round(FH*(i>=N?.955:.945))-(i>=N?0:4),chars:[],lift:Promise.resolve(),carFl:N,ctx,visits:0};
+  carTo(N,true);
+  const go=d=>{ if(ctx.open&&d) ctx.open(d); }, by={}; list.concat(guests).forEach(d=>by[d.t]=d);
+  body.addEventListener('click',e=>{ const c=e.target.closest('.tw-ch,.tw-rm[data-t]'); if(c) go(by[c.dataset.t]); });
+  const mk=(d,fl,x0,w,guest)=>{ const el=document.createElement('div'); el.className='tw-ch off'; el.dataset.t=d.t; el.innerHTML=typeof charSVG==='function'?charSVG(d):'🙂'; body.appendChild(el);
+    const c={d,el,fl,home:{fl,x0,w},guest,x:0,y:0}; c.x=spot(c.home); T.chars.push(c); };
+  F.forEach((f,i)=>{ let x=SH; f.forEach(it=>{ if(it.d) mk(it.d,i,x,cell*it.u,false); x+=cell*it.u; }); });
+  const gs=guests.slice(0,mob?3:6), gw=(IW-SH-20)/Math.max(1,gs.length); gs.forEach((d,i)=>mk(d,N,SH+10+gw*i,gw,true));
+  const hs=T.chars.map(c=>c.el.offsetHeight||CW*1.15); T.chars.forEach((c,i)=>{ c.h=hs[i]; c.y=T.flY(c.fl)-c.h; place(c,0); });   // อ่านขนาดครั้งเดียวก่อน แล้วค่อยเขียน
+  /* ตัวละครบนชั้นที่ไม่อยู่ในจอ: ซ่อนและหยุดแอนิเมชัน */
+  T.vis=new Set(); const io=T.io=new IntersectionObserver(es=>{ if(g!==GEN||!T) return; es.forEach(e=>T.vis[e.isIntersecting?'add':'delete'](+e.target.dataset.f)); T.chars.forEach(seen); },{root,rootMargin:'60px 0px'});
+  body.querySelectorAll('.tw-fl').forEach(f=>io.observe(f));
+  T.chars.forEach((c,i)=>setTimeout(()=>life(c,g),500+i*380));
 }
-const chH=c=>c.el.offsetHeight||T.CW*1.15;
-const roomX=(side,a,b)=>{ const x0=side==='l'?0:T.RW+T.SH; return x0+rnd(T.RW*a,T.RW*b)-T.CW/2; };
-const shaftX=()=>T.BW/2-T.CW/2;
-function place(c,dur){ c.el.style.setProperty('--wd',dur+'s'); c.el.style.transform='translate('+c.x+'px,'+c.y+'px)'; }
+const seen=c=>c.el.classList.toggle('off',!c.ride&&!T.vis.has(c.fl));
+const spot=h=>h.x0+rnd(Math.min(10,h.w*.05),Math.max(12,h.w-T.CW-8));
+const shaftX=()=>(T.SH-T.CW)/2;
+function place(c,dur,ease){ c.el.style.setProperty('--wd',dur+'s'); c.el.style.setProperty('--we',ease||'linear'); c.el.style.transform='translate('+c.x.toFixed(1)+'px,'+c.y.toFixed(1)+'px)'; }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function walk(c,x){ const dx=x-c.x, d=Math.abs(dx); if(d<2) return; c.el.classList.toggle('flip',dx<0); c.el.classList.add('walk'); const s=d/(innerWidth<600?42:56); c.x=x; place(c,s); await wait(s*1000); c.el.classList.remove('walk'); }
-function say(c,t,ms){ const o=c.el.querySelector('.tw-bb'); if(o) o.remove(); const b=document.createElement('div'); b.className='tw-bb'; b.textContent=t; c.el.appendChild(b); setTimeout(()=>b.remove(),ms||2600); }
-function carTo(fl,now){ const y=(fl>=T.F?T.lobY:T.flY(fl))-66+2, d=now?0:Math.max(.6,Math.abs(fl-T.carFl)*.55); T.car.style.setProperty('--ld',d+'s'); T.car.style.transform='translateY('+y+'px)'; T.carFl=fl; return wait(d*1000+120); }
-/* ใช้ลิฟต์ทีละคน (เข้าคิว) */
-function ride(c,to){ const job=T.lift.then(async()=>{ await carTo(c.fl); c.el.classList.add('gone'); T.car.classList.add('busy'); await carTo(to); T.car.classList.remove('busy');
-  c.fl=to; c.y=(to>=T.F?T.lobY:T.flY(to))-chH(c); place(c,0); await wait(60); c.el.classList.remove('gone'); }); T.lift=job.catch(()=>{}); return job; }
-const sideRange=s=>s==='l'?[.12,.85]:[.15,.88];
+async function walk(c,x){ const dx=x-c.x, d=Math.abs(dx); if(d<2) return; c.el.classList.add('walk'); const s=d/(T.CW*(T.vis.has(c.fl)?1:3)); c.x=x; place(c,s); await wait(s*1000); c.el.classList.remove('walk'); }
+function say(c,t,ms){ if(!T||c.el.classList.contains('off')) return; const o=c.el.querySelector('.tw-bb'); if(o) o.remove(); const b=document.createElement('div'); b.className='tw-bb'; b.textContent=t; c.el.appendChild(b); c.el.classList.add('talk');
+  const hw=b.offsetWidth/2, mid=c.x+T.CW/2, sh=mid-hw<5?5-(mid-hw):mid+hw>T.IW-5?T.IW-5-(mid+hw):0; if(sh) b.style.setProperty('--bx',sh.toFixed(0)+'px');   // กันคำพูดตกขอบตึก
+  setTimeout(()=>{ b.remove(); if(!c.el.querySelector('.tw-bb')) c.el.classList.remove('talk'); },ms||2600); }
+const carEase='cubic-bezier(.45,.05,.35,1)', carT=fl=>Math.max(.6,Math.abs(fl-T.carFl)*.5);
+function carTo(fl,now){ const d=now||fl===T.carFl?0:carT(fl); T.car.style.setProperty('--ld',d+'s'); T.car.style.transform='translateY('+(T.flY(fl)-T.CH+4)+'px)'; T.carFl=fl; return wait(d*1000+80); }
+/* ใช้ลิฟต์ทีละคน (เข้าคิว) · ตัวละครยืนในลิฟต์แล้วเลื่อนไปพร้อมกัน */
+function ride(c,to,g){ const job=T.lift.then(async()=>{ if(g!==GEN) return; await carTo(c.fl); if(g!==GEN) return; await walk(c,shaftX()); if(g!==GEN) return; const d=carT(to); c.ride=1; seen(c); c.fl=to; c.y=T.flY(to)-c.h; place(c,d,carEase); await carTo(to); c.ride=0; if(g===GEN) seen(c); }); T.lift=job.catch(()=>{}); return job; }
 async function life(c,g){
-  if(!T||g!==GEN) return; if(!alive(g)){ setTimeout(()=>life(c,g),1500); return; }
-  const ph=phase(), r=Math.random();
-  try{
-    if(c.guest){ if(r<.5) await walk(c,c.x+rnd(-40,40)); else say(c,pick(['รอห้องว่างอยู่ 🧳','ตึกนี้น่าอยู่จัง ✨','ซื้อฉันสิ 🥺','แค่แวะมาดู 👀'])); }
-    else if(ph==='night'&&r<.7){ say(c,'💤',3200); }
-    else if(r<.55){ const [a,b]=sideRange(c.home.side); await walk(c,roomX(c.home.side,a,b)); }
-    else if(r<.75){ const ch=c.d.chg, cat=mktOpen()&&r<.6?'open':ch>=2&&r<.68?'up':ch<=-2&&r<.68?'dn':r<.7?'idle':null;
-      say(c,(cat&&line(c.d,cat))||(cat==='open'?'💻 ตลาดเปิดแล้ว!':pick(ACT[ph])),3200); }
+  if(!T||g!==GEN) return; if(!alive(g)||document.querySelector('#modal.on')){ setTimeout(()=>life(c,g),1500); return; }
+  const h=hour(), sleep=h>=1&&h<5.5, r=Math.random();
+  try{ if(c.busy){}
+    else if(c.guest){ if(r<.55) await walk(c,spot(c.home)); else say(c,pick(['มารอห้องว่าง 🧳','ตึกนี้น่าอยู่จัง ✨','แวะมาเยี่ยมเฉยๆ 👋','ลิฟต์ไปชั้นไหนบ้างนะ 👀'])); }
+    else if(sleep&&r<.7) say(c,'💤',3200);
+    else if(r<.48) await walk(c,spot(c.home));
+    else if(r<.74){ const ch=c.d.chg, cat=r<.55&&mktOpen()?'open':r<.64&&ch>=2?'up':r<.64&&ch<=-2?'dn':r<.7?'idle':null; say(c,(cat&&line(c.d,cat))||pick(ACT[phase()]),3400); }
     else await visit(c,g);
   }catch(e){}
-  if(g===GEN) setTimeout(()=>life(c,g),rnd(2200,5200)); }
+  if(g===GEN) setTimeout(()=>life(c,g),rnd(1800,4600)); }
 async function visit(c,g){
-  const others=T.chars.filter(o=>o!==c&&!o.guest&&!o.busy&&o.fl===o.home.fl); if(!others.length||c.busy) return; c.busy=true;
-  const same=others.filter(o=>o.d.sec===c.d.sec), o=pick(same.length&&Math.random()<.6?same:others); o.busy=true;
+  if(T.visits>1) return; const free=T.chars.filter(o=>o!==c&&!o.guest&&!o.busy&&o.fl===o.home.fl), near=free.filter(o=>T.vis.has(o.fl)), others=near.length?near:free; if(!others.length) return;
+  const same=others.filter(o=>o.d.sec===c.d.sec), o=pick(same.length&&Math.random()<.5?same:others); c.busy=o.busy=true; T.visits++;
   try{
-    await walk(c,shaftX());
-    if(o.fl!==c.fl) await ride(c,o.fl);
-    if(!alive(g)) return;
-    const tx=o.x+(o.home.side==='l'?T.CW*.9:-T.CW*.9); await walk(c,tx); c.el.classList.toggle('flip',o.x<c.x); o.el.classList.toggle('flip',c.x<o.x);
+    if(o.fl!==c.fl){ await walk(c,T.SH+4); await ride(c,o.fl,g); }
+    if(g!==GEN) return;
+    const right=o.x+T.CW*1.95<T.IW, tx=right&&(c.x>o.x||o.x<T.SH+T.CW)?o.x+T.CW*.95:o.x-T.CW*.95; await walk(c,Math.max(T.SH*.4,tx)); if(g!==GEN) return;
     const k=(c.d.chg>=1.5&&o.d.chg>=0)?'up':(c.d.chg<=-1.5)?'dn':'any', P=pick(TALK[k]);
     const a1=(k==='any'||Math.random()<.4)&&line(c.d,'chat',o.d)||(k!=='any'&&line(c.d,k))||P[0], a2=line(o.d,'reply',c.d)||P[1];
-    say(c,a1,2900); await wait(2400); say(o,a2,2900); await wait(3000);
-    await walk(c,shaftX()); if(c.fl!==c.home.fl) await ride(c,c.home.fl);
-    const [a,b]=sideRange(c.home.side); await walk(c,roomX(c.home.side,a,b));
-  } finally { c.busy=false; o.busy=false; } }
-function stop(){ GEN++; T=null; document.documentElement.classList.remove('tower-on'); }
-document.addEventListener('visibilitychange',()=>{});   // ลูปเช็ก document.hidden เองทุกก้าว
-window.TOWER={render,stop};
+    say(c,a1,2500); await wait(2600); if(g!==GEN) return; say(o,a2,2500); await wait(2600); if(g!==GEN) return;
+    if(c.fl!==c.home.fl){ await walk(c,T.SH+4); await ride(c,c.home.fl,g); }
+    if(g===GEN) await walk(c,spot(c.home));
+  } finally { c.busy=o.busy=false; if(g===GEN&&T) T.visits--; } }
+function stop(){ GEN++; if(T&&T.io) T.io.disconnect(); T=null; document.documentElement.classList.remove('tower-on'); }
+/* หมุนจอ/ย่อหน้าต่าง: จัดห้องใหม่ */
+let RZ=0, RW0=innerWidth; addEventListener('resize',()=>{ if(!T||innerWidth===RW0) return; RW0=innerWidth; clearTimeout(RZ); RZ=setTimeout(()=>{ if(T&&T.ctx.again) T.ctx.again(); },250); });
+window.TOWER={render,stop,plan,mktOpen};
 })();

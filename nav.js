@@ -5,10 +5,10 @@
 (function(){
   window.SV_HASH0=location.hash.slice(1);   // จำ hash ตอนเปิดหน้า (เกมจะเปลี่ยนเป็น #city ภายหลัง)
   const here=location.pathname.split('/').pop()||'index.html', onHome=here==='home.html';
-  const TABS=[['city','home.html','🏙️','หมู่บ้าน'],['feed','home.html#feed','🐦','ฟีด'],['table','./','📊','ตาราง'],['my','home.html#my','⭐','หุ้นของฉัน'],['more','#','☰','เพิ่มเติม']];
-  const cur=onHome?'city':(here==='index.html'||here==='')?'table':'more';
+  const TABS=[['home','home.html','🏢','ตึก'],['feed','home.html#feed','🐦','ฟีด'],['table','./','📊','ตาราง'],['my','home.html#my','⭐','หุ้นของฉัน'],['more','#','☰','เพิ่มเติม']];
+  const cur=onHome?'home':(here==='index.html'||here==='')?'table':'more';
   const MORE=[
-    ['home','home.html#home','🏡','บ้านของฉัน','ห้องและของแต่งบ้าน'],
+    ['city','home.html#city','🏙️','แผนที่เมือง','เดินดูเมืองและตึกบริษัท'],
     ['ledger','portfolio.html','📒','บัญชีบ้าน','พอร์ตจริงและกำไรขาดทุน'],
     ['cards','cards.html','🎴','การ์ดหุ้น','สะสมและดูพลังหุ้น'],
     ['hall','home.html#hall','👑','หอเกียรติยศ','อันดับหุ้นเด่น'],

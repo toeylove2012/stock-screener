@@ -368,8 +368,8 @@ function lmVisit(k){ let s=[]; try{ s=JSON.parse(localStorage.getItem('lmSeen')|
 /* ----- แผนที่ย่อ ----- */
 function setupMinimap(){ let c=$('#mmap'); if(!c){ c=document.createElement('canvas'); c.id='mmap'; document.body.appendChild(c);
     c.addEventListener('click',e=>{ const r=c.getBoundingClientRect(), X=(e.clientX-r.left)/r.width*CW, Y=(e.clientY-r.top)/r.height*CH, u=(X-OX)/(TW/2), v=(Y-OY)/(ITH/2); flyCamTo((u+v)/2,(v-u)/2); }); }
-  const mob=innerWidth<600, w=mob?140:200, h=Math.round(w*CH/CW); c.width=w*2; c.height=h*2; c.style.width=w+'px'; c.style.height=h+'px'; CFX.mm=c; drawMinimap(); }
-function mmShown(){ const c=CFX.mm; if(!c) return false; if(CFX.mmVW!==VPW||CFX.mmVH!==VPH){ CFX.mmVW=VPW; CFX.mmVH=VPH; CFX.mmV=!!c.offsetParent&&c.style.display!=='none'; } return CFX.mmV; }   // ตรวจครั้งเดียวต่อขนาดจอ (มือถือซ่อนแผนที่ย่อด้วย CSS)
+  const mob=innerWidth<600, w=mob?140:200, h=Math.round(w*CH/CW); c.width=w*2; c.height=h*2; c.style.width=w+'px'; c.style.height=h+'px'; CFX.mm=c; CFX.mmVW=0; drawMinimap(); }
+function mmShown(){ const c=CFX.mm; if(!c) return false; const now=performance.now(); if(CFX.mmVW!==VPW||CFX.mmVH!==VPH||(!CFX.mmV&&now-(CFX.mmT||0)>1000)){ CFX.mmT=now; CFX.mmVW=VPW; CFX.mmVH=VPH; CFX.mmV=c.getClientRects().length>0; } return CFX.mmV; }   // ตรวจครั้งเดียวต่อขนาดจอ (มือถือซ่อนแผนที่ย่อด้วย CSS)
 function drawMinimap(){ const c=CFX.mm; if(!c||!mmShown()) return; const g=c.getContext('2d'), sx=c.width/CW, sy=c.height/CH, P=(a,b)=>{ const p=iso(a,b); return [p[0]*sx,p[1]*sy]; };
   g.clearRect(0,0,c.width,c.height); g.fillStyle='#4fb3e8'; g.fillRect(0,0,c.width,c.height);
   g.beginPath(); USA.forEach((p,i)=>{ const q=P(p[0],p[1]); i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]); }); g.closePath(); g.fillStyle='#7cc66a'; g.fill(); g.strokeStyle='#2b2840'; g.lineWidth=2; g.stroke();
@@ -988,6 +988,13 @@ function heroStart(){ if(window.VIEW||document.getElementById('svhero')) return;
    สลับหน้าแล้วกลับมาเมือง ใช้ของเดิม ไม่ต้องวาดแผนที่และแผ่นภาพใหม่ (สร้างใหม่เฉพาะเมื่อหน้าตาเมืองเปลี่ยนจริง) */
 function sceneBox(k){ let c=document.getElementById('sc-'+k); if(!c){ c=document.createElement('div'); c.id='sc-'+k; c.className='scbox'; $('#scene').appendChild(c); } return c; }
 function cityKey(list,W){ return list.map(d=>d.t).join(',')+'|'+[...W].sort().join(',')+'|'+[...(window.CITY_OPEN||[])].sort().join(',')+'|'+(window.VIEW?window.VIEW.uid:'')+'|'+NIGHT_C; }
+const TW_ON=!!(window.TOWER&&window.TWART)&&!/[?&]oldhome=1/.test(location.search);
+/* ตึกของฉัน: ลูกบ้านเรียงจากถือมากไปน้อย พร้อม % ในพอร์ต · ยังไม่ถือหุ้น = ตึกตัวอย่าง (หุ้นติดดาวก่อน แล้วเติมด้วยบริษัทมูลค่าตลาดใหญ่สุดของแต่ละกลุ่ม) */
+function towerShow(box){ const BY={}; DATA.forEach(d=>BY[d.t]=d); let ts=[], w=null, day=null, demo=false; const star=window.VIEW?[]:[...getW()].map(t=>BY[t]).filter(Boolean);
+  if(window.VIEW) ts=window.VIEW.w.map(t=>BY[t]).filter(Boolean);
+  else { try{ const S=PF.summary(PF.realLots(),DATA,window.PF_DATE), P=S.pos.filter(p=>p.q>1e-9&&BY[p.t]).sort((a,b)=>b.val-a.val); ts=P.map(p=>BY[p.t]); if(S.val>0){ w={}; P.forEach(p=>w[p.t]=p.w); day=S.dayPct; } }catch(e){}
+    if(!ts.length){ demo=true; ts=star.slice(0,7); const sec=new Set(ts.map(d=>d.sec)); [...DATA].filter(d=>d.mc!=null).sort((a,b)=>b.mc-a.mc).forEach(d=>{ if(ts.length<7&&!sec.has(d.sec)){ sec.add(d.sec); ts.push(d); } }); } }
+  TOWER.render(box,ts.slice(0,30),star.filter(d=>!ts.includes(d)),{open:openP,owner:window.VIEW?window.VIEW.name:'',w,day,demo,again:()=>{ if(map==='home') towerShow(box); }}); }
 function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden=m!=='city'; } if(window.TOWER) TOWER.stop();
   map=m; if(typeof sndScene==='function') sndScene(m); document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
   $('#emptyBox').innerHTML='';
@@ -1006,9 +1013,9 @@ function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden
     houseLevel(); const W=window.VIEW?new Set(window.VIEW.w):new Set(PF_HELD()); list=DATA.filter(d=>W.has(d.t)).sort((a,b)=>(b.pw||0)-(a.pw||0)).slice(0,innerWidth<600?15:40);
     sceneBox('city').hidden=true; const ob=sceneBox('other'); ob.hidden=false;
     // 🏢 ตึกผ่าครึ่ง (tower.js) แทนบ้านแบบเดิม · ?oldhome=1 = กลับไปใช้บ้านแบบเดิม
-    if(window.TOWER&&!/[?&]oldhome=1/.test(location.search)){ const W2=window.VIEW?new Set():new Set(getW()); TOWER.render(ob,list,DATA.filter(d=>W2.has(d.t)&&!list.includes(d)),{open:openP,owner:window.VIEW?window.VIEW.name:'ฉัน'}); } else ob.innerHTML=homeScene(list);
-    $('#mtitle').textContent=window.VIEW?'🏡 บ้านของ '+window.VIEW.name:'🏡 บ้านของฉัน'; $('#msub').textContent=(list.length?'🔑 ลูกบ้าน '+list.length+' ตัว (หุ้นที่ถือจริง) · บ้านโตตามจำนวนหุ้นและมูลค่าพอร์ต · ':'')+(HOME_STYLE?HOME_STYLE.label+(HOME_STYLE.n?' · มีของแปลกๆ '+HOME_STYLE.n+' ชิ้นโผล่มาในบ้าน มาจากหุ้นตัวไหนนะ 🤔':''):'')+(NIGHT?' · กลางคืนแล้ว บางตัวหลับ 💤':'');
-    if(!list.length) $('#emptyBox').innerHTML=window.VIEW?'<div class="glass empty"><h2>บ้านของเพื่อนยังว่าง 🏚️</h2><p>เพื่อนยังไม่ได้จดหุ้นที่ซื้อในบัญชีบ้าน</p></div>':'<div class="glass empty"><h2>บ้านยังว่างอยู่ 🏚️</h2><p>ลูกบ้านคือหุ้นที่คุณ<b>ซื้อจริง</b> · จดไว้ใน 📒 บัญชีบ้าน แล้วหุ้นตัวนั้นจะได้กุญแจ 🔑 ย้ายเข้ามา<br>ยิ่งมีหุ้นหลายตัวหรือมูลค่าพอร์ตสูงขึ้น บ้านจะยิ่งใหญ่และสวยขึ้น</p><a class="btn" href="portfolio.html">📒 จดหุ้นที่ซื้อ</a> <a class="btn alt" href="portfolio.html?doll=1" id="tryDoll">🎮 ยังไม่ได้ซื้อ? ลองพอร์ตซ้อม (เงินปลอม) ก่อน</a></div>';
+    if(TW_ON) towerShow(ob); else ob.innerHTML=homeScene(list);
+    $('#mtitle').textContent=window.VIEW?'🏢 ตึกของ '+window.VIEW.name:'🏢 ตึกของฉัน'; $('#msub').textContent=(TW_ON?'ลูกบ้านคือหุ้นที่ถือจริง · ถือมากห้องยิ่งใหญ่':list.length?'🔑 ลูกบ้าน '+list.length+' ตัว (หุ้นที่ถือจริง) · บ้านโตตามจำนวนหุ้นและมูลค่าพอร์ต · ':'')+(!TW_ON&&HOME_STYLE?HOME_STYLE.label+(HOME_STYLE.n?' · มีของแปลกๆ '+HOME_STYLE.n+' ชิ้นโผล่มาในบ้าน มาจากหุ้นตัวไหนนะ 🤔':''):'')+(NIGHT?' · กลางคืนแล้ว บางตัวหลับ 💤':'');
+    if(!list.length&&(window.VIEW||!TW_ON)) $('#emptyBox').innerHTML=window.VIEW?'<div class="glass empty"><h2>บ้านของเพื่อนยังว่าง 🏚️</h2><p>เพื่อนยังไม่ได้จดหุ้นที่ซื้อในบัญชีบ้าน</p></div>':'<div class="glass empty"><h2>บ้านยังว่างอยู่ 🏚️</h2><p>ลูกบ้านคือหุ้นที่คุณ<b>ซื้อจริง</b> · จดไว้ใน 📒 บัญชีบ้าน แล้วหุ้นตัวนั้นจะได้กุญแจ 🔑 ย้ายเข้ามา<br>ยิ่งมีหุ้นหลายตัวหรือมูลค่าพอร์ตสูงขึ้น บ้านจะยิ่งใหญ่และสวยขึ้น</p><a class="btn" href="portfolio.html">📒 จดหุ้นที่ซื้อ</a> <a class="btn alt" href="portfolio.html?doll=1" id="tryDoll">🎮 ยังไม่ได้ซื้อ? ลองพอร์ตซ้อม (เงินปลอม) ก่อน</a></div>';
   } else {
     list=DATA.filter(d=>d.tier==='S+').sort((a,b)=>b.pw-a.pw).slice(0,innerWidth<600?12:30);
     sceneBox('city').hidden=true; const ob=sceneBox('other'); ob.hidden=false; ob.innerHTML=hallScene();
@@ -1814,7 +1821,7 @@ function openPhone(page){ const T=typeof THEME!=='undefined'&&THEME, now=new Dat
     el.querySelector('.phbg').onclick=()=>{ PH_RET=null; closePhone(); }; }
   clearTimeout(PH_CT); el.hidden=false; el.classList.remove('out');   // ยกเลิกตัวจับเวลาซ่อนของการปิดรอบก่อนเสมอ
   if(fresh){ void el.offsetWidth; requestAnimationFrame(()=>el.classList.add('on')); if(typeof sfx==='function') sfx('pop'); } else el.classList.add('on');
-  const scr=el.querySelector('.phscr'); scr.style.background=wp; scr.dataset.p=page; if(window.SVNAV) SVNAV.active(/^feed/.test(page)?'feed':page==='alerts'?'my':'city'); document.body.classList.add('phopen');
+  const scr=el.querySelector('.phscr'); scr.style.background=wp; scr.dataset.p=page; if(window.SVNAV) SVNAV.active(/^feed/.test(page)?'feed':page==='alerts'?'my':'home'); document.body.classList.add('phopen');
   const tm=now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}), coin=COIN.get(), st=LSget('streak',{n:0});
   const bar='<div class="phstat"><b>'+tm+'</b><span>🪙 '+coin+' · 🔥 '+(st.n||0)+'</span></div><button type="button" class="phx" aria-label="ปิด">✕</button>';
   if(page==='lock'||page==='notes'){ const N=phoneNotes(), NT=page==='notes';
@@ -1933,7 +1940,7 @@ window.addEventListener('popstate',()=>{ if(BK.ign>0){ BK.ign--; bkLater(); retu
   const ok=(q('#wrap')&&click('#wrap .stx'))||(q('#fight')&&click('#fight .itx'))||(q('#mzoom')&&click('#mzoom .mzx'))||(q('#story')&&click('#story .stx'));
   if(!ok){ if(phTop){ if(PH_STACK.length>1){ PH_STACK.pop(); const prev=PH_STACK.pop(); openPhone(prev||'home'); } else { PH_RET=null; closePhone(); } } else if(mOn) closeP(); else if(ph) closePhone(); }
   setTimeout(()=>{ BK.busy=false; BK.n=Math.min(BK.n,bkDepth()); bkSync(); },260); });
-function closePhone(now){ const el=document.getElementById('phone'); if(!el||(!phOn()&&!now)) return; if(window.SVNAV) SVNAV.active('city'); document.body.classList.remove('phopen');
+function closePhone(now){ const el=document.getElementById('phone'); if(!el||(!phOn()&&!now)) return; if(window.SVNAV) SVNAV.active('home'); document.body.classList.remove('phopen');
   { const sc=el.querySelector('.phscr .sfscroll'), p=el.querySelector('.phscr').dataset.p; if(sc&&p) PH_SCROLL[p]=sc.scrollTop; phStash(el.querySelector('.phscr')); }
   clearTimeout(PH_CT); el.classList.remove('on'); el.classList.add('out'); bkLater();
   if(now){ el.hidden=true; return; } PH_CT=setTimeout(()=>{ el.hidden=true; },220); }
@@ -2176,15 +2183,15 @@ function applySky(){ SKY=applyTint(); const el=document.getElementById('skytint'
 applySky(); setInterval(()=>{ applySky(); },60000);
 setInterval(()=>{ const m=map; if(m==='city'){ /* เมืองไม่เปลี่ยนตามเวลา ไม่ต้องวาดใหม่ */ } else if(m==='home'){ rerenderHome(); } else sceneBox('other').innerHTML=hallScene(); },300000);
 const SV_H0=window.SV_HASH0||location.hash.slice(1);   // hash ตอนเปิดหน้า (nav.js จำไว้ก่อนเกมเปลี่ยน)
-show(location.hash==='#hall'?'hall':location.hash==='#home'?'home':'city');
+show(location.hash==='#hall'?'hall':location.hash==='#city'||!TW_ON&&location.hash!=='#home'?'city':'home');   // หน้าแรก = ตึกของฉัน (แผนที่เมืองวาดเมื่อเข้า #city เท่านั้น)
 /* 🧭 ทางเข้าจากแท็บด้านล่าง (nav.js) และลิงก์ home.html#feed / #my / … จากหน้าอื่น */
 window.SVHOME={ go(k){ const ph=()=>{ const m=$('#modal'); if(m.classList.contains('on')) closeP(); };
   const A={ city:()=>{ ph(); closePhone(); if(map!=='city') show('city'); },
-    home:()=>{ ph(); closePhone(); show('home'); }, hall:()=>{ ph(); closePhone(); show('hall'); },
+    home:()=>{ ph(); closePhone(); if(map!=='home') show('home'); }, hall:()=>{ ph(); closePhone(); show('hall'); },
     feed:()=>{ ph(); openPhone('feed'); }, my:()=>{ ph(); openPhone('alerts'); }, world:()=>{ ph(); openPhone('world'); }, set:()=>{ ph(); openPhone('set'); },
     wrap:()=>{ ph(); openWrapped(); }, school:()=>{ ph(); phOpenApp('learn'); }, tour:()=>{ ph(); coachStart(); }, search:()=>openSearch() };
   if(!A[k]) return false; window.track&&track('tab-'+k); A[k](); return true; } };
-function svHash(ms,h){ h=h||location.hash.slice(1); if(/^(feed|my|world|wrap|school|tour|set)$/.test(h)){ try{ if(location.hash.slice(1)===h) history.replaceState(null,'',location.pathname+location.search+'#city'); }catch(e){} setTimeout(()=>SVHOME.go(h),ms); } }
+function svHash(ms,h){ h=h||location.hash.slice(1); if(/^(feed|my|world|wrap|school|tour|set)$/.test(h)){ try{ if(location.hash.slice(1)===h) history.replaceState(null,'',location.pathname+location.search+'#'+(map||'home')); }catch(e){} setTimeout(()=>SVHOME.go(h),ms); } }
 svHash(900,SV_H0); addEventListener('hashchange',()=>svHash(0));
 { const sp=document.getElementById('splash'); if(sp){ sp.classList.add('bye'); setTimeout(()=>sp.remove(),600); } }
 setTimeout(onbStart,2600);
