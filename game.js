@@ -988,7 +988,7 @@ function heroStart(){ if(window.VIEW||document.getElementById('svhero')) return;
    สลับหน้าแล้วกลับมาเมือง ใช้ของเดิม ไม่ต้องวาดแผนที่และแผ่นภาพใหม่ (สร้างใหม่เฉพาะเมื่อหน้าตาเมืองเปลี่ยนจริง) */
 function sceneBox(k){ let c=document.getElementById('sc-'+k); if(!c){ c=document.createElement('div'); c.id='sc-'+k; c.className='scbox'; $('#scene').appendChild(c); } return c; }
 function cityKey(list,W){ return list.map(d=>d.t).join(',')+'|'+[...W].sort().join(',')+'|'+[...(window.CITY_OPEN||[])].sort().join(',')+'|'+(window.VIEW?window.VIEW.uid:'')+'|'+NIGHT_C; }
-function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden=m!=='city'; }
+function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden=m!=='city'; } if(window.TOWER) TOWER.stop();
   map=m; if(typeof sndScene==='function') sndScene(m); document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
   $('#emptyBox').innerHTML='';
   let list;
@@ -1004,7 +1004,9 @@ function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden
     $('#mtitle').textContent='🏙️ '+cityName()+' ✏️'; $('#msub').textContent='หุ้นที่คุณกด ⭐ ('+fav.length+') + ตัวท็อปของวัน · แต่ละตัวไปไหนขึ้นกับตัวเลขจริง · ชี้/แตะตึกเพื่อดูชื่อ · กดค้างลาก หรือปุ่มลูกศร เพื่อเลื่อนเมือง';
   } else if(m==='home'){
     houseLevel(); const W=window.VIEW?new Set(window.VIEW.w):new Set(PF_HELD()); list=DATA.filter(d=>W.has(d.t)).sort((a,b)=>(b.pw||0)-(a.pw||0)).slice(0,innerWidth<600?15:40);
-    sceneBox('city').hidden=true; const ob=sceneBox('other'); ob.hidden=false; ob.innerHTML=homeScene(list);
+    sceneBox('city').hidden=true; const ob=sceneBox('other'); ob.hidden=false;
+    // 🏢 ตึกผ่าครึ่ง (tower.js) แทนบ้านแบบเดิม · ?oldhome=1 = กลับไปใช้บ้านแบบเดิม
+    if(window.TOWER&&!/[?&]oldhome=1/.test(location.search)){ const W2=window.VIEW?new Set():new Set(getW()); TOWER.render(ob,list,DATA.filter(d=>W2.has(d.t)&&!list.includes(d)),{open:openP,owner:window.VIEW?window.VIEW.name:'ฉัน'}); } else ob.innerHTML=homeScene(list);
     $('#mtitle').textContent=window.VIEW?'🏡 บ้านของ '+window.VIEW.name:'🏡 บ้านของฉัน'; $('#msub').textContent=(list.length?'🔑 ลูกบ้าน '+list.length+' ตัว (หุ้นที่ถือจริง) · บ้านโตตามจำนวนหุ้นและมูลค่าพอร์ต · ':'')+(HOME_STYLE?HOME_STYLE.label+(HOME_STYLE.n?' · มีของแปลกๆ '+HOME_STYLE.n+' ชิ้นโผล่มาในบ้าน มาจากหุ้นตัวไหนนะ 🤔':''):'')+(NIGHT?' · กลางคืนแล้ว บางตัวหลับ 💤':'');
     if(!list.length) $('#emptyBox').innerHTML=window.VIEW?'<div class="glass empty"><h2>บ้านของเพื่อนยังว่าง 🏚️</h2><p>เพื่อนยังไม่ได้จดหุ้นที่ซื้อในบัญชีบ้าน</p></div>':'<div class="glass empty"><h2>บ้านยังว่างอยู่ 🏚️</h2><p>ลูกบ้านคือหุ้นที่คุณ<b>ซื้อจริง</b> · จดไว้ใน 📒 บัญชีบ้าน แล้วหุ้นตัวนั้นจะได้กุญแจ 🔑 ย้ายเข้ามา<br>ยิ่งมีหุ้นหลายตัวหรือมูลค่าพอร์ตสูงขึ้น บ้านจะยิ่งใหญ่และสวยขึ้น</p><a class="btn" href="portfolio.html">📒 จดหุ้นที่ซื้อ</a> <a class="btn alt" href="portfolio.html?doll=1" id="tryDoll">🎮 ยังไม่ได้ซื้อ? ลองพอร์ตซ้อม (เงินปลอม) ก่อน</a></div>';
   } else {
@@ -1013,7 +1015,7 @@ function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden
     $('#mtitle').textContent='👑 หอเกียรติยศ'; $('#msub').textContent='ตัวท็อปเทียร์ S+ ของวันนี้ ('+list.length+' ตัว) · เปลี่ยนตามข้อมูลทุกวัน';
   }
   { const it=macroBannerItems(J.macro); $('#foot').innerHTML=it.length?'<button type="button" class="mbar mini" id="mbarBtn" aria-label="ดูภาพรวมตลาดทั้งหมด">'+it.slice(0,3).map(x=>'<span><b>'+x.lab+'</b> <i class="'+(x.v>=0?'up':'dn')+'">'+x.txt+'</i></span>').join('')+'<em>ทั้งหมด ›</em></button>':''; $('#foot').insertAdjacentHTML('beforeend','<button type="button" class="mbar mini heatb" id="heatBtn" aria-pressed="'+window.HEAT_ON+'" title="ระบายสีตึกตาม % วันนี้">🌡️ สีวันนี้</button>'); const hb2=$('#heatBtn'); if(hb2) hb2.onclick=heatToggle; const mb=$('#mbarBtn'); if(mb) mb.onclick=()=>menuAct('market'); }
-  spawn(list);
+  spawn(document.documentElement.classList.contains('tower-on')?[]:list);
   if(window.YEDIT&&m!=='home'){ window.YEDIT=false; document.body.classList.remove('yedit'); yardBar(); }
   $('#roomBtn').hidden=true; $('#mornBtn').hidden=true; houseHotspot(m); yardBtnUpd(); if(window.YEDIT) yardBind();
   if(m==='home') setTimeout(maybeMorning,700);
@@ -1251,7 +1253,7 @@ function yardOk(gx,gy,skip){ const F=HOME_STYLE&&HOME_STYLE.foot; if(gx<.4||gy<.
   if(F&&gx>F.x-.4&&gx<F.x+F.w+.4&&gy>F.y-.4&&gy<F.y+F.d+.6) return false; return yardSpots(skip).every(([a,b])=>Math.hypot(a-gx,b-gy)>=.75); }
 function yardFree(){ for(let r=0;r<8;r+=.5) for(let k=0;k<16;k++){ const a=k/16*6.283, gx=Math.round((6.5+Math.cos(a)*r)*2)/2, gy=Math.round((9+Math.sin(a)*r)*2)/2; if(yardOk(gx,gy)) return [gx,gy]; } return [6,9]; }
 let YSEL=null;
-function rerenderHome(){ if(map!=='home') return; sceneBox('other').innerHTML=homeScene(walkers.map(w=>w.d)); houseHotspot('home'); if(window.YEDIT) yardBind(); }
+function rerenderHome(){ if(map!=='home'||document.documentElement.classList.contains('tower-on')) return; sceneBox('other').innerHTML=homeScene(walkers.map(w=>w.d)); houseHotspot('home'); if(window.YEDIT) yardBind(); }
 function yardEdit(on,sel){ if(window.VIEW) return; window.YEDIT=!!on; document.body.classList.toggle('yedit',!!on); YSEL=on?(sel||null):null; if(map==='home') rerenderHome(); yardBar(); yardBtnUpd(); }
 function yardBar(){ let b=document.getElementById('ybar'); if(!window.YEDIT){ if(b) b.remove(); return; } if(!b){ b=document.createElement('div'); b.id='ybar'; b.className='glass'; document.body.appendChild(b); }
   const y=yardSt(), n=y.inv.length;
