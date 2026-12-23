@@ -40,7 +40,7 @@ applyBig();
   setTimeout(()=>requestAnimationFrame(f),3000); })();
 
 /* นับการใช้งาน: ชื่อเหตุการณ์อย่างเดียว ไม่มีข้อมูลผู้ใช้ ไม่มีคุกกี้ */
-/* "หุ้นของฉัน" = ติดดาว + ถืออยู่ (จาก localStorage ของบัญชีบ้าน) · ใช้ในหน้าที่ไม่ได้โหลด pf.js */
+/* "หุ้นของฉัน" = ติดดาว + ถืออยู่ (จาก localStorage ของพอร์ตของฉัน) · ใช้ในหน้าที่ไม่ได้โหลด pf.js */
 window.MY_HELD=function(){ const q={}; try{ const st=JSON.parse(localStorage.getItem('pf')||'null'); (st&&st.ports||[]).filter(p=>!p.sim).forEach(p=>(p.lots||[]).forEach(l=>{ q[l.t]=(q[l.t]||0)+(l.s==='s'?-1:1)*(+l.q||0); })); }catch(e){}
   return Object.keys(q).filter(t=>q[t]>1e-9); };
 window.GC_CODE=window.GC_CODE||'';   // ← ใส่รหัสเว็บของ GoatCounter ตรงนี้ (ไม่ใช่รหัสลับ) เช่น 'mouban' · ว่าง = ไม่นับ
