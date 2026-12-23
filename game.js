@@ -1908,7 +1908,7 @@ function openPhone(page){ feedData(); if(/^(feed|feedmine|post:|tag:|prof:|likes
   } else { const snd=typeof SND!=='undefined'?SND.mode:'off', ab=document.getElementById('authBtn');
     const row=(id,e,t,v)=>'<button type="button" class="phrow" data-s="'+id+'"><span>'+e+'</span><b>'+t+'</b><small>'+v+'</small><i>›</i></button>';
     scr.innerHTML=bar+'<div class="phset"><button type="button" class="phback">‹ หน้าหลัก</button><h3>⚙️ ตั้งค่า</h3>'
-      +(window.SB_USER?row('acct','👤','บัญชี Google',ab?ab.textContent.trim()+' · แตะเพื่อออก':'เข้าสู่ระบบแล้ว'):row('acct','👤','เข้าสู่ระบบด้วย Google','เก็บพอร์ตและหุ้นติดดาวไว้ใช้ได้ทุกเครื่อง'))
+      +(window.SB_USER?row('acct','👤','บัญชี Google',ab?ab.textContent.trim()+' · แตะเพื่อออก':'เข้าสู่ระบบแล้ว'):row('acct','👤','เข้าสู่ระบบด้วย Google','เก็บพอร์ตข้ามเครื่อง'))
       +row('sound',snd==='off'?'🔇':snd==='all'?'🎵':'🔉','เสียง',snd==='off'?'ปิด':snd==='all'?'เสียง+เพลง':'เสียงกดเท่านั้น')
       +row('lang','🌐','ภาษาข่าว',(typeof NEWS_LANG!=='undefined'&&NEWS_LANG==='en')?'English':'ไทย (แปลอัตโนมัติ)')
       +row('notify','🔔','แจ้งเตือนนอกแอป',window.PWA&&PWA.notifyOn&&PWA.notifyOn()?'เปิดอยู่':'ปิด')
