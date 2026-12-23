@@ -68,13 +68,25 @@ function lobby(w,xmas,x0){ w=Math.round(w); let s='<rect width="'+w+'" height="1
   if(w>620) g+=at(m-150,EXTRA[1]('#6fc3ff'))+at(m+170,EXTRA[3]('#ffd34d'));
   return '<svg viewBox="0 0 '+w+' 150" preserveAspectRatio="none" aria-hidden="true">'+s+G(g)+'</svg>'; }
 /* ดาดฟ้า */
-function roof(w){ w=Math.round(w); let g=r(10,58,34,30,'#c9d3ea',4)+p('M6 60L27 46 48 60z','#ff8a5c')+l('M14 88v12M40 88v12',K,3)+l('M'+(w-26)+' 100V56',K,3)+p('M'+(w-44)+' 52a19 19 0 0 0 34-9z','#e2e9f7')+c(w-29,40,3,'#ff4d6a')+l('M'+(w-27)+' 50l-2-8');
-  if(w>300) g+=[60,w-88].map(x=>r(x,86,32,14,'#c9773a',2)+c(x+7,82,7,'#57c785')+c(x+17,79,8,'#3fae70')+c(x+26,83,6,'#57c785')+d0(x+10,80,2,'#ff9fd0')+d0(x+21,77,2,'#ffd34d')).join('');
-  if(w>640) g+=at(130,p('M0 74q28-24 56 0z','#ff6b7f')+l('M28 62V100',K,3)+r(40,90,34,8,'#8fd6ff',3))+at(w-210,p('M0 74q28-24 56 0z','#6fc3ff')+l('M28 62V100',K,3)+r(-18,90,34,8,'#ffd34d',3));
+/* ของแต่งจากร้าน (towershop.js) · box=1 = ภาพในร้าน */
+const DECO={
+ lights:()=>l('M4 12Q32 34 60 12',K,2)+[[10,17,'#ff6b7f'],[21,23,'#ffd34d'],[32,25,'#5dd6a0'],[43,23,'#6fc3ff'],[54,17,'#b78cff']].map(q=>c(q[0],q[1]+4,4.5,q[2])).join(''),
+ scope:()=>l('M32 34L20 54M32 34l12 20M32 34v20',K,3)+'<g transform="rotate(-32 32 28)">'+r(12,21,38,13,'#6f7ed8',4)+r(48,18,9,19,'#ffd34d',3)+r(6,24,8,7,'#4b57a8',2)+'</g>',
+ pool:()=>r(4,34,56,20,'#6fc3ff',9)+l('M10 42q5-4 10 0t10 0 10 0 10 0','#fff',2.4)+c(33,26,8,'#ffd34d')+p('M22 36q0-7 11-6 13-5 13 3 0 6-12 6t-12-3z','#ffd34d')+p('M40 25l8 2-8 3z','#ff8a3d')+d0(35,24,1.6,K),
+ balloon:()=>p('M32 3c15 0 21 11 19 20-2 9-11 15-13 18H26c-2-3-11-9-13-18C11 14 17 3 32 3z','#ff6b7f')+p('M32 3c6 6 7 14 6 21-1 8-2 13-3 17h-6c-1-4-2-9-3-17-1-7 0-15 6-21z','#ffe066')+l('M27 41v5M37 41v5')+r(25,46,14,9,'#c9773a',2),
+ cat:()=>p('M46 44q12-2 10-14','none')+p('M16 52V36q0-9 14-9 17 0 17 14v11h-7v-6H24v6z','#ffa64d')+p('M8 14l3-9 7 5h8l7-5 3 9v8q0 9-14 9T8 22z','#ffa64d')+l('M20 10v5M24 10v5','#d97a1f',2)+d0(17,19,2,K)+d0(27,19,2,K)+p('M20.500 23h3l-1.500 2z','#ff6b7f')+l('M4 21l7 1M4 26l7-1M40 21l-7 1M40 26l-7-1',K,1.4),
+ dog:()=>p('M46 38q10-2 9-11','none')+p('M16 52V37q0-9 14-9 17 0 17 13v11h-7v-6H24v6z','#e8c39a')+p('M10 14q0-8 12-8t12 8v8q0 9-12 9T10 22z','#fff3e0')+p('M10 11q-8 1-6 14 5 2 7-4zM34 11q8 1 6 14-5 2-7-4z','#a9713c')+d0(18,17,2,K)+d0(27,17,2,K)+p('M19.500 21h6l-3 3.500z',K)+l('M22.500 25q-3 3-5 1M22.500 25q3 3 5 1',K,1.6)+p('M20 30h10l-2 4h-6z','#ff4d6a'),
+ penguin:()=>p('M14 30q0-26 17-26t17 26q0 22-17 22T14 30z','#3b4470')+p('M20 32q0-15 11-15t11 15q0 16-11 16T20 32z','#fff')+d0(26,19,2.200,K)+d0(36,19,2.200,K)+p('M27 23h8l-4 5z','#ffb52e')+p('M20 51h9l-1 4h-9zM33 51h9l1 4h-9z','#ffb52e')+p('M14 28q-8 6-7 14 6-1 9-6zM48 28q8 6 7 14-6-1-9-6z','#3b4470')};
+const deco=(k,box)=>DECO[k]?'<svg viewBox="0 0 64 '+(box?56:56)+'" aria-hidden="true">'+G(DECO[k]())+'</svg>':'';
+function roof(w,on){ on=on||[]; w=Math.round(w); let g=r(10,58,34,30,'#c9d3ea',4)+p('M6 60L27 46 48 60z','#ff8a5c')+l('M14 88v12M40 88v12',K,3)+l('M'+(w-26)+' 100V56',K,3)+p('M'+(w-44)+' 52a19 19 0 0 0 34-9z','#e2e9f7')+c(w-29,40,3,'#ff4d6a')+l('M'+(w-27)+' 50l-2-8');
+  if(w>300) g+=[60,w-88].filter((x,i)=>!on.includes(i?'scope':'pool')).map(x=>r(x,86,32,14,'#c9773a',2)+c(x+7,82,7,'#57c785')+c(x+17,79,8,'#3fae70')+c(x+26,83,6,'#57c785')+d0(x+10,80,2,'#ff9fd0')+d0(x+21,77,2,'#ffd34d')).join('');
+  if(on.includes('pool')) g+='<g transform="translate(50,'+(w>640?26:58)+') scale('+(w>640?1.35:.77)+')">'+DECO.pool()+'</g>'; if(on.includes('scope')) g+='<g transform="translate('+(w-(w>640?128:92))+','+(w>640?24:55)+') scale('+(w>640?1.35:.82)+')">'+DECO.scope()+'</g>';
+  if(on.includes('lights')){ const cs=['#ff6b7f','#ffd34d','#5dd6a0','#6fc3ff','#b78cff'], N=Math.max(4,Math.round(w/90)), s=w/N; let q=''; for(let i=0;i<N;i++){ q+=l('M'+(i*s+4)+' 46Q'+(i*s+s/2)+' 74 '+((i+1)*s-4)+' 46',K,1.6); [.2,.4,.6,.8].forEach((t,j)=>q+=c(i*s+4+(s-8)*t,46+56*t*(1-t)+3,3.4,cs[(i+j)%5])); } g=q+[0,N].map(i=>l('M'+Math.min(w-4,i*s+4)+' 44V100',K,3)).join('')+g; }
+  if(w>640) g+=at(130+(on.includes('pool')?30:0),p('M0 74q28-24 56 0z','#ff6b7f')+l('M28 62V100',K,3)+r(40,90,34,8,'#8fd6ff',3))+at(w-210,p('M0 74q28-24 56 0z','#6fc3ff')+l('M28 62V100',K,3)+r(-18,90,34,8,'#ffd34d',3));
   return '<svg viewBox="0 0 '+w+' 100" preserveAspectRatio="none" aria-hidden="true">'+G(g)+'</svg>'; }
 /* เส้นขอบฟ้าเมืองด้านหลัง (ภาพพื้นหลังนิ่ง ใช้เป็น background-image) */
 function skyline(col,lit){ let s='', x=0, i=0; const H=[70,110,86,140,96,60,124,80,150,100,72,118]; while(x<720){ const w=44+(i*17)%26, h=H[i%12]; s+='<rect x="'+x+'" y="'+(170-h)+'" width="'+w+'" height="'+h+'" rx="4" fill="'+col+'"/>'; if(lit) for(let k=0;k<4;k++) s+='<rect x="'+(x+8+(k%2)*16)+'" y="'+(180-h+(k>>1)*18)+'" width="7" height="8" rx="1.500" fill="'+lit+'"/>'; x+=w+4; i++; }
   return "url('data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170">'+s+'</svg>')+"')"; }
 const SKYDEF=(a,b)=>'<svg style="position:absolute;left:0;top:0;width:0;height:0" aria-hidden="true"><linearGradient id="twsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></svg>';
-window.TWART={room,lobby,roof,skyline,SKYDEF};
+window.TWART={deco,room,lobby,roof,skyline,SKYDEF};
 })();

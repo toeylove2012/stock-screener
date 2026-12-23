@@ -27,5 +27,6 @@ def rewrite(path, rx):
 
 # ไฟล์ที่ถูกโหลดทีหลังด้วย svLoad('x.js') ต้องต่อ hash ก่อน แล้วค่อยคิด hash ของไฟล์ที่เรียก
 lazy = sum(rewrite(p, LAZY) for p in sorted(glob.glob(os.path.join(OUT, "*.js"))))
+lazy += sum(rewrite(p, LAZY) for p in sorted(glob.glob(os.path.join(OUT, "*.html"))))   # svLoad() ในสคริปต์ของหน้า
 tags = sum(rewrite(p, TAG) for p in sorted(glob.glob(os.path.join(OUT, "*.html"))))
 print(f"hashver: {tags} ลิงก์ใน HTML · {lazy} ไฟล์โหลดทีหลัง")

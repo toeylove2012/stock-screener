@@ -544,7 +544,7 @@ function confirmRemove(u){ const f=LSget('friends',[]).find(x=>x.uid===u); if(!f
 async function visitFriend(uid){ if(!window.SBAPI){ setTimeout(()=>visitFriend(uid),600); return; } const o=await window.SBAPI.friend(uid);
   if(!o){ xToast('🔒 เพื่อนยังไม่ได้เปิดแชร์บ้าน หรือลิงก์ไม่ถูกต้อง'); return; }
   if(uid!==myUid()){ const fr=LSget('friends',[]); if(!fr.some(f=>f.uid===uid)){ fr.push({uid,name:o.name}); LSset('friends',fr); } }
-  window.VIEW={uid,name:o.name||'เพื่อน',w:o.pf&&Array.isArray(o.pf.h)?o.pf.h:[]}; show('home');
+  window.VIEW={uid,name:o.name||'เพื่อน',deco:o.raw&&o.raw.twDeco,w:o.pf&&Array.isArray(o.pf.h)?o.pf.h:[]}; show('home');
   let b=$('#viewbar'); if(!b){ b=document.createElement('div'); b.id='viewbar'; document.body.appendChild(b); }
   b.innerHTML='👀 บ้านของ <b>'+window.VIEW.name.replace(/[<>&]/g,'')+'</b> · ฝากสติกเกอร์: '+['👍','❤️','🎉','😂','🔥'].map(x=>'<button class="stk" data-s="'+x+'" style="border:0;background:#fff;border-radius:999px;font-size:18px;padding:3px 7px;cursor:pointer">'+x+'</button>').join('')+' <button class="btn alt" id="vprof">🏆 โปรไฟล์</button> <button class="btn" id="vb">กลับบ้านฉัน</button>'; b.style.display='flex'; b.querySelectorAll('.stk').forEach(k=>k.onclick=async()=>{ const r=window.SBAPI&&window.SBAPI.sticker?await window.SBAPI.sticker(uid,k.dataset.s):'err'; if(r==='ok'){ xToast(k.dataset.s+' ฝากสติกเกอร์ไว้ที่บ้านเพื่อนแล้ว'); if(typeof fx3dConfetti==='function') fx3dConfetti(innerWidth/2,innerHeight/2,50); } else xToast(r==='login'?'ล็อกอินก่อนถึงจะฝากสติกเกอร์ได้':r==='notable'?'ระบบสติกเกอร์ยังไม่เปิด (เจ้าของเว็บต้องตั้งค่าฐานข้อมูลก่อน)':'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง'); }); (b.querySelector('#vprof')||{}).onclick=()=>openPhone('user:'+uid); $('#vb').onclick=()=>{ window.VIEW=null; b.style.display='none'; history.replaceState(null,'',location.pathname); show('home'); }; }
 function giftOffer(t){ const d=DATA.find(x=>x.t===t); if(!d) return; const has=getW().has(t);
@@ -660,7 +660,8 @@ function openMorning(){
   cardsEl().forEach(e=>e.addEventListener('click',ev=>{ if(ev.target.closest('a')) return; if(+e.dataset.i===k) next(); }));
   return true;
 }
-function maybeMorning(){ let last=''; try{ last=localStorage.getItem('mornDay')||''; }catch(e){} if(last===TODAY) return; if(openMorning()){ try{ localStorage.setItem('mornDay',TODAY); }catch(e){} } }
+function maybeMorning(){ if($('#modal').classList.contains('on')||/[?&]add=/.test(location.search)){ setTimeout(()=>{ if(map==='home') maybeMorning(); },6000); return; }   // ผู้ใช้กำลังทำอย่างอื่นอยู่ ไม่เด้งข่าวเช้าทับ
+  let last=''; try{ last=localStorage.getItem('mornDay')||''; }catch(e){} if(last===TODAY) return; if(openMorning()){ try{ localStorage.setItem('mornDay',TODAY); }catch(e){} } }
 /* ---------- ห้องในบ้าน ---------- */
 function houseHotspot(m){
   document.querySelectorAll('.househot').forEach(e=>e.remove()); if(m!=='home'||!HOME_STYLE||!HOME_STYLE.box) return;
@@ -1001,7 +1002,7 @@ function towerShow(box,arrive){ const BY={}; DATA.forEach(d=>BY[d.t]=d); let ts=
     if(!ts.length){ try{ const P=PF.load().ports.find(p=>p.sim); if(P&&P.lots.length){ const S=PF.summary(P.lots,DATA,window.PF_DATE), L=S.pos.filter(p=>p.q>1e-9&&BY[p.t]).sort((a,b)=>b.val-a.val); if(L.length){ sim=true; ts=L.map(p=>BY[p.t]); w={}; L.forEach(p=>w[p.t]=p.w); day=S.dayPct; } } }catch(e){} }   // ยังไม่มีหุ้นจริงแต่มีพอร์ตซ้อม: ตึกเงินปลอม
     /* ตึกตัวอย่าง: เฉพาะคนที่เพิ่งเข้าและยังไม่ล็อกอิน · ล็อกอินแล้ว/เคยเพิ่มหุ้น/กดล้างตัวอย่าง = ตึกว่างของตัวเอง */
     if(!ts.length&&!ownTower()){ demo=true; const sec=new Set(); [...DATA].filter(d=>d.mc!=null).sort((a,b)=>b.mc-a.mc).forEach(d=>{ if(ts.length<7&&!sec.has(d.sec)){ sec.add(d.sec); ts.push(d); } }); } }
-  window.TW_DEMO=demo; window.TW_SIM=sim; TOWER.render(box,ts.slice(0,30),star.filter(d=>!ts.includes(d)),{open:openP,owner:window.VIEW?window.VIEW.name:'',w,day,demo,sim,arrive,clear:()=>{ LSset('twOwn',1); towerShow(box); },add:window.VIEW?null:addStock,again:()=>{ if(map==='home') towerShow(box); }}); }
+  window.TW_DEMO=demo; window.TW_SIM=sim; TOWER.render(box,ts.slice(0,30),star.filter(d=>!ts.includes(d)),{open:openP,owner:window.VIEW?window.VIEW.name:'',w,day,demo,sim,arrive,deco:window.TWSHOP?(window.VIEW?TWSHOP.norm(window.VIEW.deco):TWSHOP.load()):null,rent:window.TWSHOP&&!window.VIEW&&!demo?TWSHOP.rentDue(ts.length):0,collect:()=>{ const v=TWSHOP.rentTake(ts.length); if(v){ window.track&&track('rent'); COIN.add(v,'ค่าเช่าวันนี้'); hudPill(); } },clear:()=>{ LSset('twOwn',1); towerShow(box); },add:window.VIEW?null:addStock,again:()=>{ if(map==='home') towerShow(box); }}); }
 function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden=m!=='city'; } if(window.TOWER) TOWER.stop();
   map=m; if(typeof sndScene==='function') sndScene(m); document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
   $('#emptyBox').innerHTML='';
@@ -1252,7 +1253,8 @@ window.decorDraw=(k,x,y,N)=>{ let s=''; { const sh='<ellipse cx="'+x+'" cy="'+y+
     else if(k==='pumpkin') s+=sh+'<ellipse cx="'+x+'" cy="'+(y-16)+'" rx="26" ry="18" fill="#ff8a3a" stroke="'+Kc+'" stroke-width="2"/><path d="M'+(x-9)+' '+(y-32)+' q-6 16 0 32 M'+(x+9)+' '+(y-32)+' q6 16 0 32" stroke="#d9652a" stroke-width="2" fill="none"/><path d="M'+x+' '+(y-34)+' q2 -8 8 -10" stroke="#3f8a3a" stroke-width="4" fill="none"/>';
   } return s; };
 
-function openShop(){ const own=LSget('decor',[]), c=COIN.get(), cups=+(localStorage.getItem('cups')||0);
+function openShop(){ if(TW_ON&&window.TWSHOP){ window.track&&track('twshop'); if(map!=='home') show('home'); TWSHOP.open({box:$('#modal'),close:closeP,change:(i,b)=>{ if(typeof sfx==='function') sfx(b?'coin':'pop'); hudPill(); towerShow(sceneBox('other')); if(b) xToast('🛍️ ได้'+i.n+'แล้ว'); }}); return; }
+  const own=LSget('decor',[]), c=COIN.get(), cups=+(localStorage.getItem('cups')||0);
   pop('<h2 style="margin:0 0 4px">🛍️ ร้านแต่งบ้าน</h2><p style="font-size:13px;color:var(--sv-muted);margin:0 0 10px">ใช้ 🪙 เหรียญในเกม (ได้จากเช็กอิน ทายใจ เรียน ภารกิจ ทายพรุ่งนี้) · ไม่ใช่เงินจริง · ของจะไปวางในสนามหน้าบ้าน<br>มีอยู่ <b style="font-size:16px">🪙 '+c+'</b></p>'
     +'<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">'+SHOP.map(x=>{ const has=x.k==='cup'&&cups>0, nb=(yardSt().buys||[]).filter(b=>b.k===x.k).length; return '<button class="btn alt shb" data-k="'+x.k+'" style="display:flex;align-items:center;gap:2px;flex-direction:column;height:auto;padding:8px"'+(x.only||c<x.p?' disabled':'')+'><span style="font-size:26px">'+x.e+'</span><b style="font-size:12.5px">'+x.n+'</b><small>'+(has?'✅ มีแล้ว':x.only?x.only:'🪙 '+x.p+(nb?' · มี '+nb:''))+'</small></button>'; }).join('')+'</div><div class="acts"><button class="btn alt" data-close><i>✕</i>ปิด</button></div>');
   document.querySelectorAll('.shb').forEach(b=>b.onclick=()=>{ const it=SHOP.find(x=>x.k===b.dataset.k); if(COIN.get()<it.p) return; localStorage.setItem('coins',String(COIN.get()-it.p)); const D=LSget('decor',[]); D.push(it.k); LSset('decor',D); const y=yardSt(), sp=yardFree(), id='b:'+it.k+':'+Date.now(); y.buys.push({id,k:it.k,gx:sp[0],gy:sp[1]}); LSset('yard',y);
@@ -2185,7 +2187,7 @@ function coachDraw(s){ let el=document.getElementById('coach'); if(!el){ el=docu
     if(s.done&&s.done()){ clearInterval(window.COACH_T); coachNext(); } };
   place(); window.COACH_T=setInterval(place,200); }
 
-{ const q=new URLSearchParams(location.search); if(q.get('friend')) setTimeout(()=>visitFriend(q.get('friend')),900); else if(q.get('gift')) setTimeout(()=>giftOffer(q.get('gift')),1200); }
+{ const q=new URLSearchParams(location.search); if(q.get('add')){ const t=q.get('add').toUpperCase(); if(DATA.some(d=>d.t===t)) setTimeout(()=>{ history.replaceState(null,'',location.pathname+'#home'); addStock({t,had:!!(window.QADD&&QADD.held(t,window.TW_SIM)),sim:!!window.TW_SIM}); },700); } if(q.get('friend')) setTimeout(()=>visitFriend(q.get('friend')),900); else if(q.get('gift')) setTimeout(()=>giftOffer(q.get('gift')),1200); }
 /* ครั้งแรก: ไม่เด้งไกด์สอนเล่นทับฉาก ให้หมู่บ้านนำสายตาเอง (ฟองคำพูดหุ้นเด่น + Wrapped) · ไกด์ยังเปิดได้จาก เพิ่มเติม › วิธีเล่น */
 setTimeout(heroStart,2800);   // หลังป้ายเช็กอินรายวันหายไป จะได้ไม่ทับกัน
 $('#roomBtn').onclick=()=>openRoom(0);

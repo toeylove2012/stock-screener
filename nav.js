@@ -6,7 +6,7 @@
   window.SV_HASH0=location.hash.slice(1);   // จำ hash ตอนเปิดหน้า (เกมจะเปลี่ยนเป็น #city ภายหลัง)
   const pg=location.pathname.split('/').pop()||'index.html', here=pg.includes('.')?pg:pg+'.html',   // Vercel ตัด .html ออกจากที่อยู่ (/home)
      onHome=here==='home.html';
-  const TABS=[['home','home.html','🏢','ตึก'],['feed','home.html#feed','🐦','ฟีด'],['table','./','📊','ตาราง'],['port','portfolio.html','📒','พอร์ต'],['more','#','☰','เพิ่มเติม']];
+  const TABS=[['home','home.html','🏢','ตึก'],['feed','home.html#feed','🐦','ฟีด'],['table','./','🔍','หุ้น'],['port','portfolio.html','📒','พอร์ต'],['more','#','☰','เพิ่มเติม']];
   const cur=onHome?'home':(here==='index.html'||here==='')?'table':here==='portfolio.html'?'port':'more';
   const MORE=[
     ['city','home.html#city','🏙️','แผนที่เมือง','เดินดูเมืองและตึกบริษัท'],

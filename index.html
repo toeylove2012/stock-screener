@@ -232,14 +232,36 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
 #tbl tr.tsizer{visibility:collapse}#tbl tr.tsizer *{pointer-events:none}
 @media(min-width:901px){#toggleF{display:none}}
 @media(min-width:701px){.tools{min-width:97px}html[data-theme] .tools{min-width:140px}}   /* ที่ของปุ่มเข้าสู่ระบบ (auth.js) + ป้ายธีม ที่เติมทีหลัง: กันหัวหน้าขึ้นบรรทัดใหม่จนเนื้อหาเลื่อน */   /* ปุ่มแสดงตัวกรองบนจอเล็กมีตั้งแต่วาดครั้งแรก (เดิมซ่อนไว้แล้วค่อยโผล่ = หัวแผงสูงขึ้น) */
+
+/* ---------- โหมดง่าย ---------- */
+html:not(.easy) .ez{display:none}
+html.easy .filters,html.easy #tiles,html.easy #presets,html.easy .bar,html.easy #tw,html.easy #foot,html.easy #mstrip,html.easy #movers,html.easy #wmine{display:none!important}
+html.easy .app{display:block;max-width:860px;margin:0 auto}
+.ezq input{width:100%;box-sizing:border-box;font:inherit;font-size:17px;min-height:54px;padding:10px 18px;border-radius:16px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}.ezq input:focus{outline:0;border-color:var(--sv-accent)}
+.ezp{display:flex;gap:8px;overflow-x:auto;padding:12px 2px;scrollbar-width:none}.ezp::-webkit-scrollbar{display:none}@media (min-width:701px){.ezp{flex-wrap:wrap}}
+.ezp button{flex:none;font:inherit;font-size:15px;font-weight:700;min-height:46px;padding:8px 16px;border-radius:999px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.ezp button[aria-pressed=true]{background:var(--sv-accent);border-color:var(--sv-accent);color:#fff}
+.ezh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 10px}.ezh b{font-size:15px;line-height:1.4}.ezh select{font:inherit;font-size:15px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);padding:4px 10px;max-width:48%}
+.ezl{min-height:70vh;display:flex;flex-direction:column;gap:8px}
+.ezr{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:16px;padding:10px 6px 10px 12px;box-shadow:0 1px 6px rgba(20,30,60,.08);min-height:84px;box-sizing:border-box}
+.ezr>button.go{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0}.ezr:hover{box-shadow:0 2px 12px rgba(20,30,60,.16)}
+.ezc{flex:none;width:56px;height:60px;border-radius:14px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;overflow:hidden}.ezc svg{width:52px;height:58px}.ezc svg *{animation:none!important}
+.ezn{flex:1;min-width:0}.ezn b{font-size:17px}.ezn b small{font-size:14px;font-weight:600;margin-left:6px;color:var(--muted)}.ezn p{margin:2px 0 4px;font-size:14px;line-height:1.4;color:var(--muted);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.ezn i{display:inline-block;font-style:normal;font-size:12.5px;font-weight:700;border-radius:8px;padding:2px 8px;margin:0 4px 0 0;background:#eef1fa;color:#3b4470}.ezn i.g{background:#e4f8ee;color:#0a6b45}.ezn i.w{background:var(--panel)0e0;color:#8a4b00}
+.ezx{flex:none;text-align:right;font-variant-numeric:tabular-nums}.ezx b{display:block;font-size:16px}.ezx span{font-size:14px;font-weight:800}.ezx .u{color:#0a8a57}.ezx .d{color:#d92d45}
+.ezr .star{font-size:24px;min-width:44px;min-height:44px}
+.ezm{font:inherit;font-size:16px;font-weight:700;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.ez0{padding:36px 12px;text-align:center;font-size:15px;color:var(--muted)}
+.ezsw .btn{font:inherit;font-size:14.5px;font-weight:700;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.ezsw{text-align:right;margin:4px 0 10px}html.easy .ezsw{text-align:center;margin:18px 0}
+.ezf{display:grid;gap:8px;margin:0;padding:0;list-style:none}.ezf li{font-size:15px;line-height:1.55;padding:10px 12px;border-radius:12px;background:var(--bg)}.ezf b{font-size:16px}.ezf small{display:block;font-size:13.5px;color:var(--muted)}
+.ezadd{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;background:var(--sv-accent);color:#fff!important;font-size:16px;font-weight:800;text-decoration:none;margin:12px 0}
+details.ezdeep>summary{font-size:15px;font-weight:700;padding:14px 4px;cursor:pointer}html.easy #chartctl,html.easy #chartlegend,html.easy #chartfib,html.easy #chartpoc,html.easy .tierlegend{display:none!important}
 </style>
 <!-- ธีมเทศกาลโหลดในหัวหน้า: ตั้ง data-theme ก่อนวาดครั้งแรก พื้นที่แถบประดับด้านบนจึงจองไว้ตั้งแต่ต้น (ไม่ดันหัวหน้าลงทีหลัง) -->
 <script src="theme.js"></script>
+<script>/* โหมดง่าย (ค่าเริ่มต้น) / โหมดขั้นสูง: จำไว้ในเครื่อง · ลิงก์ ?adv=1 เปิดขั้นสูง */try{ if(/[?&]adv=1/.test(location.search)) localStorage.setItem("tblAdv","1"); if(localStorage.getItem("tblAdv")!=="1") document.documentElement.classList.add("easy"); }catch(e){ document.documentElement.classList.add("easy"); }</script>
 </head>
 <body>
 <header class="top">
   <div class="brand"><h1>ตัวกรองหุ้นสหรัฐ</h1><div class="stamp">อัปเดตล่าสุด กำลังโหลดข้อมูล… · แหล่งที่มา Yahoo Finance · ข้อมูลหลังตลาดปิด ไม่ใช่เรียลไทม์</div></div>
-  <div class="navgrp"><nav class="snav" aria-label="เมนูหลัก"><a href="./" class="on" aria-current="page">📊<span>ตาราง</span></a><a href="cards.html">🎴<span>การ์ด</span></a><a href="home.html">🏢<span>ตึก</span></a><a href="portfolio.html">📒<span>พอร์ตของฉัน</span></a></nav><div class="links tools"></div></div>
+  <div class="navgrp"><nav class="snav" aria-label="เมนูหลัก"><a href="./" class="on" aria-current="page">🔍<span>หุ้น</span></a><a href="cards.html">🎴<span>การ์ด</span></a><a href="home.html">🏢<span>ตึก</span></a><a href="portfolio.html">📒<span>พอร์ตของฉัน</span></a></nav><div class="links tools"></div></div>
 </header>
 
 <div class="app">
@@ -277,6 +299,13 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
   </aside>
 
   <main class="main">
+    <section class="ez" id="ez" aria-label="ค้นหาหุ้นแบบง่าย">
+      <div class="ezq"><input id="ezq" type="search" placeholder="ค้นชื่อบริษัทหรือชื่อย่อ เช่น Apple, NVDA" aria-label="ค้นหาหุ้น" autocomplete="off"></div>
+      <div class="ezp" id="ezp" role="group" aria-label="เลือกดูแบบสำเร็จรูป"></div>
+      <div class="ezh"><b id="ezt">กำลังโหลด…</b><select id="ezs" aria-label="กลุ่มธุรกิจ"><option value="">ทุกกลุ่มธุรกิจ</option></select></div>
+      <div class="ezl" id="ezl"></div>
+    </section>
+    <div class="ezsw"><button type="button" class="btn" id="ezT"></button></div>
     <section class="tiles" id="tiles"><div class="card tile"><div class="k">หุ้นที่ผ่านตัวกรอง</div><div class="v num">—</div></div><div class="card tile"><div class="k">มัธยฐาน Fwd P/E</div><div class="v num">—</div></div><div class="card tile"><div class="k">มัธยฐานโตรายได้</div><div class="v num">—</div></div><div class="card tile"><div class="k">มัธยฐานคะแนนสูตร</div><div class="v num">—</div></div></section>
     <section class="card mstrip" id="mstrip"></section>
     <section class="presets" id="presets"></section>
@@ -598,7 +627,7 @@ function render(keep){   // keep = คงจำนวนแถวที่วา
   $('#foot').innerHTML = '<b>คะแนนสูตร</b> = (EV ÷ กำไรขั้นต้น) ÷ (โตรายได้ + FCF margin) ยิ่งต่ำยิ่งถูกเมื่อเทียบกับการเติบโตและเงินสดที่ทำได้ · ป้าย ถูก/กลาง/แพง แบ่งตามสามส่วนของหุ้นที่คำนวณได้ในรายการนี้ · ⚠ คือข้อมูลของตัวนั้นมีข้อสังเกต กดดูในรายละเอียด · ข้อมูลเพื่อการศึกษา ไม่ใช่คำแนะนำลงทุน · กราฟโดย <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>';
 }
 document.addEventListener('click',e=>{
-  const st=e.target.closest('[data-star]'); if(st){ e.stopPropagation(); const t=st.dataset.star; W.has(t)?W.delete(t):W.add(t); saveW(); render(true); if($('#drawer').classList.contains('on')&&cur===t) openD(t); return; }
+  const st=e.target.closest('[data-star]'); if(st){ e.stopPropagation(); const t=st.dataset.star; W.has(t)?W.delete(t):W.add(t); saveW(); render(true); if(typeof ezDraw==='function') ezDraw(); if($('#drawer').classList.contains('on')&&cur===t) openD(t); return; }
   const th=e.target.closest('th[data-k]'); if(th){ const k=th.dataset.k; sort = sort.k===k?{k,dir:-sort.dir}:{k,dir:(k==='t'||k==='sec'||k==='score'||k==='pe'||k==='fpe')?1:-1}; render(); return; }
   const tr=e.target.closest('tr.row'); if(tr){ openD(tr.dataset.t); }
 });
@@ -628,7 +657,7 @@ function openD(t){
    '<div class="dh"><div><h2>'+d.t+' <button class="star" type="button" data-star="'+d.t+'" aria-pressed="'+W.has(d.t)+'" aria-label="ติดดาว '+d.t+'">'+(W.has(d.t)?'★':'☆')+'</button></h2><div class="sub">'+d.n+' · '+d.sec+'</div></div>'
    +'<div><div class="px num">'+price(d.px)+'</div>'+(d.chg!=null?'<div class="num '+(d.chg>=0?'pos':'neg')+'" style="text-align:right;font-size:13px">'+(d.chg>=0?'▲ +':'▼ ')+fmt(d.chg,2,'%')+' วันล่าสุด</div>':'')+'<div style="text-align:right"><button class="close" type="button" id="xd">ปิด</button></div></div></div>'
    +(typeof personaOf==='function'&&personaOf(d)?'<div class="sec" style="font-size:13px;line-height:1.55"><b>ธุรกิจ:</b> '+personaOf(d).desc+'</div>':'')
-   +(typeof relsFor==='function'&&relsFor(d.t).length?'<details class="sec" style="font-size:12.5px;line-height:1.7"'+(relsFor(d.t).length<=4?' open':'')+'><summary style="cursor:pointer;font-weight:600">🤝 เพื่อนซี้ '+relsFor(d.t).filter(r=>r.type==='f').length+' · ⚔️ คู่ปรับ '+relsFor(d.t).filter(r=>r.type==='r').length+'</summary>'+relsFor(d.t).map(r=>(r.type==='f'?'🤝 ':'⚔️ ')+'<a href="#'+encodeURIComponent(r.other)+'" data-rel="'+r.other+'"><b>'+r.other+'</b></a> — '+r.note).join('<br>')+'</div>':'')
+   +(typeof relsFor==='function'&&relsFor(d.t).length?'<details class="sec" style="font-size:12.5px;line-height:1.7"'+(relsFor(d.t).length<=4?' open':'')+'><summary style="cursor:pointer;font-weight:600">🤝 เพื่อนซี้ '+relsFor(d.t).filter(r=>r.type==='f').length+' · ⚔️ คู่ปรับ '+relsFor(d.t).filter(r=>r.type==='r').length+'</summary>'+relsFor(d.t).map(r=>(r.type==='f'?'🤝 ':'⚔️ ')+'<a href="#'+encodeURIComponent(r.other)+'" data-rel="'+r.other+'"><b>'+r.other+'</b></a> — '+r.note).join('<br>')+'</details>':'')
    +'<div class="sec"><span class="tag" title="'+(STYLE_HELP[d.sty]||'')+'">สไตล์: '+d.sty+'</span><span class="tag">'+d.size+'</span>'+d.th.map(x=>'<span class="tag">'+x+'</span>').join('')+'</div>'
    +(()=>{ const col={val:'#2f7de1',gro:'#1aa39a',qua:'#8e44ad',mom:'#e08a00'};
        return '<div class="sec"><h3>Power Score</h3><div class="pwbox">'+tierBadge(d,true).replace(/<span class="pwn.*$/,'')
@@ -658,7 +687,8 @@ function openD(t){
    +'</div></div>'
    +(d.fl.length?'<div class="warnbox">⚠ '+d.fl.join('<br>⚠ ')+'</div>':'')
    +'<p class="help">แถบสีเทียบตำแหน่งกับหุ้นทั้ง '+DATA.length+' ตัวในรายการ ขีดดำคือมัธยฐาน</p>'
-   +'<div class="dfoot"><button type="button" class="dfb" data-star="'+d.t+'" aria-pressed="'+W.has(d.t)+'">'+(W.has(d.t)?'★ ติดดาวแล้ว':'☆ ติดดาว')+'</button><a class="dfb" href="home.html">🏡 ดูในหมู่บ้าน</a><button type="button" class="dfb" id="xd2">✕ ปิด</button></div>';
+   +'<div class="dfoot"><button type="button" class="dfb" data-star="'+d.t+'" aria-pressed="'+W.has(d.t)+'">'+(W.has(d.t)?'★ ติดดาวแล้ว':'☆ ติดดาว')+'</button><a class="dfb" href="home.html">🏢 ไปที่ตึก</a><button type="button" class="dfb" id="xd2">✕ ปิด</button></div>';
+  ezDrawer(d);
   $('#drawer').classList.add('on'); { const x2=$('#xd2'); if(x2) x2.onclick=closeD; } if(window.SVNAV&&!$('#drawer').dataset.sw){ $('#drawer').dataset.sw=1; SVNAV.dragClose($('#drawer'),()=>closeD()); } $('#scrim').classList.add('on'); $('#drawer').setAttribute('aria-hidden','false');
   document.querySelectorAll('#drawer [data-rel]').forEach(a=>a.onclick=e=>{ e.preventDefault(); openD(a.dataset.rel); });
   $('#xd').onclick=closeD; $('#xd').focus(); if(window.LVL) LVL.load().then(()=>{ const b=document.getElementById('lvsec'); if(b&&cur===d.t) b.innerHTML=LVL.scaleHTML(d.t)+LVL.supHTML(d.t,d.px); }); initChart(d); loadNews(d.t).then(n=>{ const b=document.getElementById('newsbox'); if(b&&cur===d.t){ b.className=''; b.innerHTML=newsListHTML(n,6); } });
@@ -890,6 +920,39 @@ $('#copyCsv').onclick=async()=>{
    +((M.news||[]).length?'<div class="mnews">📰 '+M.news.slice(0,3).map(x=>'<a href="'+newsEsc(x.u)+'" target="_blank" rel="noopener noreferrer">'+newsEsc(x.t)+'</a>').join(' · ')+'</div>':'');
 })();
 render();
+/* ---------- โหมดง่าย: รายการหุ้นแบบอ่านรู้เรื่อง ---------- */
+const EASY=()=>document.documentElement.classList.contains('easy');
+const EZP=[['big','บริษัทใหญ่','บริษัทใหญ่ที่สุดก่อน',d=>d.mc!=null,'mc',-1],['up','วันนี้ขึ้นแรง','ราคาขึ้นมากสุดวันล่าสุด',d=>d.chg>0,'chg',-1],['dn','วันนี้ลงแรง','ราคาลงมากสุดวันล่าสุด',d=>d.chg<0,'chg',1],
+ ['gro','รายได้โตเร็ว','รายได้โตตั้งแต่ 20% ต่อปี',d=>d.g>=20,'mc',-1],['div','มีปันผล 3% ขึ้นไป','จ่ายปันผลตั้งแต่ 3% ต่อปี',d=>d.div>=3,'mc',-1],['pro','ขายของได้กำไรสูง','เหลือกำไรตั้งแต่ 25 บาทต่อยอดขาย 100 บาท',d=>d.nm>=25,'mc',-1],['low','ราคาต่ำเทียบกำไร','ราคาไม่เกิน 15 เท่าของกำไรต่อปี',d=>d.pe>0&&d.pe<=15,'mc',-1],['star','ที่ติดดาว','หุ้นที่คุณติดดาวไว้',d=>W.has(d.t),'mc',-1]];
+let ezK='big', ezN=30;
+const ezDesc=d=>{ const p=typeof personaOf==='function'&&personaOf(d); return p&&p.desc||d.sec; };
+const ezTags=d=>{ const T=[]; if(d.g>=20) T.push(['g','โตเร็ว']); if(d.div>=3) T.push(['','ปันผล '+fmt(d.div,1,'%')]); if(d.nm<0) T.push(['w','ยังขาดทุน']); else if(d.nm>=25) T.push(['g','กำไรสูง']); if(d.pe>=60) T.push(['w','ราคาแพงเทียบกำไร']); return T.slice(0,2).map(t=>'<i class="'+t[0]+'">'+t[1]+'</i>').join(''); };
+const ezPic=()=>{ if(typeof charSVG!=='function') return; document.querySelectorAll('#ezl .ezc[data-c]').forEach(e=>{ const d=DATA.find(x=>x.t===e.dataset.c); e.removeAttribute('data-c'); if(d) try{ e.innerHTML=charSVG(d); }catch(x){} }); };
+const ezEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function ezDraw(){ if(!EASY()) return; const q=$('#ezq').value.trim().toLowerCase(), sec=$('#ezs').value, P=EZP.find(p=>p[0]===ezK); let L;
+  if(q){ const sc=d=>{ const t=d.t.toLowerCase(), n=(d.n||'').toLowerCase(); return t===q?0:t.startsWith(q)?1:n.startsWith(q)?2:n.includes(q)?3:String(ezDesc(d)).toLowerCase().includes(q)?4:9; }; L=DATA.map(d=>[sc(d),d]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||(b[1].mc||0)-(a[1].mc||0)).map(x=>x[1]); }
+  else L=DATA.filter(P[3]).sort((a,b)=>((a[P[4]]||0)-(b[P[4]]||0))*P[5]); if(sec) L=L.filter(d=>d.sec===sec);
+  $('#ezt').textContent=q?'พบ '+L.length+' บริษัท':P[2]+' · '+L.length+' บริษัท'; document.querySelectorAll('#ezp button').forEach(b=>b.setAttribute('aria-pressed',!q&&b.dataset.k===ezK));
+  $('#ezl').innerHTML=L.slice(0,ezN).map(d=>'<div class="ezr"><button type="button" class="go" data-o="'+d.t+'"><span class="ezc" data-c="'+d.t+'">'+d.t+'</span><span class="ezn"><b>'+d.t+'<small>'+ezEsc(d.n||'')+'</small></b><p>'+ezEsc(ezDesc(d))+'</p>'+ezTags(d)+'</span><span class="ezx"><b>'+price(d.px)+'</b>'+(d.chg==null?'':'<span class="'+(d.chg>=0?'u':'d')+'">'+(d.chg>=0?'▲ ':'▼ ')+fmt(Math.abs(d.chg),2,'%')+'</span>')+'</span></button><button class="star" type="button" aria-label="ติดดาว '+d.t+'" aria-pressed="'+W.has(d.t)+'" data-star="'+d.t+'">'+(W.has(d.t)?'★':'☆')+'</button></div>').join('')
+    +(L.length>ezN?'<button type="button" class="ezm" id="ezm">ดูเพิ่มอีก '+Math.min(30,L.length-ezN)+' บริษัท</button>':'')+(L.length?'':'<div class="ez0">'+(ezK==='star'&&!q?'ยังไม่ได้ติดดาวหุ้นตัวไหน<br>แตะ ☆ ท้ายชื่อหุ้นที่สนใจ':'ไม่พบบริษัทที่ค้นหา<br>เว็บนี้มีหุ้นใน S&amp;P 500 และ Nasdaq-100')+'</div>');
+  const m=$('#ezm'); if(m) m.onclick=()=>{ ezN+=30; const y=scrollY; ezDraw(); scrollTo(0,y); }; ezPic(); }
+/* ลิ้นชักในโหมดง่าย: สรุปเป็นภาษาคน แล้วพับส่วนเทคนิคไว้ด้านล่าง */
+function ezDrawer(d){ if(!EASY()) return; const D=$('#drawer'), F=[], md=med(DATA.map(x=>x.pe>0?x.pe:null));
+  if(d.g!=null) F.push(d.g>=0?'รายได้<b>โตขึ้น '+fmt(d.g,1)+'%</b> จากปีก่อน':'รายได้<b>ลดลง '+fmt(-d.g,1)+'%</b> จากปีก่อน');
+  if(d.nm!=null) F.push(d.nm>=0?'ขายของ 100 บาท เหลือเป็นกำไร <b>'+fmt(d.nm,0)+' บาท</b>':'ตอนนี้<b>ยังขาดทุน</b> ขาย 100 บาท ขาดทุน '+fmt(-d.nm,0)+' บาท');
+  if(d.pe>0) F.push('ราคาหุ้นเท่ากับกำไร <b>'+fmt(d.pe,0)+' ปี</b><small>หุ้นส่วนใหญ่ในรายการนี้อยู่ราว '+fmt(md,0)+' ปี ตัวเลขสูงแปลว่าคนคาดหวังการเติบโตไว้มาก</small>');
+  F.push(d.div>0?'จ่ายปันผลราว <b>'+fmt(d.div,1)+'% ต่อปี</b>':'<b>ไม่จ่ายปันผล</b>');
+  if(d.de!=null&&d.de>=2) F.push('มีหนี้ <b>'+fmt(d.de,1)+' เท่า</b>ของเงินทุน ถือว่าค่อนข้างสูง');
+  const secs=[...D.querySelectorAll(':scope>.sec, :scope>.warnbox, :scope>p.help')], head=D.querySelector('.dh'), biz=secs.find(s=>/^ธุรกิจ/.test(s.textContent.trim())), news=D.querySelector('#newsbox'), ch=D.querySelector('#chartc');
+  const keep=new Set([biz,news&&news.closest('.sec'),ch&&ch.closest('.sec')]), box=document.createElement('details'); box.className='sec ezdeep'; box.innerHTML='<summary>ข้อมูลเชิงลึก (สำหรับคนอ่านงบหรือกราฟเป็น)</summary>'; secs.filter(s=>!keep.has(s)).forEach(s=>box.appendChild(s));
+  const sm=document.createElement('div'); sm.className='sec'; sm.innerHTML='<h3>สรุปง่ายๆ</h3><ul class="ezf">'+F.map(x=>'<li>'+x+'</li>').join('')+'</ul><a class="ezadd" href="home.html?add='+encodeURIComponent(d.t)+'">＋ เพิ่ม '+d.t+' เข้าตึก</a><p class="help" style="margin:0">ข้อมูลเพื่อการศึกษา ไม่ใช่คำแนะนำซื้อขาย</p>';
+  (biz||head).after(sm); const ft=D.querySelector('.dfoot'); ft?ft.before(box):D.appendChild(box); }
+function ezMode(){ const e=EASY(); $('#ezT').textContent=e?'เปิดโหมดขั้นสูง (ตารางเต็ม ตัวกรอง กราฟเทคนิค)':'กลับโหมดง่าย'; if(e){ ezDraw(); if(typeof charSVG!=='function'&&window.svLoad) svLoad('chars.js').then(ezPic).catch(()=>{}); } }
+$('#ezp').innerHTML=EZP.map(p=>'<button type="button" data-k="'+p[0]+'" aria-pressed="false">'+p[1]+'</button>').join(''); $('#ezp').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; ezK=b.dataset.k; ezN=30; $('#ezq').value=''; ezDraw(); };
+$('#ezs').insertAdjacentHTML('beforeend',[...new Set(DATA.map(d=>d.sec))].map(s=>'<option>'+s+'</option>').join('')); $('#ezs').onchange=()=>{ ezN=30; ezDraw(); }; let EZT=0; $('#ezq').oninput=()=>{ clearTimeout(EZT); EZT=setTimeout(()=>{ ezN=30; ezDraw(); },120); };
+$('#ezl').addEventListener('click',e=>{ const b=e.target.closest('[data-o]'); if(b) openD(b.dataset.o); });
+$('#ezT').onclick=()=>{ const adv=EASY(); document.documentElement.classList.toggle('easy',!adv); try{ localStorage.setItem('tblAdv',adv?'1':'0'); }catch(e){} window.track&&track('tbl-'+(adv?'adv':'easy')); ezMode(); if(adv) render(); scrollTo(0,0); };
+ezMode();
 if(location.hash){ const t0=decodeURIComponent(location.hash.slice(1)); if(DATA.find(x=>x.t===t0)) openD(t0); }
 
 }
