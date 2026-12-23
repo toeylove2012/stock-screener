@@ -92,7 +92,7 @@ W.alerts=function(my,ev){ const out=[], t0=today();
     const a=Math.floor(prev/s), b=Math.floor(d.px/s);
     if(a!==b){ const lv=chg<0?a*s:b*s; out.push({t:d.t,sev:2,ic:chg<0?'🔻':'🔺',txt:(chg<0?'หลุด':'ทะลุ')+' $'+lv+' (ตอนนี้ $'+d.px.toFixed(2)+', '+pc(chg)+' วันนี้)',tip:'เลขกลมเป็นจุดที่คนจำง่าย ข่าวมักหยิบมาพูด แต่ไม่ได้มีความหมายพิเศษทางธุรกิจ'}); }
     const atrp=L&&L.atrp||2.5; if(Math.abs(chg)>=Math.max(4,2*atrp)) out.push({t:d.t,sev:3,ic:chg<0?'⚡':'🚀',txt:(chg<0?'ลงแรง ':'ขึ้นแรง ')+pc(chg)+' วันนี้ (ปกติแกว่งราว '+atrp.toFixed(1)+'% ต่อวัน)',tip:'ลองดูว่าขยับเพราะข่าวของบริษัทเอง หรือขยับทั้งกลุ่ม/ทั้งตลาด'});
-    if(L&&L.h52&&d.px>=L.h52*0.999) out.push({t:d.t,sev:2,ic:'🏔️',txt:'ราคาสูงสุดในรอบ 52 สัปดาห์ ($'+d.px.toFixed(2)+')',tip:'จุดสูงสุดใหม่แปลว่ามีคนยอมจ่ายแพงขึ้นเรื่อยๆ ถ้ามีแผนเก็บกำไรไว้ ลองเช็กด่านในบัญชีบ้าน'});
+    if(L&&L.h52&&d.px>=L.h52*0.999) out.push({t:d.t,sev:2,ic:'🏔️',txt:'ราคาสูงสุดในรอบ 52 สัปดาห์ ($'+d.px.toFixed(2)+')',tip:'จุดสูงสุดใหม่แปลว่ามีคนยอมจ่ายแพงขึ้นเรื่อยๆ ถ้ามีแผนเก็บกำไรไว้ ลองเช็กด่านในพอร์ตของฉัน'});
     if(L&&L.l52&&d.px<=L.l52*1.001) out.push({t:d.t,sev:3,ic:'🕳️',txt:'ราคาต่ำสุดในรอบ 52 สัปดาห์ ($'+d.px.toFixed(2)+')',tip:'ลองดูว่าธุรกิจเปลี่ยนไปจริงไหม หรือแค่ทั้งตลาดลง'});
     if(L&&L.m200){ if(prev>=L.m200&&d.px<L.m200) out.push({t:d.t,sev:2,ic:'📉',txt:'หลุดเส้นค่าเฉลี่ย 200 วัน ($'+L.m200.toFixed(2)+')',tip:'เส้น 200 วันคือราคาเฉลี่ยราว 10 เดือน หลายคนใช้ดูแนวโน้มใหญ่'});
       else if(prev<L.m200&&d.px>=L.m200) out.push({t:d.t,sev:1,ic:'📈',txt:'กลับขึ้นเหนือเส้นค่าเฉลี่ย 200 วัน ($'+L.m200.toFixed(2)+')',tip:'เส้น 200 วันคือราคาเฉลี่ยราว 10 เดือน หลายคนใช้ดูแนวโน้มใหญ่'}); }
@@ -103,7 +103,7 @@ W.alerts=function(my,ev){ const out=[], t0=today();
       if(E.xd){ const n=days(E.xd,t0); if(n>=0&&n<=5) out.push({t:d.t,sev:1,ic:'💌',txt:(n===0?'วันขึ้นเครื่องหมาย XD วันนี้':'XD ในอีก '+n+' วัน')+' ('+E.xd+')',tip:'ต้องถือหุ้นก่อนวัน XD ถึงจะได้ปันผลรอบนี้ และราคามักลดลงเท่าปันผลในวัน XD'}); } } });
   return out.sort((a,b)=>b.sev-a.sev); };
 W.alertsHTML=function(list,max,opt){ opt=opt||{};
-  if(opt.none) return '<div class="wbox"><div class="uiempty"><span style="font-size:30px">⭐</span><b>ยังไม่มีหุ้นของฉัน</b><span>ติดดาวหุ้นที่สนใจ หรือจดหุ้นที่ถือในบัญชีบ้าน แล้วจะเห็นเหตุการณ์ของหุ้นคุณที่นี่ทุกวัน</span>'+(opt.cta||'')+'</div></div>';
+  if(opt.none) return '<div class="wbox"><div class="uiempty"><span style="font-size:30px">⭐</span><b>ยังไม่มีหุ้นของฉัน</b><span>ติดดาวหุ้นที่สนใจ หรือจดหุ้นที่ถือในพอร์ตของฉัน แล้วจะเห็นเหตุการณ์ของหุ้นคุณที่นี่ทุกวัน</span>'+(opt.cta||'')+'</div></div>';
   if(!list.length) return '<div class="wbox"><div class="wh"><b>🔔 หุ้นของฉันวันนี้</b></div><div class="wnote">วันนี้หุ้นของคุณยังไม่มีเหตุการณ์พิเศษ ราคาขยับตามปกติ</div></div>';
   const L=max?list.slice(0,max):list;
   return '<div class="wbox"><div class="wh"><b>🔔 หุ้นของฉันวันนี้</b><span>'+list.length+' เรื่อง</span></div>'

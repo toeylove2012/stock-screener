@@ -18,3 +18,10 @@
 }
 /* ตัวเลขเรียงหลักตรงกัน */
 .sv-num,.num,table td,table th{font-variant-numeric:tabular-nums}
+
+/* ปุ่มกดง่าย: จอสัมผัสทุกปุ่มหลักสูงอย่างน้อย 44px · จอคอม 40px */
+#authBtn,.tab,.snav a,.maps button{min-height:40px}
+@media (pointer:coarse){#authBtn,.tab,.btn,.chip,.tchip,.useg button,.seg button,.gohome,.eye,#resetF,#toggleF,.uiempty a,.uiempty button{min-height:44px}.chip,.tchip{min-width:44px}.gohome,.uiempty a{display:flex!important;align-items:center;justify-content:center}
+/* หัวข้อพับ: ขยายพื้นที่แตะโดยไม่ขยับหน้า */details>summary{padding-block:11px;margin-block:-11px}.pcard details>summary,.qa details>summary{padding-block:revert-layer;margin-block:0}}
+#addB,#cardB,#portM{min-height:46px}#cardB,#portM{min-width:46px}
+@media (pointer:coarse){.stag,.sseg button,.hwrap,#q,#sort{min-height:44px}#q,#sort,input,select{font-size:16px}#svhero .hbx{min-width:44px;min-height:44px}}

@@ -5,11 +5,11 @@
 (function(){
   window.SV_HASH0=location.hash.slice(1);   // จำ hash ตอนเปิดหน้า (เกมจะเปลี่ยนเป็น #city ภายหลัง)
   const here=location.pathname.split('/').pop()||'index.html', onHome=here==='home.html';
-  const TABS=[['home','home.html','🏢','ตึก'],['feed','home.html#feed','🐦','ฟีด'],['table','./','📊','ตาราง'],['my','home.html#my','⭐','หุ้นของฉัน'],['more','#','☰','เพิ่มเติม']];
-  const cur=onHome?'home':(here==='index.html'||here==='')?'table':'more';
+  const TABS=[['home','home.html','🏢','ตึก'],['feed','home.html#feed','🐦','ฟีด'],['table','./','📊','ตาราง'],['port','portfolio.html','📒','พอร์ต'],['more','#','☰','เพิ่มเติม']];
+  const cur=onHome?'home':(here==='index.html'||here==='')?'table':here==='portfolio.html'?'port':'more';
   const MORE=[
     ['city','home.html#city','🏙️','แผนที่เมือง','เดินดูเมืองและตึกบริษัท'],
-    ['ledger','portfolio.html','📒','บัญชีบ้าน','พอร์ตจริงและกำไรขาดทุน'],
+    ['my','home.html#my','⭐','หุ้นของฉันวันนี้','ข่าวและราคาที่ถึงเป้า'],
     ['cards','cards.html','🎴','การ์ดหุ้น','สะสมและดูพลังหุ้น'],
     ['hall','home.html#hall','👑','หอเกียรติยศ','อันดับหุ้นเด่น'],
     ['world','home.html#world','🌍','ภาพรวมโลก','ดอกเบี้ย ทอง น้ำมัน Mr. Market'],
@@ -19,7 +19,7 @@
     ['set','home.html#set','⚙️','ตั้งค่าในเกม','เสียง ภาษา แจ้งเตือน']];
   const css='.btab,.svmore{display:none}@media (max-width:700px){'
     +'.btab{position:fixed;left:0;right:0;bottom:0;z-index:90;display:flex;justify-content:space-around;gap:2px;padding:6px 6px calc(6px + var(--sv-safe-b,0px));background:#fff;border-radius:var(--sv-r-lg,20px) var(--sv-r-lg,20px) 0 0;box-shadow:var(--sv-shadow-lg);font-family:inherit;transform:translateZ(0)}'   // ไม่ใช้ backdrop-filter: ทำภาพกระพริบบน Chrome Android เมื่อทับฉากที่ขยับตลอด
-    +'.btab a{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:48px;justify-content:center;font-size:10.5px;font-weight:700;padding:4px 2px;border-radius:12px;text-decoration:none;color:var(--sv-muted);transition:transform .12s;-webkit-tap-highlight-color:transparent}.btab a:active{transform:scale(.94)}.btab a:focus{outline:0}.btab a:focus-visible{outline:2px solid var(--sv-accent);outline-offset:-2px}'
+    +'.btab a{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:48px;justify-content:center;font-size:12px;font-weight:700;padding:4px 2px;border-radius:12px;text-decoration:none;color:var(--sv-muted);transition:transform .12s;-webkit-tap-highlight-color:transparent}.btab a:active{transform:scale(.94)}.btab a:focus{outline:0}.btab a:focus-visible{outline:2px solid var(--sv-accent);outline-offset:-2px}'
     +'.btab a b{font-size:21px;line-height:1.1;font-weight:400}.btab a.on{background:var(--sv-accent-2);color:var(--sv-accent)}'
     +'.btab a i{position:absolute;top:2px;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--sv-accent);color:#fff;font:800 10px/16px inherit;font-style:normal;text-align:center;box-shadow:0 0 0 2px #fff}.btab a i:empty{display:none}'
     +'body{padding-bottom:calc(72px + var(--sv-safe-b,0px))!important}'
@@ -30,7 +30,7 @@
     +'.svgrab{display:block;width:40px;height:5px;border-radius:3px;background:var(--sv-line);margin:6px auto 10px}'
     +'.svmore h2{margin:0 0 10px;font-size:16px;color:var(--sv-ink)}.svmore .gr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}'
     +'.svmore .gr a{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:10px 4px;border-radius:var(--sv-radius);background:var(--sv-card);border:1px solid var(--sv-line);text-decoration:none;color:var(--sv-ink);font-size:12.5px;font-weight:700;min-height:88px;justify-content:center}'
-    +'.svmore .gr a b{font-size:24px;font-weight:400}.svmore .gr a small{font-size:10.5px;font-weight:500;color:var(--sv-muted);line-height:1.3}'
+    +'.svmore .gr a b{font-size:24px;font-weight:400}.svmore .gr a small{font-size:12px;font-weight:500;color:var(--sv-muted);line-height:1.3}'
     +'.svmore .opt{display:flex;gap:8px;margin-top:12px}.svmore .opt button{flex:1;font:inherit;font-size:13px;font-weight:700;padding:11px 8px;border-radius:var(--sv-r-sm);border:1px solid var(--sv-line);background:var(--sv-surface);color:var(--sv-ink);cursor:pointer}'
     +'.svmore .opt button[aria-pressed=true]{background:var(--sv-accent-2);border-color:var(--sv-accent);color:var(--sv-accent)}'
     +'}';

@@ -1,4 +1,4 @@
-/* ===== 🩺 หมอตรวจพอร์ต (ใช้ร่วมกัน: มือถือในหมู่บ้าน + หน้าบัญชีบ้าน) · กฎตายตัว คำนวณบนเครื่อง ไม่เรียก AI ===== */
+/* ===== 🩺 หมอตรวจพอร์ต (ใช้ร่วมกัน: มือถือในหมู่บ้าน + หน้าพอร์ตของฉัน) · กฎตายตัว คำนวณบนเครื่อง ไม่เรียก AI ===== */
 (function(){
 const pctS=v=>(v>=0?'+':'')+(+v).toFixed(1)+'%';
 const escH=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -20,10 +20,10 @@ function doctorCheck(DATA,MAC){ let S; try{ S=PF.summary(PF.realLots(),DATA,wind
   const sc=Math.max(5,100-R.filter(x=>x.lv===2).length*18-R.filter(x=>x.lv===1).length*8);
   return {sc,R,SE,n,tot}; }
 window.doctorHTML=function(DATA,MAC,inPage){ const C=doctorCheck(DATA,MAC); if(!C) return '<div class="phempty">หมอยังเปิดแฟ้มไม่ได้</div>';
-  if(C.empty) return '<div class="dochead"><div class="docdoc">🩺</div><div><b>หมอพอร์ต</b><small>ยังไม่มีหุ้นในบัญชีบ้าน</small></div></div><div class="phempty">จดหุ้นที่ซื้อใน 📒 บัญชีบ้านก่อน แล้วหมอจะตรวจให้</div>';
+  if(C.empty) return '<div class="dochead"><div class="docdoc">🩺</div><div><b>หมอพอร์ต</b><small>ยังไม่มีหุ้นในพอร์ตของฉัน</small></div></div><div class="phempty">จดหุ้นที่ซื้อใน 📒 พอร์ตของฉันก่อน แล้วหมอจะตรวจให้</div>';
   const v=C.sc>=85?['😄','แข็งแรงดี','#2fbf6a']:C.sc>=65?['🙂','มีจุดให้ระวังนิดหน่อย','#ffb02e']:['😷','ควรใส่ใจเป็นพิเศษ','#ef4b5f'];
   const SC=['#5fd3ff','#a06bff','#ff8a3d','#3fd07a','#ff5fa2','#ffd23f','#7d8bd6','#4fae5a','#c98f5a','#ef4b5f','#8a93a6'];
-  return '<div class="dochead"><div class="docdoc">🩺</div><div><b>หมอพอร์ต</b><small>ตรวจจากหุ้น '+C.n+' ตัวในบัญชีบ้าน</small></div><div class="docsc" style="--c:'+v[2]+'"><b>'+C.sc+'</b><small>/100</small></div></div>'
+  return '<div class="dochead"><div class="docdoc">🩺</div><div><b>หมอพอร์ต</b><small>ตรวจจากหุ้น '+C.n+' ตัวในพอร์ตของฉัน</small></div><div class="docsc" style="--c:'+v[2]+'"><b>'+C.sc+'</b><small>/100</small></div></div>'
    +'<div class="docv" style="border-color:'+v[2]+'">'+v[0]+' ผลตรวจ: <b>'+v[1]+'</b></div>'
    +'<div class="docbar">'+C.SE.map(([k,p],i)=>'<i style="width:'+p.toFixed(1)+'%;background:'+SC[i%SC.length]+'" title="'+k+' '+p.toFixed(0)+'%"></i>').join('')+'</div><div class="doclg">'+C.SE.map(([k,p],i)=>'<span><i style="background:'+SC[i%SC.length]+'"></i>'+k+' '+p.toFixed(0)+'%</span>').join('')+'</div>'
    +C.R.sort((a,b)=>b.lv-a.lv).map(x=>'<details class="docr l'+x.lv+'"'+(x.lv?' open':'')+'><summary><span>'+x.ic+'</span><b>'+escH(x.h)+'</b><em>'+['ปกติ','ระวัง','ใส่ใจ'][x.lv]+'</em></summary>'+(x.txt?'<p>'+escH(x.txt)+'</p>':'')+(x.ex?'<p class="docex">💡 '+escH(x.ex)+'</p>':'')+'</details>').join('')

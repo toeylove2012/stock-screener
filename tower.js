@@ -44,7 +44,7 @@ html.tower-on #world,html.tower-on #skytint,html.tower-on #emptyBox:empty{displa
 .tw-sky{position:absolute;pointer-events:none;height:auto!important}.tw-wrap{display:flex;flex-direction:column}.tw-wrap>*{flex:none}
 .tw-cta{position:relative;z-index:6;margin:0 auto 14px;width:min(94vw,560px);box-sizing:border-box;background:#fff;border:3px solid var(--k);border-radius:18px;padding:12px 14px;box-shadow:0 4px 0 var(--k);text-align:center}
 .tw-cta b{display:block;font-size:16px;font-weight:800;line-height:1.35}.tw-cta p{margin:3px 0 10px;font-size:13px;line-height:1.5;color:#56507a}
-.tw-cta div{display:flex;gap:8px}.tw-cta a{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:2.5px solid var(--k);font-size:13.5px;font-weight:800;text-decoration:none;color:var(--k);background:#fff;line-height:1.25;padding:4px 6px}.tw-cta a.p{background:#ffd34d}
+.tw-cta div{display:flex;gap:8px}.tw-cta button{font:inherit;cursor:pointer;flex:1;display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:12px;border:2.5px solid var(--k);font-size:15px;font-weight:800;text-decoration:none;color:var(--k);background:#fff;line-height:1.25;padding:4px 6px}.tw-cta button.p{background:#ffd34d}.tw-fab{position:fixed;z-index:20;right:12px;bottom:calc(86px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:6px;min-height:52px;padding:0 20px;border:3px solid var(--k);border-radius:999px;background:#ffd34d;color:var(--k);font:inherit;font-size:16px;font-weight:800;box-shadow:0 4px 0 var(--k);cursor:pointer}.tw-fab:active{transform:translateY(3px);box-shadow:0 1px 0 var(--k)}@media (min-width:701px){.tw-fab{right:auto;left:24px;bottom:24px}}
 .tw-bld{position:relative;margin:auto auto 0;width:var(--bw)}
 .tw-roof{position:relative;height:var(--rh)}.tw-roof>svg{position:absolute;left:0;bottom:0;width:100%;height:100px;display:block}
 .tw-sign{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);min-width:138px;text-align:center;background:#ff5f7e;color:#fff;border:3px solid var(--k);border-radius:14px;padding:6px 14px 7px;text-decoration:none;box-shadow:0 4px 0 var(--k);white-space:nowrap}
@@ -86,7 +86,7 @@ function plan(list,W,U){ const q=list.map((d,i)=>({d,u:U>1&&(W?(W[d.t]||0)>=25:i
   while(q.length){ const f=[]; let left=U; for(let i=0;i<q.length&&left>0;){ if(q[i].u<=left){ left-=q[i].u; f.push(q.splice(i,1)[0]); } else i++; } while(left-->0) f.push({d:null,u:1}); F.push(f); }
   return F; }
 function roomHTML(it,w,FH,o){ const d=it.d;
-  if(!d) return '<a class="tw-rm tw-none" href="portfolio.html" style="width:'+w+'px"><span><b>🔑</b>ห้องว่าง'+(o.miss.length?'<br>ตึกนี้ยังไม่มี'+esc((SEC[o.miss.shift()]||DEF).r):'')+'</span></a>';
+  if(!d) return o.add?'<button type="button" class="tw-rm tw-none" data-add="1" style="width:'+w+'px"><span><b>＋</b>เพิ่มหุ้น'+(o.miss.length?'<br><small>ตึกนี้ยังไม่มี'+esc((SEC[o.miss.shift()]||DEF).r)+'</small>':'')+'</span></button>':'<div class="tw-rm tw-none" style="width:'+w+'px"><span>ห้องว่าง</span></div>';
   const S=SEC[d.sec]||DEF, c=d.chg, mood=num(c)&&c>=2?'up':num(c)&&c<=-2?'dn':'';
   return '<button type="button" class="tw-rm" data-t="'+esc(d.t)+'" aria-label="ห้องของ '+esc(d.t)+' '+esc(S.r)+' วันนี้ '+pct(c)+'" style="width:'+w+'px">'+TWART.room(d,w*150/FH,S,{mood,sky:o.sky,night:o.night})
     +'<div class="tw-tag">'+esc(d.t)+'<i class="'+(num(c)?c>=0?'u':'d':'')+'">'+pct(c)+'</i>'+(it.u>1||w>210?'<small>'+esc(S.r)+(o.w&&o.w[d.t]?' · ถือ '+Math.round(o.w[d.t])+'%':'')+'</small>':'')+'</div></button>'; }
@@ -94,26 +94,26 @@ function roomHTML(it,w,FH,o){ const d=it.d;
 /* วาดตึก · list = ลูกบ้าน (เรียงจากถือมากไปน้อย) · guests = หุ้นติดดาวที่ยังไม่ได้ถือ
    ctx: open(d) เปิดการ์ดหุ้น · owner ชื่อเจ้าของ (ตึกเพื่อน) · w {ชื่อย่อ:% ในพอร์ต} · day % วันนี้ทั้งพอร์ต · demo ตึกตัวอย่าง */
 function render(box,list,guests,ctx){
-  css(); GEN++; const g=GEN; ctx=ctx||{}; document.documentElement.classList.add('tower-on');
+  css(); GEN++; const g=GEN; ctx=ctx||{}; document.documentElement.classList.add('tower-on'); { const sc=box.closest('[aria-hidden]'); if(sc) sc.removeAttribute('aria-hidden'); }   // ห้องเป็นปุ่มจริง ให้โปรแกรมอ่านหน้าจอเข้าถึงได้
   const vw=document.documentElement.clientWidth||innerWidth, mob=vw<=700, FH=mob?150:176, SH=mob?56:74, CW=mob?58:76, CH=mob?76:92, BW=Math.floor(Math.min(vw*.95-(mob?0:12),1180)/2)*2-(mob?6:0), U=BW>=940?4:BW>=640?3:2;
   const IW=BW-8, ph=phase(), sk=SKY[ph], night=ph==='night', cell=Math.floor((IW-SH)/U), F=plan(list,ctx.w,U), N=F.length, have=new Set(list.map(d=>d.sec));
-  const o={sky:sk,night,w:ctx.demo?null:ctx.w,miss:Object.keys(SEC).filter(k=>!have.has(k))}, RH=mob?118:134, LH=FH, open=mktOpen();
+  const o={sky:sk,night,add:!!ctx.add,w:ctx.demo?null:ctx.w,miss:Object.keys(SEC).filter(k=>!have.has(k))}, RH=mob?118:134, LH=FH, open=mktOpen();
   const xmas=typeof THEME!=='undefined'&&THEME&&/christmas|newyear/.test(THEME.k);
   let h='<div class="tw-wrap" style="--fh:'+FH+'px;--sh:'+SH+'px;--cw:'+CW+'px;--ch:'+CH+'px;--bw:'+BW+'px;--rh:'+RH+'px;background:'+TWART.skyline(FAR[ph],night?'#ffe27a':'')+' repeat-x center bottom/'+(mob?'560px':'980px')+' auto,linear-gradient('+sk[0]+','+sk[1]+')">'+TWART.SKYDEF(sk[0],sk[1])
     +'<svg class="tw-sky" style="right:7%;top:70px;width:64px" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#fff" opacity=".25"/><circle cx="32" cy="32" r="21" fill="'+(night?'#fff6c9':ph==='evening'?'#ffb14d':'#ffe066')+'"/></svg>'
     +[['4%','150px',84],['78%','330px',70],['10%','620px',64]].map(q=>'<svg class="tw-sky" style="left:'+q[0]+';top:'+q[1]+';width:'+q[2]+'px" viewBox="0 0 84 40" aria-hidden="true"><path d="M12 38a12 12 0 0 1 2-24 18 18 0 0 1 34-6 15 15 0 0 1 22 12 9 9 0 0 1 1 18z" fill="#fff" opacity="'+(night?.3:.9)+'"/></svg>').join('')
-    +(ctx.demo?'<div class="tw-cta"><b>ตึกนี้เป็นตึกตัวอย่าง</b><p>จดหุ้นที่คุณถือ แล้วแต่ละตัวจะย้ายเข้ามามีห้องของตัวเอง ห้องเปลี่ยนไปตามราคาจริงทุกวัน</p><div><a class="p" href="portfolio.html">จดหุ้นของฉัน</a><a href="portfolio.html?doll=1">ลองด้วยเงินปลอม</a></div></div>':'')
-    +'<div class="tw-bld"><div class="tw-roof">'+TWART.roof(BW)+'<a class="tw-sign" href="'+(ctx.owner?'home.html#home':'portfolio.html')+'"><b>'+(ctx.demo?'ตึกตัวอย่าง':ctx.owner?'ตึกของ'+esc(ctx.owner):'ตึกของฉัน')+'</b><span>'+(num(ctx.day)&&!ctx.demo?'พอร์ตวันนี้ '+pct(ctx.day):'ลูกบ้าน '+list.length+' ตัว')+' · '+(open?'ตลาดเปิด':'ตลาดปิด')+'</span></a></div><div class="tw-body">';
+    +(ctx.demo?'<div class="tw-cta"><b>สร้างตึกของคุณ</b><p>เลือกหุ้นที่ถืออยู่ แล้วมันจะย้ายเข้ามามีห้องในตึก<br>ตอนนี้กำลังดูตึกตัวอย่าง</p><div><button type="button" class="p" data-add="0">เลือกหุ้นที่ถือ</button><button type="button" data-add="sim">ลองเงินปลอม</button></div></div>':'')
+    +'<div class="tw-bld"><div class="tw-roof">'+TWART.roof(BW)+'<a class="tw-sign" href="'+(ctx.owner?'home.html#home':ctx.sim?'portfolio.html?doll=1':'portfolio.html')+'"><b>'+(ctx.demo?'ตึกตัวอย่าง':ctx.owner?'ตึกของ'+esc(ctx.owner):ctx.sim?'ตึกเงินปลอม':'ตึกของฉัน')+'</b><span>'+(num(ctx.day)&&!ctx.demo?'พอร์ตวันนี้ '+pct(ctx.day):'ลูกบ้าน '+list.length+' ตัว')+' · '+(open?'ตลาดเปิด':'ตลาดปิด')+'</span></a></div><div class="tw-body">';
   F.forEach((f,i)=>{ h+='<div class="tw-fl" data-f="'+i+'"><div class="tw-sh"><b>'+(N-i+1)+'</b></div>'+f.map((it,j)=>roomHTML(it,j===f.length-1?IW-SH-cell*(U-it.u):cell*it.u,FH,o)).join('')+'</div>'; });
   h+='<div class="tw-fl tw-lob" data-f="'+N+'" style="border-bottom:0">'+TWART.lobby(IW*150/LH,xmas,SH*150/LH).replace('<svg ','<svg style="left:0" ')+'<div class="tw-sh"><b>1</b></div><div class="tw-tag">ล็อบบี้<small>'+(guests.length?'หุ้นติดดาวแวะมาเยี่ยม':'ติดดาวหุ้น แล้วจะมีแขกมา')+'</small></div></div>'
-    +'<div class="tw-car"></div></div></div><div class="tw-gnd"><div class="tw-help">แตะห้องหรือตัวละครเพื่อดูข้อมูลหุ้น · ข้อมูลเพื่อการศึกษา ไม่ใช่คำแนะนำซื้อขาย</div></div></div>';
+    +'<div class="tw-car"></div></div></div><div class="tw-gnd"><div class="tw-help">แตะห้องหรือตัวละครเพื่อดูข้อมูลหุ้น · ข้อมูลเพื่อการศึกษา ไม่ใช่คำแนะนำซื้อขาย</div></div>'+(ctx.add&&!ctx.demo?'<button type="button" class="tw-fab" data-add="1"><b>＋</b>เพิ่มหุ้น</button>':'')+'</div>';
   box.innerHTML=h;
   const root=box.querySelector('.tw-wrap'), body=root.querySelector('.tw-body'), car=root.querySelector('.tw-car');
   ['pointerdown','touchstart','wheel','mousedown'].forEach(ev=>root.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
   T={root,body,car,FH,SH,CW,CH,IW,N,cell,flY:i=>i*FH+Math.round(FH*(i>=N?.955:.945))-(i>=N?0:4),chars:[],lift:Promise.resolve(),carFl:N,ctx,visits:0};
   carTo(N,true);
   const go=d=>{ if(ctx.open&&d) ctx.open(d); }, by={}; list.concat(guests).forEach(d=>by[d.t]=d);
-  body.addEventListener('click',e=>{ const c=e.target.closest('.tw-ch,.tw-rm[data-t]'); if(c) go(by[c.dataset.t]); });
+  root.addEventListener('click',e=>{ const a=e.target.closest('[data-add]'); if(a){ if(ctx.add) ctx.add({sim:a.dataset.add==='sim'?true:a.dataset.add==='0'?false:!!ctx.sim}); return; } const c=e.target.closest('.tw-ch,.tw-rm[data-t]'); if(c) go(by[c.dataset.t]); });
   const mk=(d,fl,x0,w,guest)=>{ const el=document.createElement('div'); el.className='tw-ch off'; el.dataset.t=d.t; el.innerHTML=typeof charSVG==='function'?charSVG(d):'🙂'; body.appendChild(el);
     const c={d,el,fl,home:{fl,x0,w},guest,x:0,y:0}; c.x=spot(c.home); T.chars.push(c); };
   F.forEach((f,i)=>{ let x=SH; f.forEach(it=>{ if(it.d) mk(it.d,i,x,cell*it.u,false); x+=cell*it.u; }); });
@@ -122,6 +122,7 @@ function render(box,list,guests,ctx){
   /* ตัวละครบนชั้นที่ไม่อยู่ในจอ: ซ่อนและหยุดแอนิเมชัน */
   T.vis=new Set(); const io=T.io=new IntersectionObserver(es=>{ if(g!==GEN||!T) return; es.forEach(e=>T.vis[e.isIntersecting?'add':'delete'](+e.target.dataset.f)); T.chars.forEach(seen); },{root,rootMargin:'60px 0px'});
   body.querySelectorAll('.tw-fl').forEach(f=>io.observe(f));
+  const nc=ctx.arrive&&T.chars.find(c=>!c.guest&&c.d.t===ctx.arrive); if(nc) moveIn(nc,g);
   T.chars.forEach((c,i)=>setTimeout(()=>life(c,g),500+i*380));
 }
 const seen=c=>c.el.classList.toggle('off',!c.ride&&!T.vis.has(c.fl));
@@ -148,6 +149,9 @@ async function life(c,g){
     else await visit(c,g);
   }catch(e){}
   if(g===GEN) setTimeout(()=>life(c,g),rnd(1800,4600)); }
+/* ลูกบ้านใหม่: เดินเข้าประตูล็อบบี้ ขึ้นลิฟต์ไปห้องตัวเอง จอเลื่อนตามไปด้วย */
+async function moveIn(c,g){ c.busy=true; const R=T.root, home=c.home, f=T.body.querySelector('.tw-fl[data-f="'+home.fl+'"]'); c.fl=T.N; c.x=(T.IW+T.SH)/2-T.CW/2; c.y=T.flY(T.N)-c.h; place(c,0); T.vis.add(T.N); c.el.classList.remove('off'); R.scrollTop=R.scrollHeight;
+  try{ await wait(700); if(g!==GEN) return; say(c,'มาอยู่ด้วยคนนะ 🧳',2000); await wait(1700); if(g!==GEN) return; await walk(c,T.SH+4); const p=ride(c,home.fl,g); setTimeout(()=>{ if(g===GEN&&f) f.scrollIntoView({block:'center',behavior:'smooth'}); },500); await p; if(g!==GEN) return; await walk(c,home.x0+Math.max(8,(home.w-T.CW)/2)); say(c,'ห้องสวยมาก ✨',2400); } finally { c.busy=false; } }
 async function visit(c,g){
   if(T.visits>1) return; const free=T.chars.filter(o=>o!==c&&!o.guest&&!o.busy&&o.fl===o.home.fl), near=free.filter(o=>T.vis.has(o.fl)), others=near.length?near:free; if(!others.length) return;
   const same=others.filter(o=>o.d.sec===c.d.sec), o=pick(same.length&&Math.random()<.5?same:others); c.busy=o.busy=true; T.visits++;
@@ -161,7 +165,7 @@ async function visit(c,g){
     if(c.fl!==c.home.fl){ await walk(c,T.SH+4); await ride(c,c.home.fl,g); }
     if(g===GEN) await walk(c,spot(c.home));
   } finally { c.busy=o.busy=false; if(g===GEN&&T) T.visits--; } }
-function stop(){ GEN++; if(T&&T.io) T.io.disconnect(); T=null; document.documentElement.classList.remove('tower-on'); }
+function stop(){ GEN++; if(T&&T.io) T.io.disconnect(); T=null; document.documentElement.classList.remove('tower-on'); const sc=document.getElementById('scene'); if(sc) sc.setAttribute('aria-hidden','true'); }
 /* หมุนจอ/ย่อหน้าต่าง: จัดห้องใหม่ */
 let RZ=0, RW0=innerWidth; addEventListener('resize',()=>{ if(!T||innerWidth===RW0) return; RW0=innerWidth; clearTimeout(RZ); RZ=setTimeout(()=>{ if(T&&T.ctx.again) T.ctx.again(); },250); });
 window.TOWER={render,stop,plan,mktOpen};

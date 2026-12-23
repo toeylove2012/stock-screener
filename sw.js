@@ -27,7 +27,7 @@ async function check(){
   try{ E=(await (await fetch(base+'events.json',{cache:'no-store'})).json()).ev||{}; }catch(e){ E={}; }
   const BY={}; (D.stocks||[]).forEach(d=>BY[d.t]=d); const today=usDate(), tm=new Date(Date.now()+864e5), tmr=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(tm), out=[];
   (st.alerts||[]).forEach(a=>{ const d=BY[a.t]; if(a.done||!d||d.px==null) return; if(a.op==='>'?d.px>=a.px:d.px<=a.px) out.push({id:'al:'+a.id,t:'🔔 '+a.t+' ถึงราคาที่ตั้งไว้แล้ว',b:'ตอนนี้ $'+d.px.toFixed(2)+' (ตั้งไว้ '+(a.op==='>'?'ขึ้นถึง':'ลงถึง')+' $'+(+a.px).toFixed(2)+')'}); });
-  (st.held||[]).forEach(t=>{ const e=E[t]; if(!e) return; if(e.e===tmr) out.push({id:'e:'+t+e.e,t:'📢 พรุ่งนี้ '+t+' ประกาศงบ',b:'ลูกบ้านของคุณจะขึ้นเวทีประกาศผลประกอบการ ลุ้นไปด้วยกัน!'}); if(e.pay===today) out.push({id:'p:'+t+e.pay,t:'💌 '+t+' จ่ายปันผลวันนี้',b:'ลูกบ้านของคุณโอนปันผลให้แล้ว เปิดบัญชีบ้านดูได้เลย'}); });
+  (st.held||[]).forEach(t=>{ const e=E[t]; if(!e) return; if(e.e===tmr) out.push({id:'e:'+t+e.e,t:'📢 พรุ่งนี้ '+t+' ประกาศงบ',b:'ลูกบ้านของคุณจะขึ้นเวทีประกาศผลประกอบการ ลุ้นไปด้วยกัน!'}); if(e.pay===today) out.push({id:'p:'+t+e.pay,t:'💌 '+t+' จ่ายปันผลวันนี้',b:'ลูกบ้านของคุณโอนปันผลให้แล้ว เปิดพอร์ตของฉันดูได้เลย'}); });
   for(const n of out){ if(st.sent.includes(n.id)) continue; await self.registration.showNotification(n.t,{body:n.b,icon:'icons/icon-192.png',badge:'icons/icon-192.png',tag:n.id,data:{url:base+'home.html#home'}}); st.sent.push(n.id); }
   st.sent=st.sent.slice(-200); await putState(st);
 }
