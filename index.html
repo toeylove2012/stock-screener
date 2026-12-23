@@ -308,7 +308,6 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
 <aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-label="รายละเอียดหุ้น"></aside>
 
 <script src="ui.js"></script>
-<script src="vendor/lightweight-charts.standalone.production.js"></script>
 <script src="pwa.js"></script>
 <script src="nav.js"></script>
 <script src="persona.js"></script>
@@ -677,11 +676,15 @@ const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).tri
 function disposeChart(){ if(RO){RO.disconnect();RO=null;} if(CH){try{CH.remove();}catch(e){} CH=null;} }
 async function initChart(d){
   const msg=$('#chartmsg'), el=$('#chartc'); if(!el) return;
-  if(typeof LightweightCharts==='undefined'){ msg.textContent='โหลดไลบรารีกราฟไม่สำเร็จ'; return; }
+  // ไลบรารีกราฟ (157 KB) โหลดตอนเปิดลิ้นชักครั้งแรก พร้อมกับโหลดราคาย้อนหลัง
+  const libP=typeof LightweightCharts==='undefined'&&window.svLoad?svLoad('vendor/lightweight-charts.standalone.production.js').catch(()=>null):null;
+  if(libP) msg.textContent='กำลังโหลดกราฟ…';
   let H;
   try{ const k=d.t.replace('.','-'); H=await bundleGet('hb',k); if(!H){ const r=await fetch('history/'+k+'.json'); if(!r.ok) throw new Error(r.status); H=await r.json(); } }
   catch(e){ msg.textContent='ยังไม่มีข้อมูลกราฟของหุ้นตัวนี้ (จะมีหลังรอบอัปเดตถัดไป)'; return; }
+  if(libP) await libP;
   if(cur!==d.t || !$('#chartc')) return;
+  if(typeof LightweightCharts==='undefined'){ msg.textContent='โหลดไลบรารีกราฟไม่สำเร็จ ลองปิดแล้วเปิดใหม่'; return; }
   msg.textContent='';
   const up=cssv('--good'), dn=cssv('--bad'), grid=cssv('--line'), txt=cssv('--muted');
   CH=LightweightCharts.createChart(el,{width:el.clientWidth,height:300,
@@ -892,7 +895,6 @@ if(location.hash){ const t0=decodeURIComponent(location.hash.slice(1)); if(DATA.
 }
 boot().catch(e=>{document.body.insertAdjacentHTML('beforeend','<p style="padding:20px">โหลดข้อมูลไม่ได้: '+e.message+' (ต้องเปิดผ่านเว็บ เช่น GitHub Pages ไม่ใช่เปิดไฟล์ตรงๆ)</p>');});
 </script>
-<script src="vendor/supabase.js"></script>
 <script src="auth.js"></script>
 <script src="backtrap.js"></script>
 <script>BackTrap(()=>(window.SVNAV&&SVNAV.isOn()?1:0)+(document.getElementById('drawer')&&document.getElementById('drawer').classList.contains('on')?1:0),()=>{ if(window.SVNAV&&SVNAV.isOn()){ SVNAV.close(); return; } const x=document.getElementById('xd'); if(x) x.click(); });</script>

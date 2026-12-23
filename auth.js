@@ -4,19 +4,30 @@
   const SB_URL='https://wccklznlpjrnrwlcmhoh.supabase.co', SB_KEY='sb_publishable_kD4CzODC9P6vCI1ehdIWWQ_AjBDHfar';
   const SYNC=['plans','views','wl','hqSeen2','lmSeen','trophy','quest','tour1','share','cityName','pred','friends','pfPct','coins','streak','quiz','school','decor','yard','unlk','coach','cups','leagueSave','dramaDay','onb','fcode'];
   const PRIV=['pf','pfHide','alerts'];   // พอร์ตจริง (จำนวนเงิน) เก็บแยกตาราง user_private ที่อ่านได้เฉพาะเจ้าของ เพื่อนอ่านไม่ได้            // คีย์ที่เก็บขึ้นบัญชี
-  if(!window.supabase||!window.supabase.createClient) return;
-  const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
-  window.SB=sb;
+  /* โหลด supabase.js (218 KB) เฉพาะเมื่อจำเป็น: มี session ในเครื่อง / กลับจาก Google (?code=) / ลิงก์เพื่อน (?friend=)
+     / กดปุ่มเข้าสู่ระบบ / มีฟีเจอร์เรียก SBAPI · คนที่ไม่ได้ล็อกอินเปิดหน้าเว็บไม่ต้องโหลดเลย */
+  const SB_TOKEN='sb-wccklznlpjrnrwlcmhoh-auth-token', SB_SRC='vendor/supabase.js';
+  let sb=null, sbP=null, authRes=null; const AUTH0=new Promise(r=>authRes=r);
+  const hasSess=()=>{ try{ return !!localStorage.getItem(SB_TOKEN); }catch(e){ return false; } };
+  const js=src=>window.svLoad?svLoad(src):new Promise((res,rej)=>{ const e=document.createElement('script'); e.src=src; e.onload=res; e.onerror=rej; document.head.appendChild(e); });
+  function loadSB(){ if(sbP) return sbP;
+    sbP=(window.supabase&&window.supabase.createClient?Promise.resolve():js(SB_SRC)).then(()=>{
+      if(!sb){ sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}}); window.SB=sb; sb.auth.onAuthStateChange(onAuth); setTimeout(authRes,5000); }
+      return sb; }).catch(e=>{ sbP=null; throw e; });
+    return sbP; }
+  window.SBLOAD=loadSB;
+  // ฟีเจอร์ที่ต้องเป็นตัวเรา (สติกเกอร์): ไม่มี session ในเครื่อง = ยังไม่ล็อกอิน ไม่ต้องโหลดไลบรารี · ฟีเจอร์อ่านบ้านเพื่อน: โหลดเมื่อถูกเรียก
+  async function ready(needUser){ if(needUser&&!user&&!hasSess()) return false; try{ await loadSB(); if(needUser) await AUTH0; }catch(e){ return false; } return needUser?!!user:true; }
   const SAFE=v=>String(v==null?'':v).replace(/[<>"'`&]/g,'').trim().slice(0,40);
   const deLT=o=>{ try{ return JSON.parse(JSON.stringify(o).replace(/[<>]/g,'')); }catch(e){ return {}; } };
   window.SBAPI={
     // สติกเกอร์ฝากไว้ที่บ้านเพื่อน (ตาราง house_msgs: เขียนได้เฉพาะในนามตัวเอง อ่านได้เฉพาะผู้รับ/ผู้ส่ง)
-    sticker: async (to,st)=>{ if(!user) return 'login'; const m=user.user_metadata||{}; const { error }=await sb.from('house_msgs').insert({from_id:user.id,to_id:to,sticker:st,from_name:(m.full_name||m.name||'เพื่อน').split(' ')[0]}); return error?(/relation|does not exist|schema/i.test(error.message)?'notable':'err'):'ok'; },
+    sticker: async (to,st)=>{ if(!await ready(true)) return 'login'; const m=user.user_metadata||{}; const { error }=await sb.from('house_msgs').insert({from_id:user.id,to_id:to,sticker:st,from_name:(m.full_name||m.name||'เพื่อน').split(' ')[0]}); return error?(/relation|does not exist|schema/i.test(error.message)?'notable':'err'):'ok'; },
     /* ข้อมูลจากบัญชีคนอื่น (ชื่อ/สติกเกอร์/ข้อมูลบ้านเพื่อน) ถูกนำไปต่อเป็น HTML หลายจุด → ล้างอักขระ HTML ที่นี่จุดเดียว กันฝังสคริปต์ (stored XSS) */
-    stickers: async ()=>{ if(!user) return []; const { data, error }=await sb.from('house_msgs').select('id,sticker,from_name,created_at').eq('to_id',user.id).order('created_at',{ascending:false}).limit(20); return error?[]:(data||[]).map(m=>({id:+m.id||0,sticker:SAFE(m.sticker).slice(0,8)||'💌',from_name:SAFE(m.from_name),created_at:m.created_at})); },
+    stickers: async ()=>{ if(!await ready(true)) return []; const { data, error }=await sb.from('house_msgs').select('id,sticker,from_name,created_at').eq('to_id',user.id).order('created_at',{ascending:false}).limit(20); return error?[]:(data||[]).map(m=>({id:+m.id||0,sticker:SAFE(m.sticker).slice(0,8)||'💌',from_name:SAFE(m.from_name),created_at:m.created_at})); },
     // หาเพื่อนจากรหัส 6 ตัว (เห็นได้เฉพาะบ้านที่เปิดแชร์)
-    byCode: async code=>{ const C=String(code).toUpperCase().replace(/[^A-Z0-9]/g,''); if(C.length!==6) return null; const { data, error }=await sb.from('user_state').select('user_id,data').like('data->>fcode','%'+C+'%').limit(5); if(error||!data) return null; const r=data.find(x=>String((x.data||{}).fcode||'').replace(/"/g,'')===C); return r?{uid:r.user_id,name:SAFE((r.data||{}).name)||'เพื่อน'}:null; },
-    friend: async uid=>{ const { data, error }=await sb.from('user_state').select('data').eq('user_id',uid).maybeSingle(); if(error||!data||!data.data) return null; const o=deLT(data.data); let w=[]; try{ w=JSON.parse(o.wl||'[]'); }catch(e){} let pf=null; try{ pf=o.pfPct?JSON.parse(o.pfPct):null; }catch(e){} return {name:SAFE(o.name),w:new Set(w),pf,raw:o}; } };
+    byCode: async code=>{ if(!await ready()) return null; const C=String(code).toUpperCase().replace(/[^A-Z0-9]/g,''); if(C.length!==6) return null; const { data, error }=await sb.from('user_state').select('user_id,data').like('data->>fcode','%'+C+'%').limit(5); if(error||!data) return null; const r=data.find(x=>String((x.data||{}).fcode||'').replace(/"/g,'')===C); return r?{uid:r.user_id,name:SAFE((r.data||{}).name)||'เพื่อน'}:null; },
+    friend: async uid=>{ if(!await ready()) return null; const { data, error }=await sb.from('user_state').select('data').eq('user_id',uid).maybeSingle(); if(error||!data||!data.data) return null; const o=deLT(data.data); let w=[]; try{ w=JSON.parse(o.wl||'[]'); }catch(e){} let pf=null; try{ pf=o.pfPct?JSON.parse(o.pfPct):null; }catch(e){} return {name:SAFE(o.name),w:new Set(w),pf,raw:o}; } };
   let user=null, pushT=0, privT=0, applying=false, privOK=true;
   const LS=window.localStorage, protoSet=Storage.prototype.setItem, rawSet=(k,v)=>protoSet.call(LS,k,v);
   const normShare=v=>v==null?v:String(v).replace(/"/g,'')==='1'?'1':'0';   // เก็บเป็น '1' ตรงๆ ให้กฎฐานข้อมูลอ่านออก (เดิมเป็น "1" มีเครื่องหมายคำพูด เพื่อนเลยเข้าบ้านไม่ได้)
@@ -65,10 +76,12 @@ async function pushPriv(){ if(!user||!privOK) return; const { error }=await sb.f
       btn.innerHTML=(pic?'<img src="'+pic+'" alt="" referrerpolicy="no-referrer" style="width:20px;height:20px;border-radius:50%">':'👤')+'<span>'+nm.replace(/[<>&]/g,'')+'</span>'; btn.title='ล็อกอินอยู่ · กดเพื่อออกจากระบบ'; }
     else { btn.innerHTML=G+'<span>เข้าสู่ระบบ</span>'; btn.title='เข้าสู่ระบบด้วย Google เพื่อเก็บหุ้นติดดาวข้ามเครื่อง'; } }
   btn.onclick=async()=>{ if(user){ if(confirmOut()){ await sb.auth.signOut(); user=null; render(); toast('ออกจากระบบแล้ว (ดาวในเครื่องนี้ยังอยู่)'); } return; }
+    if(!sb){ btn.disabled=true; btn.innerHTML='<span>กำลังโหลด…</span>'; try{ await loadSB(); }catch(e){ btn.disabled=false; render(); toast('⚠️ โหลดระบบเข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง'); return; } btn.disabled=false; render(); if(user) return; }
     const to=location.origin+location.pathname+location.hash; const { error }=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:to}}); if(error) toast('⚠️ '+error.message); };
   function confirmOut(){ return btn.dataset.sure==='1' ? true : (btn.dataset.sure='1', btn.innerHTML='<span>กดอีกครั้งเพื่อออก</span>', setTimeout(()=>{ btn.dataset.sure=''; render(); },2500), false); }
   function mount(){ const slot=document.querySelector('.links')||document.querySelector('header .nav')||document.querySelector('a.back')?.parentNode; if(slot) slot.appendChild(btn); else { btn.style.position='fixed'; btn.style.right='12px'; btn.style.top='12px'; btn.style.zIndex='60'; document.body.appendChild(btn); } render(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();
-  sb.auth.onAuthStateChange((ev,s)=>{ const nu=s&&s.user||null, was=user; user=nu; window.SB_USER=nu; render();
-    if(nu&&(!was||was.id!==nu.id)){ if(ev==='SIGNED_IN'&&!sessionStorage.getItem('sbReloaded')) toast('✅ เข้าสู่ระบบแล้ว · กำลังซิงก์หุ้นติดดาว'); sessionStorage.removeItem('sbReloaded'); pull(); } });
+  function onAuth(ev,s){ const nu=s&&s.user||null, was=user; user=nu; window.SB_USER=nu; render(); authRes();
+    if(nu&&(!was||was.id!==nu.id)){ if(ev==='SIGNED_IN'&&!sessionStorage.getItem('sbReloaded')) toast('✅ เข้าสู่ระบบแล้ว · กำลังซิงก์หุ้นติดดาว'); sessionStorage.removeItem('sbReloaded'); pull(); } }
+  if(hasSess()||/[?&](code|friend)=/.test(location.search)) loadSB().catch(e=>console.warn('auth',e.message));
 })();

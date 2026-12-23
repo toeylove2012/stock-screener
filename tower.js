@@ -68,8 +68,8 @@ html.tower-on #world,html.tower-on #skytint,html.tower-on #emptyBox:empty{displa
 .tw-car{position:absolute;left:3px;top:0;width:calc(var(--sh) - 6px);height:var(--ch);box-sizing:border-box;border:3px solid var(--k);border-radius:8px;background:linear-gradient(#fff3a8 0 22%,#ffc23d 22%);transition:transform var(--ld,.9s) cubic-bezier(.45,.05,.35,1);z-index:3}
 .tw-ch{position:absolute;left:0;top:0;width:var(--cw);z-index:4;transition:transform var(--wd,1s) var(--we,linear);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tw-ch svg{width:100%;height:auto;display:block;transform-origin:50% 100%;pointer-events:none}
-.tw-ch.walk svg{animation:twbob .34s ease-in-out infinite alternate}
-.tw-ch.off{visibility:hidden}.tw-ch.off *{animation:none!important}
+/* แอนิเมชันบนชิ้นส่วนใน SVG ทำให้คำนวณ layout ทุกเฟรม: ปิด แล้วขยับทั้งตัวด้วย transform แทน */.tw-ch svg *{animation:none!important}.tw-ch>svg,.tw-ch>*>svg{animation:twidle 1.7s ease-in-out infinite alternate}@keyframes twidle{from{transform:scale(1,1)}to{transform:scale(1.025,.965)}}.tw-ch.walk svg{animation:twbob .34s ease-in-out infinite alternate}
+.tw-ch.off{visibility:hidden}.tw-ch.off *,.tw-ch.off svg{animation:none!important}
 @keyframes twbob{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-4px) rotate(2deg)}}
 .tw-bb{position:absolute;left:calc(50% + var(--bx,0px));bottom:100%;transform:translateX(-50%);margin-bottom:4px;background:#fff;border:2px solid var(--k);border-radius:12px;padding:3px 9px;font-size:12px;font-weight:700;line-height:1.4;width:max-content;max-width:176px;text-align:center;pointer-events:none;animation:twpop .22s ease-out}
 .tw-bb:after{content:'';position:absolute;left:calc(50% - var(--bx,0px));top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--k)}

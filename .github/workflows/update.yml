@@ -115,12 +115,13 @@ jobs:
           # หน้า static ของหุ้นแต่ละตัว + sitemap.xml ให้ Google อ่านได้ (สร้างใหม่ทุกรอบ ไม่เก็บใน git)
           python scripts/stockpages.py _site
           cp robots.txt _site/
-          sed -i -E 's/<script src="([a-z_]+\.js)"/<script src="\1?v='"$GITHUB_RUN_ID"'"/g' _site/*.html
           cp -r vendor _site/vendor
           if [ -d tpl ]; then cp -r tpl _site/tpl; fi
           if [ -d history ]; then cp -r history _site/history; fi
           if [ -d news ]; then cp -r news _site/news; fi
           python scripts/bundle.py _site
+          # ต่อ ?v=<hash เนื้อไฟล์> ทีละไฟล์ (โค้ดไม่เปลี่ยน = เครื่องผู้ใช้ไม่ต้องโหลดใหม่)
+          python scripts/hashver.py _site
           rm -rf _site/history _site/news
       - name: ส่งเว็บขึ้น Vercel (ทำงานเมื่อมี secret VERCEL_TOKEN แล้ว)
         if: env.VERCEL_TOKEN != ''

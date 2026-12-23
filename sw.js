@@ -10,6 +10,10 @@ self.addEventListener('fetch',e=>{ const r=e.request, u=new URL(r.url);
   const fresh=/\.(json|html)$/.test(u.pathname)||u.pathname.endsWith('/')||r.mode==='navigate';
   if(fresh){ // ข้อมูล/หน้าเว็บ: เอาของใหม่จากเน็ตก่อน หลุดค่อยใช้ของที่เก็บไว้
     e.respondWith(fetch(r).then(res=>{ if(res.ok){ const c=res.clone(); caches.open(CACHE).then(x=>x.put(r,c)); } return res; }).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match('home.html'))));
+  } else if(u.searchParams.has('v')){ // ไฟล์โค้ดที่มี ?v=<hash เนื้อไฟล์>: เนื้อไม่มีวันเปลี่ยน ใช้ของในเครื่องได้เลย · มีรุ่นใหม่ = เก็บรุ่นใหม่แล้วลบรุ่นเก่าของไฟล์เดียวกัน
+    e.respondWith(caches.open(CACHE).then(async x=>{ const m=await x.match(r); if(m) return m;
+      try{ const res=await fetch(r); if(res.ok){ const c=res.clone(); e.waitUntil((async()=>{ await x.put(r,c); for(const k of await x.keys()){ const q=new URL(k.url); if(q.pathname===u.pathname&&q.search!==u.search) await x.delete(k); } })().catch(()=>{})); } return res; }
+      catch(err){ const old=await x.match(r,{ignoreSearch:true}); if(old) return old; throw err; } }));
   } else { // ไฟล์โปรแกรม/รูป: ใช้ของในเครื่องก่อน แล้วอัปเดตเบื้องหลัง
     e.respondWith(caches.match(r).then(m=>{ const net=fetch(r).then(res=>{ if(res.ok){ const c=res.clone(); caches.open(CACHE).then(x=>x.put(r,c)); } return res; }).catch(()=>m); return m||net; }));
   } });
