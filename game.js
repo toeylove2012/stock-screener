@@ -992,7 +992,7 @@ function cityKey(list,W){ return list.map(d=>d.t).join(',')+'|'+[...W].sort().jo
 const TW_ON=!!(window.TOWER&&window.TWART)&&!/[?&]oldhome=1/.test(location.search);
 /* ตึกของฉัน: ลูกบ้านเรียงจากถือมากไปน้อย พร้อม % ในพอร์ต · ยังไม่ถือหุ้น = ตึกตัวอย่าง (หุ้นติดดาวก่อน แล้วเติมด้วยบริษัทมูลค่าตลาดใหญ่สุดของแต่ละกลุ่ม) */
 function addStock(o){ if(!window.QADD) { location.href='portfolio.html'+(o&&o.t?'?add='+encodeURIComponent(o.t):''); return; } window.track&&track('qadd-open'); const m=((J.macro||{}).num||{}).thb;
-  QADD.open(Object.assign({data:DATA,rate:m&&m.v>0?m.v:0,box:$('#modal'),close:closeP,star:getW(),done:(d,s)=>{ window.track&&track('qadd-done'); LSset('twOwn',1); onbHit('house'); if(typeof sfx==='function') sfx('pop'); setTimeout(()=>{ if(map!=='home') show('home'); towerShow(sceneBox('other'),d.t); xToast('🔑 '+d.t+' ย้ายเข้าตึกแล้ว'+(s?' (เงินปลอม)':'')); },260); }},o||{})); }
+  QADD.open(Object.assign({data:DATA,rate:m&&m.v>0?m.v:0,box:$('#modal'),close:closeP,star:getW(),done:(d,s,q,side,gone)=>{ window.track&&track('qadd-'+(side||'b')); LSset('twOwn',1); onbHit('house'); if(typeof sfx==='function') sfx('pop'); setTimeout(()=>{ if(map!=='home') show('home'); const was=o&&o.had; towerShow(sceneBox('other'),side==='s'||was?null:d.t); xToast(side==='s'?(gone?'👋 ขาย '+d.t+' หมดแล้ว ย้ายออกจากตึก':'🔻 ขาย '+d.t+' แล้ว'):was?'🟢 ซื้อ '+d.t+' เพิ่มแล้ว':'🔑 '+d.t+' ย้ายเข้าตึกแล้ว'+(s?' (เงินปลอม)':'')); },260); }},o||{})); }
 window.addStock=addStock;
 function ownTower(){ try{ return !!(window.SB_USER||LSget('twOwn',0)||localStorage.getItem('sb-wccklznlpjrnrwlcmhoh-auth-token')); }catch(e){ return false; } }
 function towerShow(box,arrive){ const BY={}; DATA.forEach(d=>BY[d.t]=d); let ts=[], w=null, day=null, demo=false, sim=false; const star=window.VIEW?[]:[...getW()].map(t=>BY[t]).filter(Boolean);
@@ -1001,7 +1001,7 @@ function towerShow(box,arrive){ const BY={}; DATA.forEach(d=>BY[d.t]=d); let ts=
     if(!ts.length){ try{ const P=PF.load().ports.find(p=>p.sim); if(P&&P.lots.length){ const S=PF.summary(P.lots,DATA,window.PF_DATE), L=S.pos.filter(p=>p.q>1e-9&&BY[p.t]).sort((a,b)=>b.val-a.val); if(L.length){ sim=true; ts=L.map(p=>BY[p.t]); w={}; L.forEach(p=>w[p.t]=p.w); day=S.dayPct; } } }catch(e){} }   // ยังไม่มีหุ้นจริงแต่มีพอร์ตซ้อม: ตึกเงินปลอม
     /* ตึกตัวอย่าง: เฉพาะคนที่เพิ่งเข้าและยังไม่ล็อกอิน · ล็อกอินแล้ว/เคยเพิ่มหุ้น/กดล้างตัวอย่าง = ตึกว่างของตัวเอง */
     if(!ts.length&&!ownTower()){ demo=true; const sec=new Set(); [...DATA].filter(d=>d.mc!=null).sort((a,b)=>b.mc-a.mc).forEach(d=>{ if(ts.length<7&&!sec.has(d.sec)){ sec.add(d.sec); ts.push(d); } }); } }
-  window.TW_DEMO=demo; TOWER.render(box,ts.slice(0,30),star.filter(d=>!ts.includes(d)),{open:openP,owner:window.VIEW?window.VIEW.name:'',w,day,demo,sim,arrive,clear:()=>{ LSset('twOwn',1); towerShow(box); },add:window.VIEW?null:addStock,again:()=>{ if(map==='home') towerShow(box); }}); }
+  window.TW_DEMO=demo; window.TW_SIM=sim; TOWER.render(box,ts.slice(0,30),star.filter(d=>!ts.includes(d)),{open:openP,owner:window.VIEW?window.VIEW.name:'',w,day,demo,sim,arrive,clear:()=>{ LSset('twOwn',1); towerShow(box); },add:window.VIEW?null:addStock,again:()=>{ if(map==='home') towerShow(box); }}); }
 function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden=m!=='city'; } if(window.TOWER) TOWER.stop();
   map=m; if(typeof sndScene==='function') sndScene(m); document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
   $('#emptyBox').innerHTML='';
@@ -1084,7 +1084,7 @@ function openP(d){ feedData();
    +'</div>'
    +'<div class="pmini"><button type="button" id="ppr">🔮 ทายพรุ่งนี้</button><button type="button" id="pa">✨ โชว์ท่า</button>'+(map==='city'&&HQ_AT[d.t]&&HQ_AT[d.t].open?'<button type="button" id="phq">📍 บริษัท</button>':'')+'<a href="./#'+encodeURIComponent(d.t)+'">📈 กราฟเต็ม</a></div>'
    +'<div class="acts pacts"><button class="btn'+(inHome?'':' alt')+'" id="pf" aria-pressed="'+inHome+'"><i>'+(inHome?'★':'☆')+'</i>'+(inHome?'ติดดาวแล้ว':'ติดดาว')+'</button>'
-   +(PF.held(d.t)?'<a class="btn alt" href="portfolio.html?add='+encodeURIComponent(d.t)+'"><i>📒</i>ซื้อ/ขาย</a>':'<button class="btn alt" id="padd"><i>🔑</i>เข้าตึก</button>')
+   +(!window.VIEW&&window.QADD&&QADD.held(d.t,window.TW_SIM)?'<button class="btn alt" id="padd" data-had="1"><i>📒</i>ซื้อ/ขาย</button>':'<button class="btn alt" id="padd"><i>🔑</i>เข้าตึก</button>')
    +'<button class="btn alt" id="pgf"><i>🔗</i>แชร์</button><button class="btn alt" id="px"><i>✕</i>ปิด</button></div></div>';
   $('#modal').classList.add('on'); $('#px').focus();
   loadNews(d.t).then(n=>{ const b=document.getElementById('pnews'); if(b){ b.style.cssText=''; b.innerHTML=newsListHTML(n,3); } });
@@ -1093,7 +1093,7 @@ function openP(d){ feedData();
   $('#pdia').addEventListener('toggle',()=>{ const b=$('#pdiab'); if(b&&!b.dataset.ok){ b.dataset.ok=1; diaryHTML(d).then(s=>{ b.style.opacity=1; b.innerHTML=s; }); } });
   $('#px').onclick=closeP;
   $('#pa').onclick=()=>{ closeP(); const w=walkers.find(x=>x.d.t===d.t); if(w){ w.sleep=false; w.el.classList.remove('sleep'); special(w); setTimeout(()=>situational(w),(DUR[FAM_OF[(personaOf(d)||{}).prop]]||2000)+300); } };
-  { const a=$('#padd'); if(a) a.onclick=()=>addStock({t:d.t}); }
+  { const a=$('#padd'); if(a) a.onclick=()=>addStock({t:d.t,sim:!!window.TW_SIM,had:!!a.dataset.had}); }
   $('#pf').onclick=()=>{ const W=getW(); if(W.has(d.t)) W.delete(d.t); else { W.add(d.t); questHit('star',d); onbHit('star'); } setW(W); closeP(); if(map==='home'||map==='city') show(map); };
   const hb=$('#phq'); if(hb) hb.onclick=()=>{ closeP(); const H=HQ_AT[d.t]; flyCamTo(H.c.gx+H.c.W/2,H.c.gy+H.c.D/2,Math.max(CITY_Z,1.1)).then(()=>setHover('hq:'+d.t)); };
 }
