@@ -992,14 +992,16 @@ function cityKey(list,W){ return list.map(d=>d.t).join(',')+'|'+[...W].sort().jo
 const TW_ON=!!(window.TOWER&&window.TWART)&&!/[?&]oldhome=1/.test(location.search);
 /* ตึกของฉัน: ลูกบ้านเรียงจากถือมากไปน้อย พร้อม % ในพอร์ต · ยังไม่ถือหุ้น = ตึกตัวอย่าง (หุ้นติดดาวก่อน แล้วเติมด้วยบริษัทมูลค่าตลาดใหญ่สุดของแต่ละกลุ่ม) */
 function addStock(o){ if(!window.QADD) { location.href='portfolio.html'+(o&&o.t?'?add='+encodeURIComponent(o.t):''); return; } window.track&&track('qadd-open'); const m=((J.macro||{}).num||{}).thb;
-  QADD.open(Object.assign({data:DATA,rate:m&&m.v>0?m.v:0,box:$('#modal'),close:closeP,star:getW(),done:(d,s)=>{ window.track&&track('qadd-done'); onbHit('house'); if(typeof sfx==='function') sfx('pop'); setTimeout(()=>{ if(map!=='home') show('home'); towerShow(sceneBox('other'),d.t); xToast('🔑 '+d.t+' ย้ายเข้าตึกแล้ว'+(s?' (เงินปลอม)':'')); },260); }},o||{})); }
+  QADD.open(Object.assign({data:DATA,rate:m&&m.v>0?m.v:0,box:$('#modal'),close:closeP,star:getW(),done:(d,s)=>{ window.track&&track('qadd-done'); LSset('twOwn',1); onbHit('house'); if(typeof sfx==='function') sfx('pop'); setTimeout(()=>{ if(map!=='home') show('home'); towerShow(sceneBox('other'),d.t); xToast('🔑 '+d.t+' ย้ายเข้าตึกแล้ว'+(s?' (เงินปลอม)':'')); },260); }},o||{})); }
 window.addStock=addStock;
+function ownTower(){ try{ return !!(window.SB_USER||LSget('twOwn',0)||localStorage.getItem('sb-wccklznlpjrnrwlcmhoh-auth-token')); }catch(e){ return false; } }
 function towerShow(box,arrive){ const BY={}; DATA.forEach(d=>BY[d.t]=d); let ts=[], w=null, day=null, demo=false, sim=false; const star=window.VIEW?[]:[...getW()].map(t=>BY[t]).filter(Boolean);
   if(window.VIEW) ts=window.VIEW.w.map(t=>BY[t]).filter(Boolean);
   else { try{ const S=PF.summary(PF.realLots(),DATA,window.PF_DATE), P=S.pos.filter(p=>p.q>1e-9&&BY[p.t]).sort((a,b)=>b.val-a.val); ts=P.map(p=>BY[p.t]); if(S.val>0){ w={}; P.forEach(p=>w[p.t]=p.w); day=S.dayPct; } }catch(e){}
     if(!ts.length){ try{ const P=PF.load().ports.find(p=>p.sim); if(P&&P.lots.length){ const S=PF.summary(P.lots,DATA,window.PF_DATE), L=S.pos.filter(p=>p.q>1e-9&&BY[p.t]).sort((a,b)=>b.val-a.val); if(L.length){ sim=true; ts=L.map(p=>BY[p.t]); w={}; L.forEach(p=>w[p.t]=p.w); day=S.dayPct; } } }catch(e){} }   // ยังไม่มีหุ้นจริงแต่มีพอร์ตซ้อม: ตึกเงินปลอม
-    if(!ts.length){ demo=true; ts=star.slice(0,7); const sec=new Set(ts.map(d=>d.sec)); [...DATA].filter(d=>d.mc!=null).sort((a,b)=>b.mc-a.mc).forEach(d=>{ if(ts.length<7&&!sec.has(d.sec)){ sec.add(d.sec); ts.push(d); } }); } }
-  TOWER.render(box,ts.slice(0,30),star.filter(d=>!ts.includes(d)),{open:openP,owner:window.VIEW?window.VIEW.name:'',w,day,demo,sim,arrive,add:window.VIEW?null:addStock,again:()=>{ if(map==='home') towerShow(box); }}); }
+    /* ตึกตัวอย่าง: เฉพาะคนที่เพิ่งเข้าและยังไม่ล็อกอิน · ล็อกอินแล้ว/เคยเพิ่มหุ้น/กดล้างตัวอย่าง = ตึกว่างของตัวเอง */
+    if(!ts.length&&!ownTower()){ demo=true; const sec=new Set(); [...DATA].filter(d=>d.mc!=null).sort((a,b)=>b.mc-a.mc).forEach(d=>{ if(ts.length<7&&!sec.has(d.sec)){ sec.add(d.sec); ts.push(d); } }); } }
+  window.TW_DEMO=demo; TOWER.render(box,ts.slice(0,30),star.filter(d=>!ts.includes(d)),{open:openP,owner:window.VIEW?window.VIEW.name:'',w,day,demo,sim,arrive,clear:()=>{ LSset('twOwn',1); towerShow(box); },add:window.VIEW?null:addStock,again:()=>{ if(map==='home') towerShow(box); }}); }
 function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden=m!=='city'; } if(window.TOWER) TOWER.stop();
   map=m; if(typeof sndScene==='function') sndScene(m); document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
   $('#emptyBox').innerHTML='';
@@ -2212,6 +2214,7 @@ setTimeout(()=>{ if(window.themePrime) themePrime(DATA); },8000);   // วัด
 /* มือถือรุ่นเริ่มต้น/โหมดประหยัด: หยุดแอนิเมชันวนซ้ำภายใน SVG ของตัวละครที่ยืนนิ่ง (เด้งตัว กะพริบตา ประกาย)
    trace: แอนิเมชันบนชิ้นส่วนใน SVG ไม่ถูกส่งไปทำบนการ์ดจอ ต้องคำนวณ layout + วาดใหม่ทุกเฟรม (ตัวการหลักของ layout ~57 ครั้ง/วิ ตอนเมืองนิ่ง) */
 const animLo=()=>document.documentElement.classList.toggle('anim-lo',!!(window.LITE||window.LOWEND)); animLo();
+addEventListener('sv-auth',()=>{ if(window.TW_DEMO&&map==='home'&&ownTower()) towerShow(sceneBox('other')); });   // ล็อกอินแล้ว: เลิกโชว์ตึกตัวอย่าง
 addEventListener('sv-auth',()=>{ try{ if(phOn()&&document.querySelector('#phone .phscr').dataset.p==='set') openPhone('set'); }catch(e){} });   // สถานะบัญชีเปลี่ยน: อัปเดตหน้าตั้งค่าที่เปิดอยู่
 addEventListener('sv-lite',()=>{ animLo(); if(map==='city'&&CFX.on) setupWeather(); });   // โหมดประหยัดเปิด/ปิดกลางทาง: สลับอากาศครั้งเดียว
 /* บันทึกรหัสเพื่อนลงบัญชีอัตโนมัติหลังล็อกอิน เพื่อให้คนอื่นค้นเจอ */

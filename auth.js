@@ -115,7 +115,7 @@ async function pushPriv(){ if(!user||!privOK) return; const { error }=await sb.f
   function confirmOut(){ return btn.dataset.sure==='1' ? true : (btn.dataset.sure='1', btn.innerHTML='<span>กดอีกครั้งเพื่อออก</span>', setTimeout(()=>{ btn.dataset.sure=''; render(); },2500), false); }
   function mount(){ const slot=document.querySelector('.links')||document.querySelector('header .nav')||document.querySelector('a.back')?.parentNode; if(slot) slot.appendChild(btn); else { btn.style.position='fixed'; btn.style.right='12px'; btn.style.top='12px'; btn.style.zIndex='60'; document.body.appendChild(btn); } render(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();
-  function onAuth(ev,s){ const nu=s&&s.user||null, was=user; user=nu; window.SB_USER=nu; render(); authRes(); dispatchEvent(new Event('sv-auth'));
+  function onAuth(ev,s){ const nu=s&&s.user||null, was=user; user=nu; window.SB_USER=nu; if(nu) rawSet('twOwn','1'); render(); authRes(); dispatchEvent(new Event('sv-auth'));
     if(nu&&(!was||was.id!==nu.id)){ sessionStorage.removeItem('sbReloaded'); setTimeout(()=>pull().catch(e=>console.warn('sync',e&&e.message)).then(finish),0); } }   // setTimeout: ห้ามเรียก supabase ซ้อนใน callback นี้ (ล็อกค้าง)
   if(hasSess()||/[?&](code|friend)=/.test(location.search)) loadSB().catch(e=>console.warn('auth',e.message));
 })();
