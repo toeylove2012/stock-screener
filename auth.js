@@ -7,13 +7,16 @@
   if(!window.supabase||!window.supabase.createClient) return;
   const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
   window.SB=sb;
+  const SAFE=v=>String(v==null?'':v).replace(/[<>"'`&]/g,'').trim().slice(0,40);
+  const deLT=o=>{ try{ return JSON.parse(JSON.stringify(o).replace(/[<>]/g,'')); }catch(e){ return {}; } };
   window.SBAPI={
     // สติกเกอร์ฝากไว้ที่บ้านเพื่อน (ตาราง house_msgs: เขียนได้เฉพาะในนามตัวเอง อ่านได้เฉพาะผู้รับ/ผู้ส่ง)
     sticker: async (to,st)=>{ if(!user) return 'login'; const m=user.user_metadata||{}; const { error }=await sb.from('house_msgs').insert({from_id:user.id,to_id:to,sticker:st,from_name:(m.full_name||m.name||'เพื่อน').split(' ')[0]}); return error?(/relation|does not exist|schema/i.test(error.message)?'notable':'err'):'ok'; },
-    stickers: async ()=>{ if(!user) return []; const { data, error }=await sb.from('house_msgs').select('id,sticker,from_name,created_at').eq('to_id',user.id).order('created_at',{ascending:false}).limit(20); return error?[]:data||[]; },
+    /* ข้อมูลจากบัญชีคนอื่น (ชื่อ/สติกเกอร์/ข้อมูลบ้านเพื่อน) ถูกนำไปต่อเป็น HTML หลายจุด → ล้างอักขระ HTML ที่นี่จุดเดียว กันฝังสคริปต์ (stored XSS) */
+    stickers: async ()=>{ if(!user) return []; const { data, error }=await sb.from('house_msgs').select('id,sticker,from_name,created_at').eq('to_id',user.id).order('created_at',{ascending:false}).limit(20); return error?[]:(data||[]).map(m=>({id:+m.id||0,sticker:SAFE(m.sticker).slice(0,8)||'💌',from_name:SAFE(m.from_name),created_at:m.created_at})); },
     // หาเพื่อนจากรหัส 6 ตัว (เห็นได้เฉพาะบ้านที่เปิดแชร์)
-    byCode: async code=>{ const C=String(code).toUpperCase().replace(/[^A-Z0-9]/g,''); if(C.length!==6) return null; const { data, error }=await sb.from('user_state').select('user_id,data').like('data->>fcode','%'+C+'%').limit(5); if(error||!data) return null; const r=data.find(x=>String((x.data||{}).fcode||'').replace(/"/g,'')===C); return r?{uid:r.user_id,name:String((r.data||{}).name||'เพื่อน').replace(/"/g,'')}:null; },
-    friend: async uid=>{ const { data, error }=await sb.from('user_state').select('data').eq('user_id',uid).maybeSingle(); if(error||!data||!data.data) return null; const o=data.data; let w=[]; try{ w=JSON.parse(o.wl||'[]'); }catch(e){} let pf=null; try{ pf=o.pfPct?JSON.parse(o.pfPct):null; }catch(e){} return {name:o.name,w:new Set(w),pf,raw:o}; } };
+    byCode: async code=>{ const C=String(code).toUpperCase().replace(/[^A-Z0-9]/g,''); if(C.length!==6) return null; const { data, error }=await sb.from('user_state').select('user_id,data').like('data->>fcode','%'+C+'%').limit(5); if(error||!data) return null; const r=data.find(x=>String((x.data||{}).fcode||'').replace(/"/g,'')===C); return r?{uid:r.user_id,name:SAFE((r.data||{}).name)||'เพื่อน'}:null; },
+    friend: async uid=>{ const { data, error }=await sb.from('user_state').select('data').eq('user_id',uid).maybeSingle(); if(error||!data||!data.data) return null; const o=deLT(data.data); let w=[]; try{ w=JSON.parse(o.wl||'[]'); }catch(e){} let pf=null; try{ pf=o.pfPct?JSON.parse(o.pfPct):null; }catch(e){} return {name:SAFE(o.name),w:new Set(w),pf,raw:o}; } };
   let user=null, pushT=0, privT=0, applying=false, privOK=true;
   const LS=window.localStorage, protoSet=Storage.prototype.setItem, rawSet=(k,v)=>protoSet.call(LS,k,v);
   const normShare=v=>v==null?v:String(v).replace(/"/g,'')==='1'?'1':'0';   // เก็บเป็น '1' ตรงๆ ให้กฎฐานข้อมูลอ่านออก (เดิมเป็น "1" มีเครื่องหมายคำพูด เพื่อนเลยเข้าบ้านไม่ได้)
