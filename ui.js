@@ -56,3 +56,9 @@ const css='' /* ชุดสีกลางย้ายไปอยู่ใน 
  +'.uiempty button,.uiempty a{font:inherit;font-weight:700;padding:8px 14px;border-radius:10px;border:0;background:var(--sv-accent);color:#fff;cursor:pointer;text-decoration:none}';
 try{ const s=document.createElement('style'); s.textContent=css; document.head.appendChild(s); }catch(e){}
 })();
+/* svLoad(src): โหลดสคริปต์ทีหลังเมื่อจำเป็น (ไลบรารีใหญ่ที่ไม่ต้องใช้ในวินาทีแรก) · เรียกซ้ำได้ คืน Promise เดิม
+   ไฟล์ของเราเองเขียนเป็น svLoad('ชื่อ.js') ตรงๆ เพื่อให้ขั้นส่งเว็บต่อ ?v=<hash เนื้อไฟล์> ให้ */
+(function(){ const P={};
+  window.svLoad=function(src){ return P[src]||(P[src]=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.async=true;
+    s.onload=()=>res(); s.onerror=()=>{ delete P[src]; s.remove(); rej(new Error('load '+src)); }; (document.head||document.documentElement).appendChild(s); })); };
+})();

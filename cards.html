@@ -247,7 +247,6 @@ document.body.addEventListener('click',e=>{ const c=e.target.closest('.grid .car
 render();
 })();
 </script>
-<script defer src="vendor/supabase.js"></script>
 <script defer src="auth.js"></script>
 <script src="backtrap.js"></script>
 <script>BackTrap(()=>(window.SVNAV&&SVNAV.isOn()?1:0)+(document.getElementById('modal')&&document.getElementById('modal').classList.contains('on')?1:0),()=>{ if(window.SVNAV&&SVNAV.isOn()){ SVNAV.close(); return; } const x=document.getElementById('mx'); if(x) x.click(); else document.getElementById('modal').classList.remove('on'); });</script>
