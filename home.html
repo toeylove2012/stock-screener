@@ -877,6 +877,8 @@ body.phopen #world *,body.phopen #fxl *,body.phopen #svhero *{animation-play-sta
   #phone .phx{top:calc(8px + env(safe-area-inset-top,0px));right:10px;background:var(--sv-bg);color:var(--sv-ink);width:34px;height:34px}
   #phone .phset,#phone .phhome,#phone .phlock{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 }
+/* จอคอม: แยกการ์ดคู่แข่ง (P1/P2) ไปฝั่งขวา ไม่ทับกล่องหุ้นเด่น/ปุ่ม Wrapped · ยกแผนที่ย่อขึ้นไม่ทับแถบตลาด */
+@media (min-width:601px){.portraits{left:auto!important;right:12px;top:96px!important}body.incity #mmap{bottom:112px}}
 </style>
 </head>
 <body>

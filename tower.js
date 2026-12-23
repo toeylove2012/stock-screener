@@ -36,7 +36,7 @@ function css(){ if(document.getElementById('twcss')) return; const s=document.cr
 html.tower-on #world{display:none}html.tower-on #foot{display:none!important}
 .tw-wrap{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;z-index:1;padding:150px 0 110px;box-sizing:border-box}
 .tw-cloud{position:absolute;font-size:46px;opacity:.85;pointer-events:none}
-.tw-bld{position:relative;margin:0 auto;width:min(94vw,720px);background:#fff;border-radius:18px 18px 6px 6px;box-shadow:0 10px 30px rgba(20,40,80,.25),0 0 0 5px #fff}
+.tw-bld{position:relative;margin:0 auto;width:min(94vw,980px);background:#fff;border-radius:18px 18px 6px 6px;box-shadow:0 10px 30px rgba(20,40,80,.25),0 0 0 5px #fff}
 .tw-roof{position:relative;height:74px;background:linear-gradient(#ff8fa3,#ff6b8b);border-radius:18px 18px 0 0;display:flex;align-items:center;justify-content:center;color:#fff;font:800 17px/1.2 system-ui,sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.15)}
 .tw-roof small{display:block;font-weight:600;font-size:11.5px;opacity:.9}.tw-roof .tw-flag{position:absolute;right:18px;top:-22px;font-size:26px}
 .tw-fl{position:relative;display:flex;height:var(--fh);border-top:6px solid #fff}
@@ -74,7 +74,7 @@ html.tower-on #world{display:none}html.tower-on #foot{display:none!important}
 .tw-bb:after{content:'';position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:#fff}
 @keyframes twpop{from{transform:translateX(-50%) scale(.6);opacity:0}}
 .tw-ch.flip .tw-bb{transform:translateX(-50%)}
-.tw-help{margin:14px auto 0;width:min(94vw,720px);text-align:center;font:600 12px/1.5 system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.tw-help{margin:14px auto 0;width:min(94vw,980px);text-align:center;font:600 12px/1.5 system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 @media (prefers-reduced-motion:reduce){.tw-ch,.tw-car{transition-duration:.01s!important}.tw-ch.walk svg{animation:none}}
 `; document.head.appendChild(s); }
 
@@ -88,7 +88,7 @@ function roomHTML(d,side){
 /* วาดตึก · list = หุ้นที่ถือ (เรียงแล้ว) · guests = หุ้นที่ติดดาวแต่ยังไม่ได้ถือ · ctx.open(d) เปิดการ์ดหุ้น */
 function render(box,list,guests,ctx){
   css(); GEN++; const g=GEN; document.documentElement.classList.add('tower-on');
-  const mob=innerWidth<600, FH=mob?150:178, SH=mob?50:64, LH=mob?150:178, CW=mob?54:64, ph=phase(), sk=SKY[ph];
+  const mob=innerWidth<600, FH=mob?150:178, SH=mob?50:64, LH=mob?150:178, CW=mob?54:74, ph=phase(), sk=SKY[ph];
   const rooms=list.slice(); if(rooms.length%2||!rooms.length) rooms.push(null); if(!list.length) rooms.push(null);
   const F=rooms.length/2, name=ctx&&ctx.owner?ctx.owner:'ฉัน';
   let h='<div class="tw-wrap" style="--fh:'+FH+'px;--sh:'+SH+'px;--lh:'+LH+'px;--cw:'+CW+'px;--s1:'+sk[0]+';--s2:'+sk[1]+';background:linear-gradient('+sk[0]+','+sk[1]+')">'
