@@ -1001,7 +1001,7 @@ function ownTower(){ try{ return !!(window.SB_USER||LSget('twOwn',0)||localStora
 /* 🪪 การ์ดชีวิต และ 🚪 เข้าไปดูข้างในที่ที่ลูกบ้านไป (ทั้งหมดอยู่ในโหมดตึก) */
 function lifeCard(t,l){ window.track&&track('tower-life'); TWLIFE.openLife({t,list:l,box:$('#modal'),show:()=>$('#modal').classList.add('on'),close:closeP,follow:x=>followTo(x,l),stock:openP}); }
 function followTo(t,l){ const o=TWSCHED.at(l,t); if(!o){ lifeCard(t,l); return; } window.track&&track('tower-place'); svLoad('placeview.js').then(()=>{ const ids=TWSCHED.inside(l,o.k), mine=ids.map(x=>l.find(d=>d.t===x)).filter(Boolean), pool=DATA.filter(d=>d.pw!=null&&!l.includes(d)).sort((a,b)=>(b.mc||0)-(a.mc||0)).slice(0,40), R=TWSCHED.rng(TWSCHED.hash(o.k+TODAY+Math.floor(o.a))), extra=[]; while(extra.length<6&&pool.length) extra.push(pool.splice(Math.floor(R()*pool.length),1)[0]);
-  PLACEVIEW.open({k:o.k,mine,extra:extra.slice(0,Math.max(1,5-mine.length)),until:TWSCHED.hm(o.b),box:$('#modal'),show:()=>$('#modal').classList.add('on'),close:closeP,life:x=>lifeCard(x,l)}); },()=>xToast('โหลดสถานที่ไม่สำเร็จ ลองอีกครั้ง')); }
+  PLACEVIEW.open({k:o.k,mine,extra:extra.slice(0,Math.max(1,5-mine.length)),until:TWSCHED.why(l.find(d=>d.t===t)).till,box:$('#modal'),show:()=>$('#modal').classList.add('on'),close:closeP,life:x=>lifeCard(x,l)}); },()=>xToast('โหลดสถานที่ไม่สำเร็จ ลองอีกครั้ง')); }
 function towerShow(box,arrive){ const BY={}; DATA.forEach(d=>BY[d.t]=d); let ts=[], w=null, day=null, demo=false, sim=false; const star=window.VIEW?[]:[...getW()].map(t=>BY[t]).filter(Boolean);
   if(window.VIEW) ts=window.VIEW.w.map(t=>BY[t]).filter(Boolean);
   else { try{ const S=PF.summary(PF.realLots(),DATA,window.PF_DATE), P=S.pos.filter(p=>p.q>1e-9&&BY[p.t]).sort((a,b)=>b.val-a.val); ts=P.map(p=>BY[p.t]); if(S.val>0){ w={}; P.forEach(p=>w[p.t]=p.w); day=S.dayPct; } }catch(e){}
@@ -1077,9 +1077,9 @@ function openP(d){ feedData();
    +(()=>{ const h=window.VIEW?null:PF.held(d.t); if(!h) return ''; const g=h.q*d.px-h.cost, gp=h.cost?g/h.cost*100:0; return '<div style="font-size:13.5px;line-height:1.55;border-radius:12px;padding:9px 12px;margin:8px 0 0;background:var(--sv-accent-2)">🔑 <b>ลูกบ้านของคุณ</b> · ถือ '+(+h.q.toFixed(4))+' หุ้น ทุนเฉลี่ย $'+h.avg.toFixed(2)+' · ตอนนี้ <b style="color:'+(g>=0?'#15965a':'#d23b4a')+'">'+(gp>=0?'+':'')+gp.toFixed(2)+'%</b><br>'+(gp>=10?'“ขอบคุณที่เชื่อใจกันนะ!” 🥰':gp>=0?'“จะพยายามต่อไป!” 💪':'“ขอโทษที่ทำให้ติดลบ จะสู้ใหม่” 🥲')+'</div>'; })()
    /* ชั้น 2: สายจริงจัง (พับไว้ แตะเปิดได้ใน 1 ครั้ง) */
    +'<div class="pdeep">'
-   +'<details class="pdx"><summary>💪 สุขภาพของบริษัท <small>รายได้ กำไร หนี้ แบบเข้าใจง่าย</small></summary>'+easyBars(d)+'</details>'
+   +'<details class="pdx"><summary>💪 สุขภาพของบริษัท <small>รายได้ กำไร หนี้ แบบเข้าใจง่าย</small></summary>'+(window.TWSCHED?TWSCHED.bars(d):easyBars(d))+'</details>'
    +'<details class="pdx" id="plv"><summary>⚖️ ตาชั่งกราฟ · 🛡️ ด่านรับ · แผนเก็บกำไร <small>สายกราฟ · เส้น 200 วัน · หุ้นประเภทไหน</small></summary><div id="plvb" style="font-size:12px;opacity:.7">กำลังโหลด…</div></details>'
-   +'<details class="pdx" id="pdia"><summary>📔 ไดอารี่ 7 วันที่ผ่านมา</summary><div id="pdiab" style="font-size:12px;opacity:.7">กำลังเปิดไดอารี่…</div></details>'
+   +'<details class="pdx" id="pdia"><summary>📔 ราคา 7 วันที่ผ่านมา</summary><div id="pdiab" style="font-size:12px;opacity:.7">กำลังเปิดไดอารี่…</div></details>'
    +'<details class="pdx"><summary>📊 ดูข้อมูลแบบนักลงทุน</summary>'
    +'<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--sv-muted);margin:8px 0"><span>'+(d.pwRank?'อันดับ #'+d.pwRank+' จาก '+P.PWN:'')+'</span><span>PWR '+n0(d.pw)+' <span class="tb t'+TCLS(d.tier)+'">'+d.tier+'</span></span></div>'
    +(w&&w.plans&&map==='city'?'<div style="font-size:12px;line-height:1.6;margin:0 0 8px">'+w.plans.slice(0,3).map(x=>plName(x[0])+' — '+x[1]).join('<br>')+'</div>':'')

@@ -1,41 +1,42 @@
-/* towersched.js — ตารางชีวิตลูกบ้านในตึก: วันนี้ใครไปไหน กับใคร กี่โมง และค่าพลังงาน/อิ่ม/อารมณ์ตามเวลา
-   คำนวณจากวันที่ + รายชื่อลูกบ้านล้วนๆ (ไม่เก็บอะไร เปิดกี่เครื่องก็เห็นเหมือนกัน) · ป้ายหน้าห้อง การ์ดชีวิต ข้างในร้าน และไดอารี่ อ่านจากที่นี่ที่เดียว
-   ❤️ สุขภาพ 💰 เงิน มาจากตัวเลขจริงของบริษัท (life.js) · ที่เหลือเป็นเรื่องแต่งในเกม */
+/* towersched.js — ลูกบ้านอยู่ที่ไหน เพราะอะไร: คิดจากตัวเลขจริงของบริษัทอย่างเดียว ไม่เก็บอะไร
+   ป้ายหน้าห้อง การ์ดลูกบ้าน ข้างในร้าน ไดอารี่ และฟีด อ่านจากที่นี่ที่เดียว · ไม่ใช่คำแนะนำซื้อขาย */
 (function(){
 const hash=s=>{ let h=2166136261; for(const c of String(s)) h=Math.imul(h^c.charCodeAt(0),16777619); return h>>>0; };
 const rng=s=>()=>{ s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
 const PL={gym:{n:'ฟิตเนส',e:'💪'},noodle:{n:'ร้านก๋วยเตี๋ยว',e:'🍜'},cafe:{n:'คาเฟ่',e:'☕'},karaoke:{n:'คาราโอเกะ',e:'🎤'},cinema:{n:'โรงหนัง',e:'🎬'},park:{n:'สวนสาธารณะ',e:'🌳'}};
-/* [ออก, กลับ, ที่ไป] ชั่วโมงแบบทศนิยมตามนาฬิกาเครื่อง */
-const WIN=[[6.3,7.6,['park','gym']],[8,9.2,['cafe','cafe','gym']],[10,11.1,['cafe','park']],[11.7,13.3,['noodle','noodle','cafe']],[14.4,15.7,['cafe','park']],[16.8,18.4,['gym','gym','park']],[18.6,20,['noodle','karaoke']],[20.2,22,['karaoke','cinema']],[22.2,23.4,['noodle','cinema']]];
-const LOVE={NKE:'gym',KO:'noodle',PEP:'cinema',MCD:'noodle',SBUX:'cafe',DIS:'cinema',NFLX:'cinema',SPOT:'karaoke',AAPL:'cafe',LLY:'gym',JNJ:'park'};
 const dkey=D=>D.getFullYear()+'-'+(D.getMonth()+1)+'-'+D.getDate(), hr=D=>D.getHours()+D.getMinutes()/60+D.getSeconds()/3600;
 const hm=h=>{ const m=Math.round(h*60); return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
+/* กติกาเดียวของทั้งตึก: ตัวเลขจริงแย่เรื่องไหน ก็ไปอยู่ที่นั่นจนกว่าจะดี · ผ่านทุกข้อ = อยู่ห้อง
+   c = สิ่งที่เช็กในการ์ด · เรียงจากหนักไปเบา ติดหลายข้อไปที่ข้อแรก */
+const ok=v=>typeof v==='number'&&isFinite(v), n0=v=>Math.abs(v)<10?String(+Math.abs(v).toFixed(1)):String(Math.round(Math.abs(v)));
+const RULE=[
+ {k:'gym',c:'กำไรและหนี้',bad:d=>ok(d.nm)&&(d.nm<0||(d.nm<5&&ok(d.de)&&d.de>1&&d.sec!=='การเงิน')),has:d=>ok(d.nm),say:d=>d.nm<0?'ยังขาดทุน ขาย 100 บาท ขาดทุน '+n0(d.nm)+' บาท':'ขาย 100 บาท เหลือกำไร '+n0(d.nm)+' บาท'+(ok(d.de)&&d.sec!=='การเงิน'?' หนี้ '+(+d.de.toFixed(1))+' เท่าของทุน':''),why:'สุขภาพไม่ค่อยดี',till:'กำไรดีขึ้นหรือหนี้ลดลง'},
+ {k:'noodle',c:'เงินสด',bad:d=>ok(d.fcf)&&d.fcf<0&&d.sec!=='การเงิน',has:d=>ok(d.fcf)&&d.rev>0&&d.sec!=='การเงิน',say:d=>d.fcf<0?'เงินสดไหลออก ขาย 100 บาท ควักเพิ่ม '+n0(d.fcf/d.rev*100)+' บาท':'ขาย 100 บาท เหลือเงินสด '+n0(d.fcf/d.rev*100)+' บาท',why:'หิว เงินสดไม่พอ',till:'เงินสดกลับมาเป็นบวก'},
+ {k:'park',c:'ยอดขาย',bad:d=>ok(d.g)&&d.g<0,has:d=>ok(d.g),say:d=>'ยอดขาย'+(d.g<0?'ลดลง ':'โตขึ้น ')+n0(d.g)+'% จากปีก่อน',why:'ยอดขายตก ออกมาเดินคิดทางใหม่',till:'ยอดขายกลับมาโต'},
+ {k:'cafe',c:'ราคาเดือนนี้',bad:d=>ok((d.tech||{}).r1m)&&d.tech.r1m<=-10,has:d=>ok((d.tech||{}).r1m),say:d=>'ราคา 1 เดือน '+(d.tech.r1m<0?'ลง ':'ขึ้น ')+n0(d.tech.r1m)+'%',why:'ราคาตกแรง มานั่งทำใจ',till:'ราคาเดือนนี้ติดลบไม่ถึง 10%'},
+ {k:'karaoke',bad:d=>ok((d.tech||{}).r1m)&&d.tech.r1m>=15,say:d=>'ราคา 1 เดือน ขึ้น '+n0(d.tech.r1m)+'%',why:'ราคาขึ้นแรง ฉลองไม่หยุด',till:'ราคาเดือนนี้ขึ้นไม่ถึง 15%'}];
+const why=d=>{ const r=RULE.find(x=>x.bad(d)); return r?{k:r.k,why:r.why,say:r.say(d),till:r.till}:null; };
+/* หลอด 0-100 · ขีด 35 = เส้นผ่าน: ต่ำกว่าเส้น = ด้อยข้อนั้น (ตรงกับกติกาข้างบนเสมอ) */
+const seg=(v,lo,mid,hi)=>Math.max(4,Math.min(100,v<mid?35-(mid-v)/(mid-lo)*31:35+(v-mid)/(hi-mid)*65));
+const BAR={gym:['❤️','สุขภาพ',d=>seg(d.nm,-20,5,30)],noodle:['🍚','อิ่มท้อง',d=>seg(d.fcf/d.rev*100,-20,0,25)],park:['🌱','การเติบโต',d=>seg(d.g,-20,0,25)],cafe:['😊','อารมณ์',d=>seg(d.tech.r1m,-30,-10,15)]};
+const check=d=>RULE.filter(r=>r.c).map(r=>{ const B=BAR[r.k], has=r.has(d), bad=has&&r.bad(d); let v=has?B[2](d):null; if(v!=null) v=bad?Math.min(v,30):Math.max(v,r.k==='gym'?36:36); return {k:r.k,e:B[0],n:B[1],c:r.c,ok:has?!bad:null,v,say:has?r.say(d):'ไม่มีข้อมูลข้อนี้ให้เทียบ'}; });
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* หลอดชุดเดียวที่ใช้ทั้งการ์ดลูกบ้านและหน้าหุ้น */
+function bars(d){ if(!document.getElementById('cbcss')){ const e=document.createElement('style'); e.id='cbcss'; e.textContent='.cb{padding:9px 0}.cb .t{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}.cb .t em{margin-left:auto;font-style:normal;font-size:13.5px;font-weight:700;color:var(--sv-up)}.cb .r{position:relative;height:12px;border-radius:7px;background:var(--sv-line);margin:5px 0 4px;overflow:hidden}.cb .r u{display:block;height:100%;border-radius:7px;background:#2fa56c}.cb .r:after{content:"";position:absolute;left:35%;top:0;bottom:0;width:2px;background:rgba(43,35,80,.45)}.cb small{display:block;font-size:13.5px;line-height:1.45;color:var(--sv-muted)}.cb.n{background:var(--sv-dn-bg);border-radius:12px;padding:9px 12px;margin:4px 0}.cb.n .r{background:#fff}.cb.n .r u{background:#d8433f}.cb.n .t em{color:var(--sv-dn)}.cb.n small{color:#7a2a22}.cb.na{opacity:.7}.cb.na .t em{color:var(--sv-muted)}'; document.head.appendChild(e); }
+  return check(d).map(x=>'<div class="cb '+(x.ok===null?'na':x.ok?'y':'n')+'"><div class="t"><span aria-hidden="true">'+x.e+'</span>'+x.n+'<em>'+(x.ok===null?'ไม่มีข้อมูล':x.ok?(x.v>=70?'ดีมาก':'ผ่าน'):'ด้อยข้อนี้ · ไป'+PL[x.k].n+' '+PL[x.k].e)+'</em></div><div class="r"><u style="width:'+(x.v==null?0:x.v.toFixed(0))+'%"></u></div><small>'+esc(x.say)+'</small></div>').join(''); }
+/* ใครอยู่ข้างนอกตอนนี้ → [{k,who,a}] · เหลือคนในตึกอย่างน้อยครึ่งหนึ่งเสมอ (เรียงตามความหนักของอาการ) */
 let CK='', CV=null;
-/* ทั้งวันของทั้งตึก → [{a,b,k,who:[ชื่อย่อ]}] · ออกพร้อมกันไม่เกิน 4 ใน 10 ของตึก */
-function day(list,D){ const L=[...new Set(list.map(d=>d.t))].sort(), key=dkey(D)+'|'+L.join(); if(key===CK) return CV; const R=rng(hash(key)), out=[], n=L.length; let last=new Set();
-  WIN.forEach(w=>{ if(!n) return; let k=n===1?(R()<.5?1:0):Math.max(1,Math.min(6,Math.floor(n*.4))); let pool=L.filter(t=>!last.has(t)||n<3); const go=[]; while(k-->0&&pool.length) go.push(pool.splice(Math.floor(R()*pool.length),1)[0]); last=new Set(go);
-    while(go.length){ const g=go.splice(0,go.length===4?2:Math.min(3,go.length)), love=g.map(t=>LOVE[t]).find(x=>w[2].includes(x)), pk=love||w[2][Math.floor(R()*w[2].length)], a=w[0]+R()*.18, b=n===1?a+.45:w[1]-R()*.2; out.push({a,b,k:pk,who:g}); } });
-  CK=key; CV=out; return out; }
-const at=(list,t,D)=>{ D=D||new Date(); const h=hr(D); return day(list,D).find(o=>h>=o.a&&h<o.b&&o.who.includes(t))||null; };
-const inside=(list,k,D)=>{ D=D||new Date(); const h=hr(D); return day(list,D).filter(o=>o.k===k&&h>=o.a&&h<o.b).flatMap(o=>o.who); };
-const HOME=[[0,6.2,'😴','นอนหลับ'],[6.2,8,'🪥','อาบน้ำ กินมื้อเช้า'],[8,12,'💻','ทำงานในห้อง'],[12,13,'🍱','กินข้าวในห้อง'],[13,17,'📊','ทำงานต่อ (แอบงีบ)'],[17,19,'🧺','ซักผ้า รดน้ำต้นไม้'],[19,20.5,'🍲','ทำมื้อเย็น'],[20.5,23.3,'📺','ดูซีรีส์'],[23.3,24,'🌙','เข้านอน']];
-/* ตารางทั้งวันของตัวเดียว เรียงเวลา */
-function plan(list,t,D){ D=D||new Date(); const O=day(list,D).filter(o=>o.who.includes(t)).sort((x,y)=>x.a-y.a), S=[]; HOME.forEach(x=>{ let a=x[0]; O.forEach(o=>{ if(o.b<=a||o.a>=x[1]) return; if(o.a-a>.3) S.push({a,b:o.a,e:x[2],n:x[3]}); a=Math.max(a,o.b); }); if(x[1]-a>.3) S.push({a,b:x[1],e:x[2],n:x[3]}); }); O.forEach(o=>S.push({a:o.a,b:o.b,e:PL[o.k].e,n:PL[o.k].n,k:o.k,w:o.who.filter(x=>x!==t)})); return S.sort((x,y)=>x.a-y.a); }
-const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-/* ค่าสถานะตอนนี้ (0-100) */
-function stat(list,d,D){ D=D||new Date(); const h=hr(D), O=day(list,D).filter(o=>o.who.includes(d.t)&&o.a<=h), L=d.life||{}, part=o=>cl((h-o.a)/(o.b-o.a),0,1), q=hash(d.t)%9;
-  let en=h<6.2?55+h/6.2*45:100-(h-6.2)*4.1-q; O.forEach(o=>{ en+=({gym:-12,park:-4,cafe:12,noodle:4,cinema:3,karaoke:-7})[o.k]*part(o); });
-  const meals=[7.3,12.5,19.3], ate=Math.max(...meals.filter(m=>m<=h),...O.filter(o=>o.k==='noodle').map(o=>Math.min(h,o.b)),-4.7), fu=100-(h-ate)*(h<6.2?5:13)-q;
-  const base=L.happy==null?55:25+L.happy*.55; let mo=base; O.forEach(o=>{ mo+=(o.who.length>1?9:5)*part(o); });
-  return [['🔋','พลังงาน',cl(en,6,100),'#f0a202'],['🍚','อิ่มท้อง',cl(fu,5,100),'#ff7a59'],['😊','อารมณ์',cl(mo,5,100),'#1aa39a'],['❤️','สุขภาพ',L.health,'#e2455f',1],['💰','เงิน',L.cash,'#c79200',1]].map(x=>({e:x[0],n:x[1],v:x[2]==null?null:Math.round(x[2]),c:x[3],real:!!x[4]})); }
+function day(list,D){ D=D||new Date(); const by={}, L=list.filter(d=>!by[d.t]&&(by[d.t]=1)), key=dkey(D)+'|'+L.map(d=>{ const w=why(d); return d.t+(w?w.k:''); }).join(); if(key===CK) return CV; const sick=L.map(d=>({d,i:RULE.findIndex(r=>r.bad(d))})).filter(x=>x.i>=0).sort((a,b)=>a.i-b.i||(a.d.t<b.d.t?-1:1)).slice(0,Math.floor(L.length/2)), out=[];
+  RULE.forEach(r=>{ const g=sick.filter(x=>RULE[x.i]===r).map(x=>x.d.t); for(let i=0;i<g.length;i+=3){ const who=g.slice(i,i+3), R=rng(hash(dkey(D)+who.join()+r.k)); out.push({k:r.k,who,a:7+R()*12,b:24}); } }); CK=key; CV=out; return out; }
+const at=(list,t)=>day(list).find(o=>o.who.includes(t))||null;
+const inside=(list,k)=>day(list).filter(o=>o.k===k).flatMap(o=>o.who);
 /* ป้ายหน้าห้อง */
-const NOTE={gym:['ไปฟิตเนส เดี๋ยวมีกล้าม 💪','ไปวิ่ง (บนลู่ ไม่ได้ไปไหนหรอก) 🏃','โดนเพื่อนลากไปฟิต ช่วยด้วย 🫠'],noodle:['ไปกินข้าว เดี๋ยวมา 🍜','หิวจนคิดเลขผิด ไปก๋วยเตี๋ยวแป๊บ 🍜','เพื่อนบอกเลี้ยง วิ่งก่อนนะ 💨'],cafe:['ไปคาเฟ่ สั่งแก้วเดียวนั่งยาว ☕','ไปเติมกาแฟ แบตเหลือ 2% ☕','ไปเม้าท์ ไม่ได้ไปทำงาน 🤫'],karaoke:['ไปร้องเพลง ห้องข้างๆ ดีใจได้ 🎤','ซ้อมคอนเสิร์ต บัตรหมดแล้ว (ไม่ได้ขาย) 🎤','สาดไปสมาชิก คืนนี้ยาว 🎶'],cinema:['ไปดูหนัง ห้ามสปอยล์ 🎬','ไปกินป๊อปคอร์น (มีหนังแถม) 🍿','ปิดมือถือ 2 ชั่วโมง คิดถึงกันได้ 🌚'],park:['ไปเดินเล่น ให้อาหารเป็ด 🦆','ไปงีบใต้ต้นไม้ อย่าตาม 🌳','ไปแตะหญ้าตามที่หมอบอก 🌱']};
-const OWN={JPM:o=>'ออกไปพบลูกค้า กลับ '+hm(o.b)+' ตรง 🕴️',TSLA:()=>'เดี๋ยวกลับ (ปีหน้า) 🚗',COST:()=>'ไปซื้อทิชชู่ แวะแป๊บเดียว 🧻',NVDA:()=>'พัดลมพัง ออกไปรับลม 🥵',UBER:()=>'อีก 3 นาทีถึง 🚗','BRK.B':()=>'ไม่รีบ เดี๋ยวก็กลับ 👴'};
-const note=(o,t)=>OWN[t]&&hash(t+Math.floor(o.a))%2?OWN[t](o):NOTE[o.k][(hash(o.k+o.who[0]+Math.floor(o.a))+Math.max(0,o.who.indexOf(t)))%3];
+const NOTE={gym:['อยู่ฟิตเนส ฟิตจนกว่าจะหาย 💪','หมอสั่งให้ออกกำลัง 🏃'],noodle:['หิวมาก อยู่ร้านก๋วยเตี๋ยว 🍜','กินจนกว่าจะอิ่ม 🍜'],park:['ออกไปเดินคิดงาน 🌳','ไปหาไอเดียที่สวน 🦆'],cafe:['ขอไปนั่งทำใจแป๊บ ☕','นั่งเงียบๆ อยู่คาเฟ่ ☕'],karaoke:['ฉลองอยู่ ยังไม่กลับ 🎤','ร้องเพลงฉลอง 🎶']};
+const note=(o,t)=>NOTE[o.k][hash(t+o.k)%2];
 /* เรื่องในไดอารี่จากการออกไปข้างนอกจริง */
 const LOG={gym:[(a,b)=>a+' กับ '+b+' แข่งวิ่งบนลู่ ไม่มีใครถึงเส้นชัย',(a,b)=>b+' ช่วยนับให้ '+a+' ยกเวต นับข้ามจาก 3 ไป 9'],noodle:[(a,b)=>a+' ท้า '+b+' ใส่พริก 5 ช้อน ร้านต้องปิดพักเพราะน้ำหมด',(a,b)=>a+' กับ '+b+' แย่งกันจ่ายค่าก๋วยเตี๋ยวจนเส้นอืด'],cafe:[(a,b)=>a+' กับ '+b+' สั่งกาแฟแก้วเดียว นั่งจนร้านกวาดพื้นรอบโต๊ะ',(a,b)=>a+' ถ่ายรูปกาแฟให้ '+b+' 40 รูป กาแฟเย็นหมดแล้ว'],karaoke:[(a,b)=>a+' แย่งไมค์ '+b+' ตอนท่อนฮุก ตอนนี้ยังไม่คุยกัน',(a,b)=>b+' หลับบนโซฟาทั้งที่ '+a+' ร้องเสียงสูงสุดในชีวิต'],cinema:[(a,b)=>a+' กินป๊อปคอร์นของ '+b+' หมดก่อนหนังเริ่ม',(a,b)=>a+' สปอยล์ตอนจบให้ '+b+' ปรากฏว่าดูคนละเรื่อง'],park:[(a,b)=>a+' กับ '+b+' โดนเป็ดไล่รอบสระ',(a,b)=>a+' งีบใต้ต้นไม้ '+b+' เอาใบไม้มาคลุมให้จนมิด']};
 const SOLO={gym:a=>a+' ไปฟิตเนส ถ่ายรูปหน้ากระจก 20 นาที ออกกำลัง 2 นาที',noodle:a=>a+' ไปกินก๋วยเตี๋ยวคนเดียว 3 ชาม บอกเจ้าของร้านว่าเพื่อนกำลังมา',cafe:a=>a+' ไปนั่งคาเฟ่ เปิดคอมแล้วเล่นเกมเรียงไพ่',karaoke:a=>a+' เช่าห้องคาราโอเกะคนเดียว ปรบมือให้ตัวเอง',cinema:a=>a+' ดูหนังคนเดียว ร้องไห้ตั้งแต่ตัวอย่างหนัง',park:a=>a+' ไปสวน ทะเลาะกับเป็ดแล้วแพ้'};
 function log(list,D,upto){ return day(list,D).filter(o=>o.a<=upto).map(o=>{ const B=t=>'<b>'+String(t).replace(/[&<>"]/g,'')+'</b>', w=o.who; return [hm(o.a),w.length>1?LOG[o.k][hash(w.join()+dkey(D)+o.k)%2](B(w[0]),B(w[1])):SOLO[o.k](B(w[0]))]; }); }
-window.TWSCHED={PL,day,at,inside,plan,stat,note,log,hr,hm,rng,hash};
+window.TWSCHED={PL,day,at,inside,why,check,bars,note,log,hr,hm,rng,hash};
 if(typeof module!=='undefined') module.exports=window.TWSCHED;
 })();
