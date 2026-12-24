@@ -975,7 +975,7 @@ function heroLine(d){ try{ const rv=typeof relsFor==='function'?relsFor(d.t).fil
     if(rv){ const b=banter(d,rv); if(b&&b[0]&&!/\d{3,}/.test(b[0])) return '<i class="hto">ถึง '+rv.t+':</i> '+b[0].replace(/^[⚔️🤝]+\s*/u,''); } }catch(e){}
   return moodLine(d); }
 function heroStart(){ if(window.VIEW||document.getElementById('svhero')) return; const d=heroPick(), today=new Date().toISOString().slice(0,10), H=LSget('hero',{});
-  const showWrap=typeof wrapSeason==='function'&&wrapSeason()&&!LSget('wrapSeen',0), showBub=d&&H.d!==today;
+  const showWrap=typeof wrapSeason==='function'&&wrapSeason()&&!LSget('wrapSeen',0)&&!(d&&H.d!==today), showBub=d&&H.d!==today;   // ทีละใบ ไม่ซ้อนกันบังเมือง
   if(!showWrap&&!showBub) return;
   const P0=d&&personaOf(d), fresh=!localStorage.getItem('coach')&&!localStorage.getItem('tour1');
   const el=document.createElement('div'); el.id='svhero'; el.hidden=map!=='city';
@@ -1803,7 +1803,7 @@ if(typeof feedWeekend==='function'&&feedWeekend()) HUBS.news[2].unshift(['arena'
 HUBS.news[2].unshift(['alerts','🔔','หุ้นของฉันวันนี้','หลุดเลขกลม · ขยับแรง · จุดสูง/ต่ำใหม่ · ใกล้ประกาศงบ'],['world','🌍','ภาพรวมโลกวันนี้','ดอกเบี้ย Fed · ทอง · น้ำมัน · ดอลลาร์ · กระทบหุ้นเราไหม'],['heat','🗺️','แผนที่ร้อน-หนาว','ทั้งตลาดในภาพเดียว ใครร้อนใครหนาว'],['heatmode','🌡️','ระบายสีตึกในเมืองตาม % วันนี้','ปิดมือถือแล้วดูเมืองเป็นแผนที่ร้อน-หนาว']);
 { const L=HUBS.news[2], by={}; L.forEach(x=>by[x[0]]=x); const today=['arena','alerts','world','heat','heatmode'].filter(k=>by[k]).map(k=>by[k]), rest=L.filter(x=>!today.includes(x));
   HUBS.news[2]=[['-','📍 วันนี้']].concat(today,[['-','📚 อ่านเล่น']],rest); }
-const PH_LOCK={chat:2,learn:3,me:4};   // ปลดล็อกตามจำนวนวันที่เข้าเล่น (กดปลดล็อกเองได้)
+const PH_LOCK={};   // เดิมล็อก แชต/เรียน/ฉัน 2-4 วัน แต่กดปลดเองได้ทันที = แตะเพิ่มเปล่าๆ จึงเปิดให้ใช้เลย
 const phUnlocked=a=>!PH_LOCK[a]||(LSget('streak',{}).days||0)>=PH_LOCK[a]||LSget('unlk',[]).includes(a);
 function phOpenApp(a){ window.track&&track('app-'+a); if(!phUnlocked(a)){ const n=PH_LOCK[a], d=LSget('streak',{}).days||0, ap=PH_APPS.find(x=>x[0]===a);
     pop('<div style="text-align:center"><div style="font-size:44px">🔒</div><h2 style="margin:4px 0 6px">'+ap[1]+' '+ap[2]+'</h2><p style="font-size:14px;color:var(--sv-muted)">ปลดล็อกเมื่อเข้าเล่นครบ '+n+' วัน (ตอนนี้ '+d+' วัน)<br><small>ค่อยๆ เปิดทีละอย่าง จะได้ไม่งง · แต่ถ้าอยากลองเลยก็กดได้</small></p></div><div class="acts"><button class="btn" id="unlk"><i>🔓</i>ปลดล็อกเลย</button><button class="btn alt" data-close><i>✕</i>ไว้ก่อน</button></div>');

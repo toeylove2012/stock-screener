@@ -42,7 +42,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;margin-top:8px}
 .ctl input,.ctl select{font:inherit;font-size:13px;padding:7px 10px;border-radius:var(--sv-r-sm);border:1px solid var(--sv-line);background:var(--sv-surface)}
 .ctl .lbl{font-size:12px;color:var(--sv-muted)}
-.tchip{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:12px;padding:5px 10px;border-radius:8px;color:#fff;opacity:.45}
+.tchip{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px;min-width:40px;min-height:34px;padding:5px 12px;border-radius:8px;color:#fff}.flt .tchip[aria-pressed="false"]{opacity:.4}
 .tchip[aria-pressed="true"]{opacity:1;box-shadow:0 0 0 2px var(--sv-ink)}
 .tSP{background:linear-gradient(135deg,#f5c542,#e08a00)}.tS{background:#8e44ad}.tA{background:#2f7de1}.tB{background:#1aa39a}.tC{background:var(--sv-faint)}.tNA{background:#b8bdc7}
 .count{font-size:12px;color:var(--sv-muted);margin-left:auto}
@@ -118,13 +118,14 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .snav a:focus-visible{outline:3px solid #7aa7ff;outline-offset:1px}
 .navgrp{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;max-width:100%}.tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}.tools .th-chip{padding:7px 9px}.tools .th-chip .lbl{display:none}
 @media(max-width:700px){.navgrp{flex-basis:100%;flex-wrap:wrap}.snav{order:3;flex-basis:100%;display:flex}.tools{position:absolute;top:10px;right:12px}header,header.top,.top{position:relative}.brand,header>div:first-child,.top>h1{padding-right:150px}.snav a{flex:1;justify-content:center;padding:9px 6px;font-size:12.5px;gap:4px}}
+.tab .c,.pod .step small,.co,.role,.st{font-size:12px}.st{grid-template-columns:20px 58px 1fr 24px}.stitle{flex-wrap:wrap}@media(max-width:700px){.stitle{margin-top:12px;gap:2px 10px}.top h1 small{max-width:210px}}
 </style>
 </head>
 <body>
 <div id="scene" aria-hidden="true"></div>
 <div class="wrap">
   <div class="glass top">
-    <h1>🏰 Stock Kingdom<small id="stamp">กำลังโหลดข้อมูล…</small></h1>
+    <h1>🎴 การ์ดหุ้น<small id="stamp">กำลังโหลดข้อมูล…</small></h1>
     <div class="navgrp"><nav class="snav" aria-label="เมนูหลัก"><a href="./">🔍<span>หุ้น</span></a><a href="value.html">🧭<span>คัดหุ้น</span></a><a href="cards.html" class="on" aria-current="page">🎴<span>การ์ด</span></a><a href="home.html">🏢<span>ตึก</span></a><a href="portfolio.html">📒<span>พอร์ตของฉัน</span></a></nav><div class="links tools"></div></div>
   </div>
   <div class="tabs" id="tabs" role="toolbar" aria-label="เลือกหมวด"></div>
@@ -186,7 +187,7 @@ const secs=[...new Set(DATA.map(d=>d.sec))].sort((a,b)=>DATA.filter(d=>d.sec===b
 $('#tabs').innerHTML=['all',...secs].map(k=>{const th=TH[k]||TH.all;return '<button class="tab" type="button" data-k="'+k+'" aria-pressed="false">'+th.e+' '+(k==='all'?'ทั้งหมด':k)+'<span class="c">'+(k==='all'?DATA.length:DATA.filter(d=>d.sec===k).length)+'</span></button>';}).join('');
 $('#tabs').onclick=e=>{const b=e.target.closest('.tab'); if(!b) return; sec=b.dataset.k; render(true);};
 $('#tiers').innerHTML=['S+','S','A','B','C'].map(t=>'<button class="tchip t'+TCLS(t)+'" type="button" data-t="'+t+'" aria-pressed="false">'+t+'</button>').join('');
-$('#tiers').onclick=e=>{const b=e.target.closest('.tchip'); if(!b) return; const t=b.dataset.t; tiers.has(t)?tiers.delete(t):tiers.add(t); render();};
+$('#tiers').onclick=e=>{const b=e.target.closest('.tchip'); if(!b) return; const t=b.dataset.t; tiers.has(t)?tiers.delete(t):tiers.add(t); $('#tiers').classList.toggle('flt',tiers.size>0); render();};
 let _cDeb=0;
 $('#q').oninput=e=>{ q=e.target.value.trim().toLowerCase(); clearTimeout(_cDeb); _cDeb=setTimeout(()=>render(),180); };
 $('#sort').onchange=e=>{sortK=e.target.value; render();};

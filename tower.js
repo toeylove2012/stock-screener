@@ -61,12 +61,12 @@ html.tower-on #world,html.tower-on #skytint,html.tower-on #emptyBox:empty{displa
 .tw-rm:focus-visible{outline:3px solid #ffb800;outline-offset:-5px}
 @media (hover:hover){.tw-rm[data-t]:hover .tw-tag{background:#ffd34d}}
 .tw-tag{position:absolute;z-index:1;top:6px;left:10px;max-width:calc(100% - 18px);box-sizing:border-box;background:#fff;border:2px solid var(--k);border-radius:9px;padding:1px 8px 2px;font-size:12.5px;font-weight:800;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tw-tag i{font-style:normal;margin-left:5px;font-variant-numeric:tabular-nums}.tw-tag .u{color:#0a8a57}.tw-tag .d{color:#d92d45}.tw-tag small{margin-left:6px;font-size:11px;font-weight:600;color:#6a6390}
+.tw-tag i{font-style:normal;margin-left:5px;font-variant-numeric:tabular-nums}.tw-tag .u{color:#0a8a57}.tw-tag .d{color:#d92d45}.tw-tag small{margin-left:6px;font-size:12px;font-weight:600;color:#6a6390}
 .tw-none{background:repeating-linear-gradient(135deg,#e7ecff 0 14px,#dbe2ff 14px 28px)}
 .tw-none span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;font-size:12.5px;font-weight:700;line-height:1.4;padding:8px;color:#4d5796}.tw-none span b{font-size:24px;line-height:1.1}
 .tw-sh{position:relative;width:var(--sh);flex:none;background:linear-gradient(90deg,var(--f1,#aeb9e6),var(--f2,#cfd7f7) 45%,var(--f1,#aeb9e6))}
 .tw-sh:before{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:#7d8ac4}
-.tw-sh b{position:absolute;top:7px;left:50%;transform:translateX(-50%);background:var(--k);color:#ffd34d;border-radius:6px;font-size:11.5px;font-weight:800;padding:0 6px;line-height:1.55}
+.tw-sh b{position:absolute;top:7px;left:50%;transform:translateX(-50%);background:var(--k);color:#ffd34d;border-radius:6px;font-size:12px;font-weight:800;padding:0 6px;line-height:1.55}
 .tw-lob>svg{position:absolute;inset:0;width:100%;height:100%}.tw-lob .tw-tag{left:calc(var(--sh) + 10px)}
 .tw-car{position:absolute;left:3px;top:0;width:calc(var(--sh) - 6px);height:var(--ch);box-sizing:border-box;border:3px solid var(--k);border-radius:8px;background:linear-gradient(#fff3a8 0 22%,#ffc23d 22%);transition:transform var(--ld,.9s) cubic-bezier(.45,.05,.35,1);z-index:3}
 .tw-ch{position:absolute;left:0;top:0;width:var(--cw);z-index:4;transition:transform var(--wd,1s) var(--we,linear);cursor:pointer;-webkit-tap-highlight-color:transparent}
