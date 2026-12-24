@@ -17,6 +17,13 @@ class T(unittest.TestCase):
         pxlog.merge("X", [("2026-12-21", 400.0), ("2026-12-22", 404.0)])
         self.assertEqual(pxlog.merge("X", [("2026-12-21", 100.0), ("2026-12-23", 102.0)]), [("2026-12-21", 100.0), ("2026-12-23", 102.0)])
 
+    def test_health(self):
+        pxlog.LOG = {"A": {"2026-12-23": 1}, "B": {"2026-12-23": 1}, "C": {"2026-12-22": 1}}
+        S = [{"t": t, "old": 1} for t in "ABC"]
+        self.assertEqual(pxlog.health(S), ("2026-12-23", ["C"])); self.assertEqual([d.get("old") for d in S], [None, None, 1])
+        pxlog.LOG["^spx"] = {"2026-12-24": 1}
+        self.assertEqual(pxlog.health(S), ("2026-12-24", ["A", "B", "C"]))
+
     def test_keep(self):
         pxlog.merge("Z", [("2026-12-%02d" % i, 10.0 + i / 10) for i in range(1, 20)])
         self.assertEqual(len(pxlog.LOG["Z"]), pxlog.KEEP)

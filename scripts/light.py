@@ -85,6 +85,7 @@ def main():
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7)))
     D["updated_at"] = now.isoformat(timespec="minutes")
     pxlog.save()
+    D["pxd"], _ = pxlog.health(stocks)
     D["live"] = 1
     json.dump(D, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 

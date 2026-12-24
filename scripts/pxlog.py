@@ -44,3 +44,27 @@ def merge(key, rows):
     if allr:
         LOG[key] = {d: round(v, 4) for d, v in allr[-KEEP:]}
     return allr
+
+
+def health(stocks):
+    """ตรวจทั้งชุดหลังดึงเสร็จ → (วันของราคา, รายชื่อที่ราคายังเป็นของวันก่อน) · ติดป้าย old ให้ตัวที่ค้าง"""
+    last = {d["t"]: max(LOG[d["t"]]) for d in stocks if (LOG or {}).get(d["t"])}
+    if not last:
+        return None, []
+    n = {}
+    for v in last.values():
+        n[v] = n.get(v, 0) + 1
+    day = max(n, key=lambda k: (n[k], k))
+    idx = (LOG or {}).get("^spx")
+    if idx:
+        day = max(day, max(idx))   # ดัชนีไปวันใหม่แล้วแต่หุ้นยังไม่ไป = หุ้นค้างทั้งชุด
+    old = sorted(t for t, v in last.items() if v < day)
+    for d in stocks:
+        d.pop("old", None)
+        if d["t"] in old:
+            d["old"] = 1
+    odd = [d["t"] for d in stocks if abs(d.get("chg") or 0) > 25]
+    print(f"ตรวจราคา: วันที่ {day} · ค้าง {len(old)} ตัว · ขยับเกิน 25% {odd or 'ไม่มี'}")
+    if len(old) > 0.05 * len(stocks):
+        print(f"::warning title=ราคาค้าง::{len(old)} ตัวยังเป็นราคาก่อนวันที่ {day}: {' '.join(old[:15])}")
+    return day, old

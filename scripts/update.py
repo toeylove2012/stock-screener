@@ -299,6 +299,7 @@ def main(tk_cls=None, universe=None, workers=WORKERS, yf_mod=None):
     if ok < MIN_OK_RATIO * len(results):
         print("ดึงสำเร็จน้อยเกินไป ไม่เขียนทับ data.json"); sys.exit(1)
     pxlog.save()
+    pxd, _ = pxlog.health(stocks)
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7)))
     # สมาชิกใหม่/ออกจากดัชนี: เทียบรายชื่อกับ data.json รอบก่อน เก็บย้อนหลัง 45 วัน (ใช้ทำขบวนต้อนรับ/งานอำลาในเมือง)
     idx = []
@@ -315,7 +316,7 @@ def main(tk_cls=None, universe=None, workers=WORKERS, yf_mod=None):
                 idx.append({"t": t, "n": ot[t].get("n", t), "a": "out", "d": today})
     except Exception as e:
         print("ข้ามการเทียบสมาชิกดัชนี:", e)
-    json.dump({"updated_at": now.isoformat(timespec="minutes"), "ok": ok, "kept": kept, "macro": mac, "idx": idx[-60:], "stocks": stocks},
+    json.dump({"pxd": pxd, "updated_at": now.isoformat(timespec="minutes"), "ok": ok, "kept": kept, "macro": mac, "idx": idx[-60:], "stocks": stocks},
               open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
 if __name__ == "__main__":

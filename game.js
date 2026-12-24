@@ -663,7 +663,7 @@ function openMorning(){
 /* ข่าวเช้า: ขึ้นเป็นปุ่มเล็กให้กดเอง ไม่เด้งบังตึก · กดแล้วหายจนถึงพรุ่งนี้ (เปิดซ้ำได้จากเมนู) */
 function maybeMorning(){ const old=$('#mornPill'); if(old) old.remove(); if(map!=='home'||window.VIEW) return; let last=''; try{ last=localStorage.getItem('mornDay')||''; }catch(e){} if(last===TODAY) return;
   const n=morningCards().length; if(!n) return; const b=document.createElement('button'); b.type='button'; b.id='mornPill'; b.innerHTML='📰 ข่าวเช้า <b>'+n+'</b>'; b.setAttribute('aria-label','เปิดข่าวเช้า '+n+' เรื่อง');
-  b.onclick=()=>{ window.track&&track('morning-open'); if(openMorning()){ try{ localStorage.setItem('mornDay',TODAY); }catch(e){} } b.remove(); }; document.body.appendChild(b); }
+  b.onclick=()=>{ window.track&&track('morning-open'); if(openMorning()){ weekHit('news'); try{ localStorage.setItem('mornDay',TODAY); }catch(e){} } b.remove(); }; document.body.appendChild(b); }
 /* ---------- ห้องในบ้าน ---------- */
 function houseHotspot(m){
   document.querySelectorAll('.househot').forEach(e=>e.remove()); if(m!=='home'||!HOME_STYLE||!HOME_STYLE.box) return;
@@ -1004,7 +1004,7 @@ function towerShow(box,arrive){ const BY={}; DATA.forEach(d=>BY[d.t]=d); let ts=
     if(!ts.length){ try{ const P=PF.load().ports.find(p=>p.sim); if(P&&P.lots.length){ const S=PF.summary(P.lots,DATA,window.PF_DATE), L=S.pos.filter(p=>p.q>1e-9&&BY[p.t]).sort((a,b)=>b.val-a.val); if(L.length){ sim=true; ts=L.map(p=>BY[p.t]); w={}; L.forEach(p=>w[p.t]=p.w); day=S.dayPct; } } }catch(e){} }   // ยังไม่มีหุ้นจริงแต่มีพอร์ตซ้อม: ตึกเงินปลอม
     /* ตึกตัวอย่าง: เฉพาะคนที่เพิ่งเข้าและยังไม่ล็อกอิน · ล็อกอินแล้ว/เคยเพิ่มหุ้น/กดล้างตัวอย่าง = ตึกว่างของตัวเอง */
     if(!ts.length&&!ownTower()){ demo=true; const sec=new Set(); [...DATA].filter(d=>d.mc!=null).sort((a,b)=>b.mc-a.mc).forEach(d=>{ if(ts.length<7&&!sec.has(d.sec)){ sec.add(d.sec); ts.push(d); } }); } }
-  window.TW_DEMO=demo; window.TW_SIM=sim; TOWER.render(box,ts.slice(0,30),star.filter(d=>!ts.includes(d)),{open:openP,owner:window.VIEW?window.VIEW.name:'',w,day,demo,sim,arrive,deco:window.TWSHOP?(window.VIEW?TWSHOP.norm(window.VIEW.deco):TWSHOP.load()):null,rent:window.TWSHOP&&!window.VIEW&&!demo?TWSHOP.rentDue(ts.length):0,collect:()=>{ const v=TWSHOP.rentTake(ts.length); if(v){ window.track&&track('rent'); COIN.add(v,'ค่าเช่าวันนี้'); hudPill(); } },clear:()=>{ LSset('twOwn',1); towerShow(box); },add:window.VIEW?null:addStock,share:window.VIEW||demo||!window.TWSHARE?null:l=>TWSHARE.open({list:l,sim,day,deco:TWSHOP.load().on,box:$('#modal'),show:()=>$('#modal').classList.add('on'),close:closeP}),again:()=>{ if(map==='home') towerShow(box); }}); }
+  window.TW_DEMO=demo; window.TW_SIM=sim; TOWER.render(box,ts.slice(0,30),star.filter(d=>!ts.includes(d)),{open:openP,owner:window.VIEW?window.VIEW.name:'',w,day,demo,sim,arrive,deco:window.TWSHOP?(window.VIEW?TWSHOP.norm(window.VIEW.deco):TWSHOP.load()):null,rent:window.TWSHOP&&!window.VIEW&&!demo?TWSHOP.rentDue(ts.length):0,collect:()=>{ const v=TWSHOP.rentTake(ts.length); if(v){ window.track&&track('rent'); COIN.add(v,'ค่าเช่าวันนี้'); hudPill(); weekHit('rent'); } },clear:()=>{ LSset('twOwn',1); towerShow(box); },add:window.VIEW?null:addStock,share:window.VIEW||demo||!window.TWSHARE?null:l=>TWSHARE.open({list:l,sim,day,deco:TWSHOP.load().on,box:$('#modal'),show:()=>$('#modal').classList.add('on'),close:closeP}),again:()=>{ if(map==='home') towerShow(box); }}); }
 function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden=m!=='city'; } if(window.TOWER) TOWER.stop();
   map=m; if(typeof sndScene==='function') sndScene(m); document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m)); { const mp=$('#mornPill'); if(mp&&m!=='home') mp.remove(); }
   $('#emptyBox').innerHTML='';
@@ -1255,6 +1255,7 @@ window.decorDraw=(k,x,y,N)=>{ let s=''; { const sh='<ellipse cx="'+x+'" cy="'+y+
     else if(k==='pumpkin') s+=sh+'<ellipse cx="'+x+'" cy="'+(y-16)+'" rx="26" ry="18" fill="#ff8a3a" stroke="'+Kc+'" stroke-width="2"/><path d="M'+(x-9)+' '+(y-32)+' q-6 16 0 32 M'+(x+9)+' '+(y-32)+' q6 16 0 32" stroke="#d9652a" stroke-width="2" fill="none"/><path d="M'+x+' '+(y-34)+' q2 -8 8 -10" stroke="#3f8a3a" stroke-width="4" fill="none"/>';
   } return s; };
 
+function weekHit(k){ const n=window.WEEK&&WEEK.hit(k); if(n) xToast('🎯 '+n+' ครบแล้ว'+(WEEK.left()?' รับรางวัลได้ที่ 🪙':'')); }
 function openShop(){ if(TW_ON&&window.TWSHOP){ window.track&&track('twshop'); if(map!=='home') show('home'); TWSHOP.open({box:$('#modal'),close:closeP,change:(i,b)=>{ if(typeof sfx==='function') sfx(b?'coin':'pop'); hudPill(); towerShow(sceneBox('other')); if(b) xToast('🛍️ ได้'+i.n+'แล้ว'); }}); return; }
   const own=LSget('decor',[]), c=COIN.get(), cups=+(localStorage.getItem('cups')||0);
   pop('<h2 style="margin:0 0 4px">🛍️ ร้านแต่งบ้าน</h2><p style="font-size:13px;color:var(--sv-muted);margin:0 0 10px">ใช้ 🪙 เหรียญในเกม (ได้จากเช็กอิน ทายใจ เรียน ภารกิจ ทายพรุ่งนี้) · ไม่ใช่เงินจริง · ของจะไปวางในสนามหน้าบ้าน<br>มีอยู่ <b style="font-size:16px">🪙 '+c+'</b></p>'
@@ -2193,7 +2194,7 @@ function coachDraw(s){ let el=document.getElementById('coach'); if(!el){ el=docu
 /* ครั้งแรก: ไม่เด้งไกด์สอนเล่นทับฉาก ให้หมู่บ้านนำสายตาเอง (ฟองคำพูดหุ้นเด่น + Wrapped) · ไกด์ยังเปิดได้จาก เพิ่มเติม › วิธีเล่น */
 setTimeout(heroStart,2800);   // หลังป้ายเช็กอินรายวันหายไป จะได้ไม่ทับกัน
 $('#roomBtn').onclick=()=>openRoom(0);
-$('#mornBtn').onclick=()=>{ if(!openMorning()){ myCardsEmpty(); return; } if(false){ $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 6px">📰 ข่าวเช้า</h2><p>ยังไม่มีข่าวของหุ้นในบ้าน ลองกด ⭐ เพิ่มหุ้นก่อน</p><button class="btn alt" id="px">ปิด</button></div>'; $('#modal').classList.add('on'); $('#px').onclick=closeP; } };
+$('#mornBtn').onclick=()=>{ if(!openMorning()){ myCardsEmpty(); return; } weekHit('news'); if(false){ $('#modal').innerHTML='<div class="glass pop"><h2 style="margin:0 0 6px">📰 ข่าวเช้า</h2><p>ยังไม่มีข่าวของหุ้นในบ้าน ลองกด ⭐ เพิ่มหุ้นก่อน</p><button class="btn alt" id="px">ปิด</button></div>'; $('#modal').classList.add('on'); $('#px').onclick=closeP; } };
 setInterval(showToast,75000); setTimeout(showToast,12000);
 function applySky(){ SKY=applyTint(); const el=document.getElementById('skytint'); if(el) el.style.zIndex='1';
   const ct={dawn:'sepia(.18) saturate(1.15) hue-rotate(-8deg)',evening:'sepia(.32) saturate(1.25) hue-rotate(-12deg) brightness(.98)',dusk:'sepia(.2) brightness(.85) saturate(.9)',night:'brightness(.82) saturate(.85)',day:'none'}[SKY.phase];
