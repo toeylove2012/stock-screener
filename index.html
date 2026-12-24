@@ -253,6 +253,7 @@ html.easy .app{display:block;max-width:860px;margin:0 auto}
 .ezf{display:grid;gap:8px;margin:0;padding:0;list-style:none}.ezf li{font-size:15px;line-height:1.55;padding:10px 12px;border-radius:12px;background:var(--bg)}.ezf b{font-size:16px}.ezf small{display:block;font-size:13.5px;color:var(--muted)}
 .ezadd{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;background:var(--sv-accent);color:#fff!important;font-size:16px;font-weight:800;text-decoration:none;margin:12px 0}
 details.ezdeep>summary{font-size:15px;font-weight:700;padding:14px 4px;cursor:pointer}html.easy #chartctl,html.easy #chartlegend,html.easy #chartfib,html.easy #chartpoc,html.easy .tierlegend{display:none!important}
+.ezv{display:flex;align-items:center;gap:10px;padding:12px 14px;margin:0 0 12px;border-radius:14px;background:var(--sv-accent-2);color:#2b2370;text-decoration:none;font-size:20px;min-height:44px}.ezv span{flex:1;font-size:15px;line-height:1.35}.ezv b{display:block}.ezv small{font-size:12.5px;color:#4a4386}.ezv i{font-style:normal;font-size:24px}
 </style>
 <!-- ธีมเทศกาลโหลดในหัวหน้า: ตั้ง data-theme ก่อนวาดครั้งแรก พื้นที่แถบประดับด้านบนจึงจองไว้ตั้งแต่ต้น (ไม่ดันหัวหน้าลงทีหลัง) -->
 <script src="theme.js"></script>
@@ -261,7 +262,7 @@ details.ezdeep>summary{font-size:15px;font-weight:700;padding:14px 4px;cursor:po
 <body>
 <header class="top">
   <div class="brand"><h1>ตัวกรองหุ้นสหรัฐ</h1><div class="stamp">อัปเดตล่าสุด กำลังโหลดข้อมูล… · แหล่งที่มา Yahoo Finance · ข้อมูลหลังตลาดปิด ไม่ใช่เรียลไทม์</div></div>
-  <div class="navgrp"><nav class="snav" aria-label="เมนูหลัก"><a href="./" class="on" aria-current="page">🔍<span>หุ้น</span></a><a href="cards.html">🎴<span>การ์ด</span></a><a href="home.html">🏢<span>ตึก</span></a><a href="portfolio.html">📒<span>พอร์ตของฉัน</span></a></nav><div class="links tools"></div></div>
+  <div class="navgrp"><nav class="snav" aria-label="เมนูหลัก"><a href="./" class="on" aria-current="page">🔍<span>หุ้น</span></a><a href="value.html">🧭<span>คัดหุ้น</span></a><a href="cards.html">🎴<span>การ์ด</span></a><a href="home.html">🏢<span>ตึก</span></a><a href="portfolio.html">📒<span>พอร์ตของฉัน</span></a></nav><div class="links tools"></div></div>
 </header>
 
 <div class="app">
@@ -300,6 +301,7 @@ details.ezdeep>summary{font-size:15px;font-weight:700;padding:14px 4px;cursor:po
 
   <main class="main">
     <section class="ez" id="ez" aria-label="ค้นหาหุ้นแบบง่าย">
+      <a class="ezv" href="value.html">🧭 <span><b>วันนี้หุ้นตัวไหนผ่านเกณฑ์?</b><small>คัดจาก 500 กว่าตัวด้วย 4 ด่านแบบเน้นคุณค่า</small></span><i>›</i></a>
       <div class="ezq"><input id="ezq" type="search" placeholder="ค้นชื่อบริษัทหรือชื่อย่อ เช่น Apple, NVDA" aria-label="ค้นหาหุ้น" autocomplete="off"></div>
       <div class="ezp" id="ezp" role="group" aria-label="เลือกดูแบบสำเร็จรูป"></div>
       <div class="ezh"><b id="ezt">กำลังโหลด…</b><select id="ezs" aria-label="กลุ่มธุรกิจ"><option value="">ทุกกลุ่มธุรกิจ</option></select></div>

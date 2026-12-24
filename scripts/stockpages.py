@@ -232,7 +232,7 @@ def main():
             f.write(h)
     with open(os.path.join(OUT, "s", "index.html"), "w", encoding="utf-8") as f:
         f.write(index_page(stocks, date))
-    urls = [("", "1.0"), ("home.html", "0.9"), ("cards.html", "0.6"), ("portfolio.html", "0.6"), ("s/", "0.8")]
+    urls = [("", "1.0"), ("home.html", "0.9"), ("value.html", "0.9"), ("cards.html", "0.6"), ("portfolio.html", "0.6"), ("s/", "0.8")]
     urls += [(f"s/{s['t']}.html", "0.7") for s in stocks if s["t"] not in bad]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm += [f"<url><loc>{BASE}{u}</loc><lastmod>{date}</lastmod><priority>{p}</priority></url>" for u, p in urls]
