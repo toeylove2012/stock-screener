@@ -660,8 +660,10 @@ function openMorning(){
   cardsEl().forEach(e=>e.addEventListener('click',ev=>{ if(ev.target.closest('a')) return; if(+e.dataset.i===k) next(); }));
   return true;
 }
-function maybeMorning(){ if($('#modal').classList.contains('on')||/[?&]add=/.test(location.search)){ setTimeout(()=>{ if(map==='home') maybeMorning(); },6000); return; }   // ผู้ใช้กำลังทำอย่างอื่นอยู่ ไม่เด้งข่าวเช้าทับ
-  let last=''; try{ last=localStorage.getItem('mornDay')||''; }catch(e){} if(last===TODAY) return; if(openMorning()){ try{ localStorage.setItem('mornDay',TODAY); }catch(e){} } }
+/* ข่าวเช้า: ขึ้นเป็นปุ่มเล็กให้กดเอง ไม่เด้งบังตึก · กดแล้วหายจนถึงพรุ่งนี้ (เปิดซ้ำได้จากเมนู) */
+function maybeMorning(){ const old=$('#mornPill'); if(old) old.remove(); if(map!=='home'||window.VIEW) return; let last=''; try{ last=localStorage.getItem('mornDay')||''; }catch(e){} if(last===TODAY) return;
+  const n=morningCards().length; if(!n) return; const b=document.createElement('button'); b.type='button'; b.id='mornPill'; b.innerHTML='📰 ข่าวเช้า <b>'+n+'</b>'; b.setAttribute('aria-label','เปิดข่าวเช้า '+n+' เรื่อง');
+  b.onclick=()=>{ window.track&&track('morning-open'); if(openMorning()){ try{ localStorage.setItem('mornDay',TODAY); }catch(e){} } b.remove(); }; document.body.appendChild(b); }
 /* ---------- ห้องในบ้าน ---------- */
 function houseHotspot(m){
   document.querySelectorAll('.househot').forEach(e=>e.remove()); if(m!=='home'||!HOME_STYLE||!HOME_STYLE.box) return;
@@ -975,7 +977,7 @@ function heroLine(d){ try{ const rv=typeof relsFor==='function'?relsFor(d.t).fil
     if(rv){ const b=banter(d,rv); if(b&&b[0]&&!/\d{3,}/.test(b[0])) return '<i class="hto">ถึง '+rv.t+':</i> '+b[0].replace(/^[⚔️🤝]+\s*/u,''); } }catch(e){}
   return moodLine(d); }
 function heroStart(){ if(window.VIEW||document.getElementById('svhero')) return; const d=heroPick(), today=new Date().toISOString().slice(0,10), H=LSget('hero',{});
-  const showWrap=typeof wrapSeason==='function'&&wrapSeason()&&!LSget('wrapSeen',0), showBub=d&&H.d!==today;
+  const showWrap=typeof wrapSeason==='function'&&wrapSeason()&&!LSget('wrapSeen',0)&&!(d&&H.d!==today), showBub=d&&H.d!==today;   // ทีละใบ ไม่ซ้อนกันบังเมือง
   if(!showWrap&&!showBub) return;
   const P0=d&&personaOf(d), fresh=!localStorage.getItem('coach')&&!localStorage.getItem('tour1');
   const el=document.createElement('div'); el.id='svhero'; el.hidden=map!=='city';
@@ -1004,7 +1006,7 @@ function towerShow(box,arrive){ const BY={}; DATA.forEach(d=>BY[d.t]=d); let ts=
     if(!ts.length&&!ownTower()){ demo=true; const sec=new Set(); [...DATA].filter(d=>d.mc!=null).sort((a,b)=>b.mc-a.mc).forEach(d=>{ if(ts.length<7&&!sec.has(d.sec)){ sec.add(d.sec); ts.push(d); } }); } }
   window.TW_DEMO=demo; window.TW_SIM=sim; TOWER.render(box,ts.slice(0,30),star.filter(d=>!ts.includes(d)),{open:openP,owner:window.VIEW?window.VIEW.name:'',w,day,demo,sim,arrive,deco:window.TWSHOP?(window.VIEW?TWSHOP.norm(window.VIEW.deco):TWSHOP.load()):null,rent:window.TWSHOP&&!window.VIEW&&!demo?TWSHOP.rentDue(ts.length):0,collect:()=>{ const v=TWSHOP.rentTake(ts.length); if(v){ window.track&&track('rent'); COIN.add(v,'ค่าเช่าวันนี้'); hudPill(); } },clear:()=>{ LSset('twOwn',1); towerShow(box); },add:window.VIEW?null:addStock,again:()=>{ if(map==='home') towerShow(box); }}); }
 function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden=m!=='city'; } if(window.TOWER) TOWER.stop();
-  map=m; if(typeof sndScene==='function') sndScene(m); document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  map=m; if(typeof sndScene==='function') sndScene(m); document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m)); { const mp=$('#mornPill'); if(mp&&m!=='home') mp.remove(); }
   $('#emptyBox').innerHTML='';
   let list;
   if(m==='city'){
@@ -1803,7 +1805,7 @@ if(typeof feedWeekend==='function'&&feedWeekend()) HUBS.news[2].unshift(['arena'
 HUBS.news[2].unshift(['alerts','🔔','หุ้นของฉันวันนี้','หลุดเลขกลม · ขยับแรง · จุดสูง/ต่ำใหม่ · ใกล้ประกาศงบ'],['world','🌍','ภาพรวมโลกวันนี้','ดอกเบี้ย Fed · ทอง · น้ำมัน · ดอลลาร์ · กระทบหุ้นเราไหม'],['heat','🗺️','แผนที่ร้อน-หนาว','ทั้งตลาดในภาพเดียว ใครร้อนใครหนาว'],['heatmode','🌡️','ระบายสีตึกในเมืองตาม % วันนี้','ปิดมือถือแล้วดูเมืองเป็นแผนที่ร้อน-หนาว']);
 { const L=HUBS.news[2], by={}; L.forEach(x=>by[x[0]]=x); const today=['arena','alerts','world','heat','heatmode'].filter(k=>by[k]).map(k=>by[k]), rest=L.filter(x=>!today.includes(x));
   HUBS.news[2]=[['-','📍 วันนี้']].concat(today,[['-','📚 อ่านเล่น']],rest); }
-const PH_LOCK={chat:2,learn:3,me:4};   // ปลดล็อกตามจำนวนวันที่เข้าเล่น (กดปลดล็อกเองได้)
+const PH_LOCK={};   // เดิมล็อก แชต/เรียน/ฉัน 2-4 วัน แต่กดปลดเองได้ทันที = แตะเพิ่มเปล่าๆ จึงเปิดให้ใช้เลย
 const phUnlocked=a=>!PH_LOCK[a]||(LSget('streak',{}).days||0)>=PH_LOCK[a]||LSget('unlk',[]).includes(a);
 function phOpenApp(a){ window.track&&track('app-'+a); if(!phUnlocked(a)){ const n=PH_LOCK[a], d=LSget('streak',{}).days||0, ap=PH_APPS.find(x=>x[0]===a);
     pop('<div style="text-align:center"><div style="font-size:44px">🔒</div><h2 style="margin:4px 0 6px">'+ap[1]+' '+ap[2]+'</h2><p style="font-size:14px;color:var(--sv-muted)">ปลดล็อกเมื่อเข้าเล่นครบ '+n+' วัน (ตอนนี้ '+d+' วัน)<br><small>ค่อยๆ เปิดทีละอย่าง จะได้ไม่งง · แต่ถ้าอยากลองเลยก็กดได้</small></p></div><div class="acts"><button class="btn" id="unlk"><i>🔓</i>ปลดล็อกเลย</button><button class="btn alt" data-close><i>✕</i>ไว้ก่อน</button></div>');

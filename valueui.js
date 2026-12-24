@@ -20,7 +20,7 @@ function diff(){ /* เทียบกับรายชื่อของวั
   if(!s) SS('valSeen',{d:day(),l:now,p:null}); else if(s.d!==day()) SS('valSeen',{d:day(),l:now,p:s.l}); else SS('valSeen',{d:s.d,l:now,p:s.p});
   const p=LS('valSeen',{}).p; fresh=Array.isArray(p)?now.filter(t=>!p.includes(t)):[]; }
 function stamp(){ const t=new Date(J.updated_at); if(isNaN(t)) return; const m=Math.max(0,Math.round((Date.now()-t)/6e4));
-  $('#stamp').textContent='ข้อมูล '+t.toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' น. · '+(m<60?m+' นาทีที่แล้ว':m<2880?Math.round(m/60)+' ชั่วโมงที่แล้ว':Math.round(m/1440)+' วันที่แล้ว'); }
+  $('#stamp').textContent='ข้อมูล '+t.toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' น. · '+(m<60?m+' นาทีก่อน':m<2880?Math.round(m/60)+' ชม.ก่อน':Math.round(m/1440)+' วันก่อน'); }
 setInterval(()=>{ if(!document.hidden) load(); },3e5);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) load(); });
 

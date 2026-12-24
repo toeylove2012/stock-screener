@@ -14,7 +14,7 @@ const Q=[]; let T=null;
 function pump(){ clearTimeout(T); if(!Q.length) return; if(busy()){ T=setTimeout(pump,800); return; } const f=Q.shift(); try{ f(); }catch(e){} if(Q.length) T=setTimeout(pump,1500); }
 const TQ=[]; let tBusy=false;
 function tnext(){ if(tBusy||!TQ.length) return; tBusy=true; const [html,cls,ms]=TQ.shift(); const e=document.createElement('div'); e.className=cls||'shtoast';
-  if(cls==='hqfx'){ e.style.left='50%'; e.style.top='140px'; e.innerHTML='<b>'+html+'</b>'; } else e.textContent=html;
+  if(cls==='hqfx'){ e.classList.add('tst'); e.style.left='50%'; e.style.top='140px'; e.innerHTML='<b>'+html+'</b>'; } else e.textContent=html;
   document.body.appendChild(e); setTimeout(()=>{ e.remove(); tBusy=false; tnext(); },ms||2600); }
 window.UIQ={ busy, later(f){ Q.push(f); pump(); },
   idle(){ return new Promise(r=>{ const c=()=>{ const m=document.getElementById('modal'); if((m&&m.classList.contains('on'))||['phone','wrap','story','mzoom','fight'].some(open)) setTimeout(c,700); else r(); }; c(); }); },

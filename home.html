@@ -885,6 +885,18 @@ html.tower-on .hqfx{top:auto!important;bottom:calc(132px + env(safe-area-inset-b
 .hp{min-height:40px;min-width:40px;justify-content:center;padding:4px 8px}.hudpill{padding:2px 4px}
 .phback{min-height:44px;min-width:44px;text-align:left}.phx{width:40px!important;height:40px!important}.sfhead{padding:2px 12px}.sfhead span{width:44px}
 .pcard .pmini>*{min-height:44px;font-size:13.5px}
+/* รอบ UX 3 */
+.dnav{display:none}
+@media(min-width:701px){.dnav{display:flex;gap:2px;margin-left:2px;padding-left:8px;border-left:2px solid var(--sv-line)}.dnav a{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;padding:8px 12px;border-radius:11px;color:var(--sv-ink);text-decoration:none;white-space:nowrap}.dnav a:hover{background:var(--sv-accent-2)}.dnav a:focus-visible{outline:3px solid #7aa7ff}}
+@media(min-width:701px) and (max-width:1240px){.hud .title #msub{display:none}.maps button,.dnav a{padding:8px 9px}}
+@media(min-width:701px) and (max-width:1000px){.hud .title{display:none}}
+@media(max-width:700px){.mstack{height:min(560px,calc(100vh - 262px))}.mctl{margin-bottom:calc(92px + env(safe-area-inset-bottom,0px))}.mctl button{min-height:46px}
+.mctl{width:max-content;max-width:94vw;margin-left:auto;margin-right:auto;background:rgba(22,27,48,.94);border-radius:18px;padding:8px 10px 8px 16px}
+.hqfx.tst{top:auto!important;bottom:calc(230px + env(safe-area-inset-bottom,0px));width:max-content;max-width:92vw}.hqfx.tst b{white-space:normal;border-radius:18px;text-align:center;line-height:1.4;font-size:14px}}
+.slike,.scm,.sgo{padding:12px 6px;margin:-10px -6px}.sact{gap:16px}.smore,.slikers{padding:9px 0}.stag{padding:7px 5px}.stags{gap:2px}
+.title small{font-size:12px}.mcard .desc small{font-size:12px}.mcard .desc small a{padding:10px 0}
+#mornPill{position:fixed;z-index:51;top:104px;left:12px;font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:8px 14px;border:2.5px solid #2b2350;border-radius:999px;background:#fff;color:#2b2350;cursor:pointer;box-shadow:0 3px 0 #2b2350}#mornPill b{display:inline-block;min-width:22px;padding:0 6px;border-radius:999px;background:var(--sv-accent);color:#fff;text-align:center;font-size:13px;line-height:22px}#mornPill:focus-visible{outline:3px solid #7aa7ff}
+@media(max-width:700px){#mornPill{left:auto;right:10px;top:calc(27px + env(safe-area-inset-top,0px));padding:6px 11px;font-size:13.5px}}
 </style>
 </head>
 <body>
@@ -897,6 +909,7 @@ html.tower-on .hqfx{top:auto!important;bottom:calc(132px + env(safe-area-inset-b
     <button type="button" data-m="home" aria-pressed="true"><span class="ti">🏢</span><span>ตึกของฉัน</span></button>
     <button type="button" data-m="city" aria-pressed="false"><span class="ti">🏙️</span><span>เมือง</span></button>
     <a class="tabonly" href="portfolio.html"><span class="ti">📒</span><span>พอร์ตของฉัน</span></a><a class="tabonly" href="./"><span class="ti">📊</span><span>ตาราง</span></a><button type="button" data-m="hall" aria-pressed="false"><span class="ti">👑</span><span>หอเกียรติยศ</span></button>
+    <nav class="dnav" aria-label="ไปหน้าอื่น"><a href="./">🔍 <span>หุ้น</span></a><a href="value.html">🧭 <span>คัดหุ้น</span></a><a href="cards.html">🎴 <span>การ์ด</span></a><a href="portfolio.html">📒 <span>พอร์ต</span></a></nav>
   </div>
   <div class="links"><button class="hudbtn" id="roomBtn" type="button" hidden><i>🚪</i><span class="lbl">เข้าบ้าน</span></button><button class="hudbtn" id="menuBtn" type="button"><i>🎒</i><span class="lbl">เมนู</span></button><button class="hudbtn inmenu" id="tourBtn" type="button">❓ วิธีเล่น</button><button class="hudbtn inmenu" id="questBtn" type="button"><i>🎯</i><span class="lbl">ภารกิจ</span></button><button class="hudbtn inmenu" id="paperBtn" type="button">🗞️ หนังสือพิมพ์</button><button class="hudbtn inmenu" id="friendBtn" type="button">👥 เพื่อน</button><button class="hudbtn inmenu" id="mornBtn" type="button" hidden>📰 ข่าวเช้า</button><button class="hudbtn inmenu" id="deckBtn" type="button">🃏 การ์ดวันนี้</button><button class="hudbtn inmenu" id="mailBtn" type="button"><i>📮</i><span class="lbl">จดหมาย</span></button><a href="portfolio.html" id="pfLink"><i>📒</i><span class="lbl">พอร์ตของฉัน</span></a><a class="inmenu" href="cards.html">🎴 โหมดการ์ด</a><a class="inmenu" href="./">📊 ตาราง</a></div>
 </div>

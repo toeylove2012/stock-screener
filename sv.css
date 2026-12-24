@@ -1,6 +1,10 @@
 /* หมู่บ้านหุ้น · ชุดสีกลาง (design tokens) ใช้ร่วมกันทุกหน้า
    กติกาสีความหมาย: เขียว/แดง (--sv-up / --sv-dn) ใช้เฉพาะราคาขึ้น-ลง แผนที่ร้อน-หนาว และสัญญาณตลาด
    ปุ่ม แบนเนอร์ badge ทั่วไป ใช้ --sv-accent หรือสีกลาง (ink/muted/line) เท่านั้น */
+/* เว็บมีแต่ธีมสว่าง · Samsung Internet ไม่สน color-scheme:only light แต่บางรุ่นจะไม่กลับสีเอง ถ้าหน้าเว็บมีกฎ prefers-color-scheme อยู่แล้ว
+   (Chrome/WebView ใช้ค่า only light) · กฎนี้ไม่เปลี่ยนสีอะไร */
+:root{color-scheme:only light}
+@media (prefers-color-scheme:dark){:root{color-scheme:only light;background-color:#f5f6fb}}
 :root{
   /* สีหลัก */
   --sv-accent:#5a46d6; --sv-accent-2:#ecebff; --sv-accent-ink:#3f2fb0;
