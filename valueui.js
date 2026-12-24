@@ -41,10 +41,10 @@ function card(o){ const d=o.d, kn=LS('valKnow',{})[o.t], P=typeof personaOf==='f
 function pics(root){ if(typeof charSVG!=='function') return; root.querySelectorAll('.pc[data-c]').forEach(e=>{ const o=BY[e.dataset.c]; e.removeAttribute('data-c'); if(o) try{ e.innerHTML=charSVG(o.d); }catch(x){} }); }
 function pick(){ const el=$('#p-pick');
   if(!$('#vq')){ el.innerHTML='<div class="box hd"><h2 id="vh"></h2><p class="mu">ราคาเปลี่ยน รายชื่อก็เปลี่ยน หน้านี้คำนวณใหม่เองทุกครั้งที่มีข้อมูลรอบใหม่</p>'
-     +'<div class="fl" id="vf"></div><label style="display:block;margin-top:12px"><span class="mu">เช็กหุ้นที่คุณสนใจ</span><input class="in" id="vq" type="search" placeholder="พิมพ์ชื่อย่อหรือชื่อบริษัท เช่น AAPL" autocomplete="off"></label></div><div id="vo"></div>';
+     +'<div class="fl" id="vf"></div><label style="display:block;margin-top:12px"><span class="mu">เช็กหุ้นที่คุณสนใจ</span><input class="in" id="vq" type="search" placeholder="พิมพ์ชื่อย่อหรือชื่อบริษัท เช่น AAPL" autocomplete="off"></label></div><div id="vp" hidden></div><div id="vo"></div>';
     $('#vq').oninput=e=>{ q=e.target.value.trim(); out(); };
     el.addEventListener('change',e=>{ const t=e.target.dataset.kn; if(!t) return; const k=LS('valKnow',{}); if(e.target.checked) k[t]=1; else delete k[t]; SS('valKnow',k); }); }
-  out(); }
+  out(); proof(); }
 function out(){ const inI=o=>!idx||(o.d.th||[]).includes(idx), A=G.filter(inI), pass=A.filter(o=>o.pass&&!o.trap), trap=A.filter(o=>o.trap).sort((a,b)=>b.score-a.score), top=VALUE.picks(G,9,idx);
   $('#vh').textContent='ผ่านเกณฑ์ '+pass.length+' จาก '+A.length+' ตัว';
   $('#vf').innerHTML=[['','ทั้งหมด'],['S&P 500','S&P 500'],['Nasdaq-100','Nasdaq 100']].map(x=>'<button class="ch" data-i="'+esc(x[0])+'" aria-pressed="'+(idx===x[0])+'">'+esc(x[1])+'</button>').join('');
@@ -58,6 +58,23 @@ function out(){ const inI=o=>!idx||(o.d.th||[]).includes(idx), A=G.filter(inI), 
     +(trap.length?'<h3 class="sec">ถูก แต่มีสัญญาณเตือน '+trap.length+' ตัว</h3><p class="mu">ตัวเลขเข้าเกณฑ์ แต่ P/E ต่ำอาจหลอกตา แตะเพื่อดูว่าต้องระวังอะไร</p><div class="fl">'+trap.map(o=>'<button class="ch" data-g="'+esc(o.t)+'">⚠️ '+esc(o.t)+'</button>').join('')+'</div>':'')
     +'<details class="box how"><summary>เกณฑ์คิดยังไง</summary><ul><li><b>ด่าน 1 เข้าใจธุรกิจ</b> คุณติ๊กเอง คอมพิวเตอร์ตอบแทนไม่ได้</li><li><b>ด่าน 2 ธุรกิจแกร่ง</b> ROE ตั้งแต่ 15% กำไรจากการดำเนินงานตั้งแต่ 15% และยอดขายไม่หด (ธนาคารใช้ ROE 12%)</li><li><b>ด่าน 3 การเงินมั่นคง</b> หนี้ไม่เกินทุน และเงินสดเหลือตั้งแต่ 5% ของรายได้ (ธนาคารและประกันดูกำไรสุทธิ 15% แทน)</li><li><b>ด่าน 4 ราคามีส่วนลด</b> P/E ต่ำกว่าเกณฑ์อย่างน้อย 15% โดยเกณฑ์ใช้สูตรของเกรแฮม (8.5 + 2 × การเติบโต) × 4.4 ÷ ดอกเบี้ย คิดการเติบโตให้ไม่เกิน 10% และใช้ P/E ตัวที่แพงกว่าระหว่างย้อนหลังกับคาดการณ์</li></ul><p>สูตรนี้เข้มกับหุ้นโตเร็ว จึงมักบอกว่าหุ้นดังแพง รายชื่อมักเป็นหุ้นการเงินเยอะเพราะ P/E ต่ำทั้งกลุ่ม และมองไม่เห็นข่าว คดีความ หรือคู่แข่งใหม่ ราคาอัปเดตวันละหลายรอบในวันที่ตลาดเปิด ส่วนงบการเงินอัปเดตวันละครั้ง ไม่ใช่ราคาวินาทีต่อวินาที</p></details>';
   O.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{ q=b.dataset.g; $('#vq').value=q; out(); $('#vq').scrollIntoView({block:'center'}); }); pics(O); }
+
+/* ---------- ผลงานของเกณฑ์: อ่าน data/picks.json (จดโดย scripts/picks.js) ---------- */
+let LOG=null;
+fetch('data/picks.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{ LOG=j; proof(); }).catch(()=>{});
+const sg=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1)+'%', cc=v=>v>=0?'up':'dn', dth=s=>new Date(s+'T12:00:00Z').toLocaleDateString('th-TH',{day:'numeric',month:'short',timeZone:'UTC'});
+function proof(){ const el=$('#vp'); if(!el||!J) return; const X=LOG&&Array.isArray(LOG.days)?LOG.days.filter(x=>x&&x.p&&x.s>0):[]; if(!X.length){ el.hidden=true; return; } el.hidden=false;
+  const spx=J.macro&&J.macro.num&&J.macro.num.spx&&J.macro.num.spx.v, live=x=>{ const P=k=>BY[k]?BY[k].d.px:(LOG.last||{})[k], K=Object.keys(x.p).filter(P); return K.length&&spx?[K.reduce((s,k)=>s+(P(k)/x.p[k]-1)*100,0)/K.length,(spx/x.s-1)*100]:null; };
+  const done=X.filter(x=>x.r&&x.r[0]!=null), f=X[0], end=new Date(Date.parse(f.d)+30*864e5).toISOString().slice(0,10), op=o=>el.dataset.open==='1';
+  let sum,body='';
+  if(done.length){ const a=done.reduce((s,x)=>s+x.r[0],0)/done.length, b=done.reduce((s,x)=>s+x.r[1],0)/done.length, w=done.filter(x=>x.r[0]>x.r[1]).length;
+    sum='ถือครบ 30 วันแล้วเฉลี่ย <b class="'+cc(a)+'">'+sg(a)+'</b> เทียบ S&amp;P 500 <b class="'+cc(b)+'">'+sg(b)+'</b>';
+    body='<p>ชนะดัชนี '+w+' จาก '+done.length+' วันที่จด'+(done.length<20?' ยังน้อยเกินกว่าจะสรุป':'')+' '+(a>=b?'':'ตอนนี้เกณฑ์นี้แพ้ดัชนี')+'</p>'; }
+  else sum='เริ่มจดผลแล้ว '+X.length+' วัน รู้ผลชุดแรก '+dth(end);
+  const row=(x,v,t)=>'<tr><td>'+dth(x.d)+'<small>'+Object.keys(x.p).map(esc).join(' ')+'</small></td><td>'+t+'</td><td class="'+(v?cc(v[0]):'')+'">'+(v?sg(v[0]):'–')+'</td><td class="'+(v?cc(v[1]):'')+'">'+(v?sg(v[1]):'–')+'</td></tr>';
+  const rows=[...X].reverse().slice(0,10).map(x=>x.r?(x.r[0]==null?'':row(x,x.r,'ครบแล้ว')):row(x,x.d===X[X.length-1].d?null:live(x),x.d===X[X.length-1].d?'เพิ่งจด':'ผ่านมา '+Math.max(0,Math.round((Date.parse(day())-Date.parse(x.d))/864e5))+' วัน')).join('');
+  el.innerHTML='<details class="box how"'+(op()?' open':'')+'><summary><span>📒 เกณฑ์นี้ใช้ได้จริงไหม<small>'+sum+'</small></span></summary>'+body+'<table class="pf"><thead><tr><th>วันที่ผ่านเกณฑ์</th><th>สถานะ</th><th>หุ้นเฉลี่ย</th><th>S&amp;P 500</th></tr></thead><tbody>'+rows+'</tbody></table><p class="mu">ทุกวันทำการ ระบบจดหุ้นที่โชว์ในหน้านี้ไว้เอง แล้วดูว่าอีก 30 วันราคาเปลี่ยนไปเท่าไร โดยสมมุติว่าแบ่งเงินเท่ากันทุกตัว ไม่รวมปันผลและค่าธรรมเนียม ผลที่ครบแล้วไม่แก้ย้อนหลังและไม่ลบวันที่แพ้ · ผลในอดีตไม่รับประกันอนาคต</p></details>';
+  el.querySelector('details').ontoggle=e=>{ el.dataset.open=e.target.open?'1':''; }; }
 
 /* ---------- 2) แผนแบ่งเงิน ---------- */
 const TIER=[

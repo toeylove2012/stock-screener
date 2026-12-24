@@ -31,6 +31,7 @@
     o.n=(o.q?1:0)+(o.h?1:0)+(o.m?1:0); o.pass=o.n===3; o.trap=o.pass&&o.warn.length>0;   // ถูกแต่มีสัญญาณเตือน = แยกไว้อีกกอง ไม่อยู่ในรายชื่อหลัก
     return o; }
   /* คัด: ผ่านครบ 3 ด่านที่วัดได้ ไม่มีสัญญาณเตือน เรียงคะแนน ไม่เกิน 2 ตัวต่อหมวด (กันกระจุก) */
-  function picks(G,n,inIdx){ const c={}, out=[]; G.filter(o=>o.pass&&!o.trap&&(!inIdx||(o.d.th||[]).includes(inIdx))).sort((a,b)=>b.score-a.score||(b.d.mc||0)-(a.d.mc||0)).forEach(o=>{ if(out.length<n&&(c[o.d.sec]=(c[o.d.sec]||0)+1)<=2) out.push(o); }); return out; }
+  const base=d=>String(d.n||d.t).replace(/\s*\(Class [A-Z]\)/i,'').replace(/,?\s+(Inc|Corp|Corporation)\.?$/i,'').trim();   // GOOG/GOOGL, FOX/FOXA = บริษัทเดียวกัน นับตัวเดียว
+  function picks(G,n,inIdx){ const c={}, out=[], co=new Set(); G.filter(o=>o.pass&&!o.trap&&(!inIdx||(o.d.th||[]).includes(inIdx))).sort((a,b)=>b.score-a.score||(b.d.mc||0)-(a.d.mc||0)).forEach(o=>{ if(co.has(base(o.d))) return; if(out.length<n&&(c[o.d.sec]=(c[o.d.sec]||0)+1)<=2){ out.push(o); co.add(base(o.d)); } }); return out; }
   const V={R,grade,picks}; if(typeof module!=='undefined') module.exports=V; else window.VALUE=V;
 })();

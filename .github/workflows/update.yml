@@ -93,12 +93,16 @@ jobs:
           python scripts/levels.py
           python scripts/alumni.py
           python scripts/fed.py
+      - name: จดผลหน้าคัดหุ้นประจำวัน (picks.json · วัดผลเทียบ S&P 500 เมื่อครบ 30 วัน)
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: node scripts/picks.js
       - name: บันทึก data.json (ราคาย้อนหลังไม่เก็บใน git จะส่งขึ้นเว็บโดยตรง)
         if: github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in data.json events.json data/tr_th.json feedlog.json data/gifs.json data/aifeed.json data/levels.json data/members.json data/alumni.json data/fed.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in data.json events.json data/tr_th.json feedlog.json data/gifs.json data/aifeed.json data/levels.json data/members.json data/alumni.json data/fed.json data/picks.json data/pxlog.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           git diff --staged --quiet || git commit -m "อัปเดตข้อมูลหุ้น $(date -u +%F) ($MODE)"
           if ! git pull --rebase -q origin main; then git rebase --abort || true; echo "ชนกับรอบอื่น ใช้ข้อมูลใหม่ของรอบนี้ส่งเว็บต่อ"; fi
           git push origin HEAD:main || echo "push ไม่สำเร็จ ข้ามไปส่งเว็บต่อ"
@@ -110,7 +114,7 @@ jobs:
           [ -f events.json ] && cp events.json _site/
           [ -f feedlog.json ] && cp feedlog.json _site/
           mkdir -p _site/data
-          for f in data/gifs.json data/aifeed.json data/levels.json data/alumni.json data/fed.json; do if [ -f "$f" ]; then cp "$f" _site/data/; fi; done
+          for f in data/gifs.json data/aifeed.json data/levels.json data/alumni.json data/fed.json data/picks.json; do if [ -f "$f" ]; then cp "$f" _site/data/; fi; done
           cp manifest.webmanifest _site/ && cp -r icons _site/icons && cp og.png _site/
           # หน้า static ของหุ้นแต่ละตัว + sitemap.xml ให้ Google อ่านได้ (สร้างใหม่ทุกรอบ ไม่เก็บใน git)
           python scripts/stockpages.py _site

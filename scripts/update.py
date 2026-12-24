@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import ict
 import news as newsmod
 import macro as macromod
+import pxlog
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data.json")
@@ -216,8 +217,9 @@ def write_history(stocks, yf_mod):
                 except Exception:
                     pass
                 CLOSES[t] = ([x.strftime("%Y-%m-%d") for x in sub.index[-40:]], [float(x) for x in c.iloc[-40:]])
-                if len(c) >= 2 and c.iloc[-2] > 0:
-                    chg[t] = float(round((c.iloc[-1] / c.iloc[-2] - 1) * 100, 2))
+                pl = pxlog.merge(t, pxlog.pairs(c.iloc[-6:]))   # เติมวันที่ Yahoo ส่งมาไม่ครบ
+                if len(pl) >= 2:
+                    chg[t] = round((pl[-1][1] / pl[-2][1] - 1) * 100, 2)
                 done += 1
             except Exception:
                 continue
@@ -296,6 +298,7 @@ def main(tk_cls=None, universe=None, workers=WORKERS, yf_mod=None):
     print(f"สำเร็จ {ok}/{len(results)}; คงค่าเดิมหรือข้าม {len(kept)} ตัว; แสดง {len(stocks)} ตัว")
     if ok < MIN_OK_RATIO * len(results):
         print("ดึงสำเร็จน้อยเกินไป ไม่เขียนทับ data.json"); sys.exit(1)
+    pxlog.save()
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7)))
     # สมาชิกใหม่/ออกจากดัชนี: เทียบรายชื่อกับ data.json รอบก่อน เก็บย้อนหลัง 45 วัน (ใช้ทำขบวนต้อนรับ/งานอำลาในเมือง)
     idx = []
