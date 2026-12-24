@@ -75,6 +75,7 @@ def sig(x, up):
 
 
 CSS = """:root{color-scheme:light only;--bg:#f6f7fb;--card:#fff;--tx:#1d2230;--mu:#667085;--ln:#e4e7ee;--up:#0f9d58;--dn:#d93025;--ac:#3b5bdb}
+@media(prefers-color-scheme:dark){:root{color-scheme:only light}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-apple-system,"Noto Sans Thai",sans-serif}
 main{max-width:760px;margin:0 auto;padding:16px}a{color:var(--ac)}nav.bc{font-size:14px;color:var(--mu)}
 h1{font-size:26px;margin:8px 0 2px}h2{font-size:18px;margin:0 0 8px}.sub{color:var(--mu);margin:0 0 12px}
