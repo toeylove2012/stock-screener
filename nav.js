@@ -9,6 +9,7 @@
   const TABS=[['home','home.html','🏢','ตึก'],['feed','home.html#feed','🐦','ฟีด'],['table','./','🔍','หุ้น'],['port','portfolio.html','📒','พอร์ต'],['more','#','☰','เพิ่มเติม']];
   const cur=onHome?'home':(here==='index.html'||here==='')?'table':here==='portfolio.html'?'port':'more';
   const MORE=[
+    ['value','value.html','🧭','คัดหุ้น 4 ด่าน','วันนี้ตัวไหนผ่านเกณฑ์'],
     ['city','home.html#city','🏙️','แผนที่เมือง','เดินดูเมืองและตึกบริษัท'],
     ['my','home.html#my','⭐','หุ้นของฉันวันนี้','ข่าวและราคาที่ถึงเป้า'],
     ['cards','cards.html','🎴','การ์ดหุ้น','สะสมและดูพลังหุ้น'],

@@ -13,6 +13,23 @@ NEWS_DIR = os.path.join(ROOT, "news")
 MAX_PX_MOVE = 0.35
 
 
+def scale(d, px):
+    """ราคาเปลี่ยน → P/E, มูลค่าบริษัท ฯลฯ ต้องเปลี่ยนตาม (งบยังเป็นชุดเดิมจากรอบใหญ่)"""
+    old = d.get("px")
+    if not old or px <= 0:
+        return
+    k = px / old
+    mc, ev = d.get("mc"), d.get("ev")
+    if mc and ev:
+        new_ev = ev + mc * (k - 1)
+        if d.get("eve") and ev > 0 and new_ev > 0:
+            d["eve"] = round(d["eve"] * new_ev / ev, 3)
+        d["ev"] = round(new_ev, 3)
+    for f in ("mc", "pe", "fpe", "peg", "ps"):
+        if d.get(f) is not None:
+            d[f] = round(d[f] * k, 4)
+
+
 def main():
     import yfinance as yf
     D = json.load(open(OUT, encoding="utf-8"))
@@ -30,6 +47,7 @@ def main():
                 px, prev = float(c.iloc[-1]), float(c.iloc[-2])
                 if d.get("px") and abs(px / d["px"] - 1) > MAX_PX_MOVE:
                     continue
+                scale(d, px)
                 d["px"] = round(px, 2)
                 d["chg"] = round((px / prev - 1) * 100, 2)
                 ok += 1

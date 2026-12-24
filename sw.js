@@ -3,7 +3,7 @@
    - แจ้งเตือนเข้ามือถือ (เครื่องที่รองรับการเช็กเบื้องหลัง เช่น Android ที่ติดตั้งแอปแล้ว):
      ราคาถึงที่ตั้งเตือน / ลูกบ้านจะประกาศงบพรุ่งนี้ / วันนี้ลูกบ้านจ่ายปันผล  ข้อมูลอ่านจากเว็บเราเท่านั้น */
 const CACHE='sv-v1', STATE='sv-state';
-self.addEventListener('install',e=>{ self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['home.html','portfolio.html','index.html','cards.html','manifest.webmanifest']).catch(()=>{}))); });
+self.addEventListener('install',e=>{ self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['home.html','portfolio.html','index.html','cards.html','value.html','manifest.webmanifest']).catch(()=>{}))); });
 self.addEventListener('activate',e=>{ e.waitUntil((async()=>{ const ks=await caches.keys(); await Promise.all(ks.filter(k=>k!==CACHE&&k!==STATE).map(k=>caches.delete(k))); await self.clients.claim(); })()); });
 self.addEventListener('fetch',e=>{ const r=e.request, u=new URL(r.url);
   if(r.method!=='GET'||u.origin!==location.origin) return;
