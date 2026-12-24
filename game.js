@@ -660,8 +660,10 @@ function openMorning(){
   cardsEl().forEach(e=>e.addEventListener('click',ev=>{ if(ev.target.closest('a')) return; if(+e.dataset.i===k) next(); }));
   return true;
 }
-function maybeMorning(){ if($('#modal').classList.contains('on')||/[?&]add=/.test(location.search)){ setTimeout(()=>{ if(map==='home') maybeMorning(); },6000); return; }   // ผู้ใช้กำลังทำอย่างอื่นอยู่ ไม่เด้งข่าวเช้าทับ
-  let last=''; try{ last=localStorage.getItem('mornDay')||''; }catch(e){} if(last===TODAY) return; if(openMorning()){ try{ localStorage.setItem('mornDay',TODAY); }catch(e){} } }
+/* ข่าวเช้า: ขึ้นเป็นปุ่มเล็กให้กดเอง ไม่เด้งบังตึก · กดแล้วหายจนถึงพรุ่งนี้ (เปิดซ้ำได้จากเมนู) */
+function maybeMorning(){ const old=$('#mornPill'); if(old) old.remove(); if(map!=='home'||window.VIEW) return; let last=''; try{ last=localStorage.getItem('mornDay')||''; }catch(e){} if(last===TODAY) return;
+  const n=morningCards().length; if(!n) return; const b=document.createElement('button'); b.type='button'; b.id='mornPill'; b.innerHTML='📰 ข่าวเช้า <b>'+n+'</b>'; b.setAttribute('aria-label','เปิดข่าวเช้า '+n+' เรื่อง');
+  b.onclick=()=>{ window.track&&track('morning-open'); if(openMorning()){ try{ localStorage.setItem('mornDay',TODAY); }catch(e){} } b.remove(); }; document.body.appendChild(b); }
 /* ---------- ห้องในบ้าน ---------- */
 function houseHotspot(m){
   document.querySelectorAll('.househot').forEach(e=>e.remove()); if(m!=='home'||!HOME_STYLE||!HOME_STYLE.box) return;
@@ -1004,7 +1006,7 @@ function towerShow(box,arrive){ const BY={}; DATA.forEach(d=>BY[d.t]=d); let ts=
     if(!ts.length&&!ownTower()){ demo=true; const sec=new Set(); [...DATA].filter(d=>d.mc!=null).sort((a,b)=>b.mc-a.mc).forEach(d=>{ if(ts.length<7&&!sec.has(d.sec)){ sec.add(d.sec); ts.push(d); } }); } }
   window.TW_DEMO=demo; window.TW_SIM=sim; TOWER.render(box,ts.slice(0,30),star.filter(d=>!ts.includes(d)),{open:openP,owner:window.VIEW?window.VIEW.name:'',w,day,demo,sim,arrive,deco:window.TWSHOP?(window.VIEW?TWSHOP.norm(window.VIEW.deco):TWSHOP.load()):null,rent:window.TWSHOP&&!window.VIEW&&!demo?TWSHOP.rentDue(ts.length):0,collect:()=>{ const v=TWSHOP.rentTake(ts.length); if(v){ window.track&&track('rent'); COIN.add(v,'ค่าเช่าวันนี้'); hudPill(); } },clear:()=>{ LSset('twOwn',1); towerShow(box); },add:window.VIEW?null:addStock,again:()=>{ if(map==='home') towerShow(box); }}); }
 function show(m){ { const hz=document.getElementById('svhero'); if(hz) hz.hidden=m!=='city'; } if(window.TOWER) TOWER.stop();
-  map=m; if(typeof sndScene==='function') sndScene(m); document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  map=m; if(typeof sndScene==='function') sndScene(m); document.querySelectorAll('.maps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m)); { const mp=$('#mornPill'); if(mp&&m!=='home') mp.remove(); }
   $('#emptyBox').innerHTML='';
   let list;
   if(m==='city'){

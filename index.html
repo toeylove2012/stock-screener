@@ -250,6 +250,10 @@ details.ezdeep>summary{font-size:15px;font-weight:700;padding:14px 4px;cursor:po
 @media(pointer:coarse){tr .star{padding:12px 8px;margin:-12px -8px}}
 @media(max-width:700px){#xd{display:none}.stl{display:none}.stamp{font-size:12px}}
 @media(min-width:701px){html[data-theme] .drawer{padding-top:34px}.chip{min-height:32px}}
+@media(max-width:700px){.mktin{display:flex;flex-direction:column;gap:10px;padding:0 10px 12px}.mktin .card{box-shadow:none}
+.tiles{grid-template-columns:1.45fr 1fr 1fr 1fr!important;gap:6px}.tiles .tile{padding:8px 6px;text-align:center}.tiles .tile .k{line-height:1.3}.tiles .tile .v{font-size:14px;white-space:nowrap;letter-spacing:-.4px}
+.bar label[for=grp]{display:none}.bar #q{min-height:46px}.bar #grp{flex:1;min-width:0;width:auto;min-height:44px}.bar .btn{min-height:44px;white-space:nowrap;padding:8px 10px}
+#tbl thead th:nth-child(3),#tbl tr.row td:nth-child(3){display:none}}
 </style>
 <!-- ธีมเทศกาลโหลดในหัวหน้า: ตั้ง data-theme ก่อนวาดครั้งแรก พื้นที่แถบประดับด้านบนจึงจองไว้ตั้งแต่ต้น (ไม่ดันหัวหน้าลงทีหลัง) -->
 <script src="theme.js"></script>
@@ -311,7 +315,8 @@ details.ezdeep>summary{font-size:15px;font-weight:700;padding:14px 4px;cursor:po
     <details class="card movers" id="hmsec"><summary>🗺️ แผนที่ร้อน-หนาวของตลาด <span class="dim">(ขนาด = มูลค่าบริษัท · สี = % จริง)</span></summary><div id="hmbox" style="padding:4px 12px 12px"></div></details>
     <details class="card movers" id="wsec"><summary>🌍 ภาพรวมโลกวันนี้ <span class="dim">(ดอกเบี้ย ทอง น้ำมัน ดอลลาร์ ความกลัว)</span><span class="dim mrm" style="display:block;font-weight:700">🎩 Mr. Market วันนี้: กำลังโหลด…</span></summary><div id="wbox" style="padding:0 12px 8px"></div></details>
     <details class="card movers" id="movers"><summary>📰 ข่าวที่ขยับราคาแรงสุด <span class="dim">(5 วันล่าสุด · เทียบตลาด)</span></summary><div id="moverList"></div></details>
-    <script>if(!matchMedia('(max-width:700px)').matches) document.getElementById('movers').open=true;</script>
+    <script>if(!matchMedia('(max-width:700px)').matches) document.getElementById('movers').open=true;
+    else { /* มือถือ: ยุบภาพรวมตลาด 5 กล่องเป็นกล่องเดียว ให้ถึงตารางเร็วขึ้น */ const w=document.createElement('details'); w.className='card movers'; w.id='mktall'; w.innerHTML='<summary>🌍 ตลาดวันนี้ <span class="dim">(ดัชนี ข่าว แผนที่ร้อน-หนาว)</span></summary><div class="mktin"></div>'; const L=['mstrip','wmine','hmsec','wsec','movers'].map(k=>document.getElementById(k)); L[0].before(w); w.lastElementChild.append(...L); }</script>
     <section class="bar">
       <input id="q" type="search" placeholder="ค้นหาชื่อหรือสัญลักษณ์ เช่น NVDA, Visa" aria-label="ค้นหาหุ้น">
       <label class="dim" for="grp">แบ่งกลุ่มตาม</label>
@@ -350,7 +355,7 @@ details.ezdeep>summary{font-size:15px;font-weight:700;padding:14px 4px;cursor:po
 const J0 = await (await fetch('data.json',{cache:'no-cache'})).json(), J = typeof newsLocData==='function'?newsLocData(J0):J0;
 const DATA = J.stocks;
 const dt = new Date(J.updated_at);
-document.querySelector('.stamp').innerHTML = 'อัปเดต '+dt.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'})+' น.<span class="stl"> · แหล่งที่มา Yahoo Finance</span> · ไม่ใช่เรียลไทม์';
+document.querySelector('.stamp').innerHTML = 'อัปเดต '+dt.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'})+' น.<span class="stl"> · แหล่งที่มา Yahoo Finance</span> · ไม่เรียลไทม์';
 const $ = s => document.querySelector(s);
 const med = a => { a = a.filter(x => x != null && isFinite(x)).sort((x,y)=>x-y); if(!a.length) return null; const m=a.length>>1; return a.length%2?a[m]:(a[m-1]+a[m])/2; };
 const fmt = (v,d=1,suf='') => v==null||!isFinite(v) ? '—' : v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})+suf;
