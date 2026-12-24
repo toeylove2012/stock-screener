@@ -74,8 +74,7 @@ def sig(x, up):
     return f(x[1] if len(x) > 1 else "", up) if f else x[0]
 
 
-CSS = """:root{color-scheme:light dark;--bg:#f6f7fb;--card:#fff;--tx:#1d2230;--mu:#667085;--ln:#e4e7ee;--up:#0f9d58;--dn:#d93025;--ac:#3b5bdb}
-@media(prefers-color-scheme:dark){:root{--bg:#11141b;--card:#1a1f2a;--tx:#e8ebf2;--mu:#98a2b3;--ln:#2a3140;--up:#34c37a;--dn:#ff6b5e;--ac:#7c9cff}}
+CSS = """:root{color-scheme:light only;--bg:#f6f7fb;--card:#fff;--tx:#1d2230;--mu:#667085;--ln:#e4e7ee;--up:#0f9d58;--dn:#d93025;--ac:#3b5bdb}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-apple-system,"Noto Sans Thai",sans-serif}
 main{max-width:760px;margin:0 auto;padding:16px}a{color:var(--ac)}nav.bc{font-size:14px;color:var(--mu)}
 h1{font-size:26px;margin:8px 0 2px}h2{font-size:18px;margin:0 0 8px}.sub{color:var(--mu);margin:0 0 12px}
@@ -91,6 +90,7 @@ def head(title, desc, url, extra_ld):
     ld = json.dumps(extra_ld, ensure_ascii=False)
     return f"""<!doctype html><html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{e(url)}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="หมู่บ้านหุ้น">
