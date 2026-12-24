@@ -212,7 +212,7 @@ td.tk small{display:block;font-weight:400;color:var(--muted);font-size:12px;max-
   .scrim{z-index:98}
   .drawer{z-index:99;top:auto;bottom:0;left:0;right:0;width:100%;height:auto;max-height:90vh;border-left:0;border-radius:var(--sv-r-lg) var(--sv-r-lg) 0 0;box-shadow:var(--sv-shadow-lg);transform:translateY(100%);padding:22px 16px 0;transition:transform .24s cubic-bezier(.2,.9,.3,1)}
   .drawer::before{content:'';position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--line)}
-  .dfoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;position:sticky;bottom:0;margin:12px -16px 0;padding:10px 12px calc(10px + var(--sv-safe-b));background:var(--panel);border-top:1px solid var(--line)}
+  .dfoot{z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;position:sticky;bottom:0;margin:12px -16px 0;padding:10px 12px calc(10px + var(--sv-safe-b));background:var(--panel);border-top:1px solid var(--line)}
   .dfb{font:inherit;font-size:13px;font-weight:700;padding:11px 6px;border-radius:var(--sv-r-sm);border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:center;text-decoration:none;cursor:pointer}
   .dfb[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 }
@@ -246,10 +246,17 @@ html.easy .app{display:block;max-width:860px;margin:0 auto}
 details.ezdeep>summary{font-size:15px;font-weight:700;padding:14px 4px;cursor:pointer}html.easy #chartctl,html.easy #chartlegend,html.easy #chartfib,html.easy #chartpoc,html.easy .tierlegend{display:none!important}
 .ezv{display:flex;align-items:center;gap:10px;padding:12px 14px;margin:0 0 12px;border-radius:14px;background:var(--sv-accent-2);color:#2b2370;text-decoration:none;font-size:20px;min-height:44px}.ezv span{flex:1;font-size:15px;line-height:1.35}.ezv b{display:block}.ezv small{font-size:12.5px;color:#4a4386}.ezv i{font-style:normal;font-size:24px}
 .ezvr{display:flex;gap:8px;margin:0 0 12px}.ezvr .ezv{flex:1;margin:0;min-width:0}.ezfull{flex:none;width:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:inherit;font-size:13px;font-weight:700;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.ezfull span{font-size:20px;line-height:1.2}
-.drawer:focus{outline:0}.dh .star{padding:12px 10px;margin:-12px -8px}
+#chartc{isolation:isolate}.drawer:focus{outline:0}.dh .star{padding:12px 10px;margin:-12px -8px}
 @media(pointer:coarse){tr .star{padding:12px 8px;margin:-12px -8px}}
 @media(max-width:700px){#xd{display:none}.stl{display:none}.stamp{font-size:12px}}
 @media(min-width:701px){html[data-theme] .drawer{padding-top:34px}.chip{min-height:32px}}
+@media(min-width:1000px){html:has(.drawer.on){overflow:hidden}.scrim{display:none}
+.drawer,html[data-theme] .drawer{--g:max(28px,calc((100vw - 1240px)/2));left:0;width:100%;border:0;background:var(--bg);padding:0 var(--g) 48px;transform:translateY(14px);opacity:0;visibility:hidden;transition:transform .18s,opacity .15s,visibility .18s}.drawer.on,html[data-theme] .drawer.on{transform:none;opacity:1;visibility:visible;transition:transform .18s,opacity .15s}html[data-theme] .drawer{top:20px;height:calc(100% - 20px)}
+.drawer .dh{position:sticky;top:0;z-index:5;align-items:center;gap:16px;background:var(--panel);margin:0 calc(var(--g)*-1) 22px;padding:12px var(--g);border-bottom:1px solid var(--line)}.dh>div:nth-of-type(1){flex:1;min-width:0}.drawer .dh h2{font-size:26px}.drawer .dh .px{font-size:28px}
+.drawer #xd{font-size:16px;font-weight:700;min-height:46px;padding:8px 18px;border-radius:12px}.dpic{background:var(--bg)}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}.dR{position:sticky;top:112px}html:not(.easy) .dR{position:static}
+.dgrid .sec,.dgrid .warnbox{background:var(--panel);border:0;border-radius:18px;padding:18px 20px;margin:0 0 16px;box-shadow:0 1px 6px rgba(20,30,60,.07)}.dgrid .ezdeep .sec{box-shadow:none;padding:12px 0;margin:0}.dgrid .sec:empty{display:none}.dgrid #chartc{height:440px}.dgrid #lvsec>*{max-width:none}.dgrid .sec h3{margin-top:0;font-size:16px}}
+@media(min-width:1000px) and (max-width:1180px){.dgrid{grid-template-columns:minmax(0,1fr) 340px}}
 @media(max-width:700px){.mktin{display:flex;flex-direction:column;gap:10px;padding:0 10px 12px}.mktin .card{box-shadow:none}
 .tiles{grid-template-columns:1.45fr 1fr 1fr 1fr!important;gap:6px}.tiles .tile{padding:8px 6px;text-align:center}.tiles .tile .k{line-height:1.3}.tiles .tile .v{font-size:14px;white-space:nowrap;letter-spacing:-.4px}
 .bar label[for=grp]{display:none}.bar #q{min-height:46px}.bar #grp{flex:1;min-width:0;width:auto;min-height:44px}.bar .btn{min-height:44px;white-space:nowrap;padding:8px 10px}
@@ -693,7 +700,7 @@ function openD(t){
    +(d.fl.length?'<div class="warnbox">⚠ '+d.fl.join('<br>⚠ ')+'</div>':'')
    +'<p class="help">แถบสีเทียบตำแหน่งกับหุ้นทั้ง '+DATA.length+' ตัวในรายการ ขีดดำคือมัธยฐาน</p>'
    +'<div class="dfoot"><button type="button" class="dfb" data-star="'+d.t+'" aria-pressed="'+W.has(d.t)+'">'+(W.has(d.t)?'★ ติดดาวแล้ว':'☆ ติดดาว')+'</button><a class="dfb" href="home.html">🏢 ไปที่ตึก</a><button type="button" class="dfb" id="xd2">✕ ปิด</button></div>';
-  ezDrawer(d);
+  ezDrawer(d); deskCols(d);
   $('#drawer').classList.add('on'); { const x2=$('#xd2'); if(x2) x2.onclick=closeD; } if(window.SVNAV&&!$('#drawer').dataset.sw){ $('#drawer').dataset.sw=1; SVNAV.dragClose($('#drawer'),()=>closeD()); } $('#scrim').classList.add('on'); $('#drawer').setAttribute('aria-hidden','false');
   document.querySelectorAll('#drawer [data-rel]').forEach(a=>a.onclick=e=>{ e.preventDefault(); openD(a.dataset.rel); });
   $('#xd').onclick=closeD; { const X=$('#xd'), F=X.getClientRects().length?X:$('#drawer'); F.focus({preventScroll:true}); } if(window.LVL) LVL.load().then(()=>{ const b=document.getElementById('lvsec'); if(b&&cur===d.t) b.innerHTML=LVL.scaleHTML(d.t)+LVL.supHTML(d.t,d.px); }); initChart(d); loadNews(d.t).then(n=>{ const b=document.getElementById('newsbox'); if(b&&cur===d.t){ b.className=''; b.innerHTML=newsListHTML(n,6); } });
@@ -722,7 +729,7 @@ async function initChart(d){
   if(typeof LightweightCharts==='undefined'){ msg.textContent='โหลดไลบรารีกราฟไม่สำเร็จ ลองปิดแล้วเปิดใหม่'; return; }
   msg.textContent='';
   const up=cssv('--good'), dn=cssv('--bad'), grid=cssv('--line'), txt=cssv('--muted');
-  CH=LightweightCharts.createChart(el,{width:el.clientWidth,height:300,
+  CH=LightweightCharts.createChart(el,{width:el.clientWidth,height:matchMedia('(min-width:1000px)').matches?440:300,
     layout:{background:{color:'transparent'},textColor:txt,fontFamily:cssv('--font')||'sans-serif'},
     grid:{vertLines:{color:grid},horzLines:{color:grid}},
     rightPriceScale:{borderColor:grid},timeScale:{borderColor:grid},crosshair:{mode:0}});
@@ -941,6 +948,12 @@ function ezDraw(){ if(!EASY()) return; const q=$('#ezq').value.trim().toLowerCas
   $('#ezl').innerHTML=L.slice(0,ezN).map(d=>'<div class="ezr"><button type="button" class="go" data-o="'+d.t+'"><span class="ezc" data-c="'+d.t+'">'+d.t+'</span><span class="ezn"><b>'+d.t+'<small>'+ezEsc(d.n||'')+'</small></b><p>'+ezEsc(ezDesc(d))+'</p>'+ezTags(d)+'</span><span class="ezx"><b>'+price(d.px)+'</b>'+(d.chg==null?'':'<span class="'+(d.chg>=0?'u':'d')+'">'+(d.chg>=0?'▲ ':'▼ ')+fmt(Math.abs(d.chg),2,'%')+'</span>')+'</span></button><button class="star" type="button" aria-label="ติดดาว '+d.t+'" aria-pressed="'+W.has(d.t)+'" data-star="'+d.t+'">'+(W.has(d.t)?'★':'☆')+'</button></div>').join('')
     +(L.length>ezN?'<button type="button" class="ezm" id="ezm">ดูเพิ่มอีก '+Math.min(30,L.length-ezN)+' บริษัท</button>':'')+(L.length?'':'<div class="ez0">'+(ezK==='star'&&!q?'ยังไม่ได้ติดดาวหุ้นตัวไหน<br>แตะ ☆ ท้ายชื่อหุ้นที่สนใจ':'ไม่พบบริษัทที่ค้นหา<br>เว็บนี้มีหุ้นใน S&amp;P 500 และ Nasdaq-100')+'</div>');
   const m=$('#ezm'); if(m) m.onclick=()=>{ ezN+=30; const y=scrollY; ezDraw(); scrollTo(0,y); }; ezPic(); }
+/* จอคอม: รายละเอียดหุ้นเต็มจอ 2 คอลัมน์ (ซ้าย กราฟ ข่าว งบ · ขวา สรุป) · มือถือยังเป็นแผ่นเดิม */
+function deskCols(d){ if(!matchMedia('(min-width:1000px)').matches) return; const D=$('#drawer'), G=document.createElement('div'), R=document.createElement('div'), L=document.createElement('div'); G.className='dgrid'; R.className='dR'; L.className='dL';
+  [...D.children].filter(x=>!x.matches('.dh,.dfoot')).forEach(x=>{ const r=EASY()?x.matches('.sec:not(.ezdeep)')&&!x.querySelector('#chartc,#newsbox'):x.matches('.warnbox')||!x.querySelector('#chartc,.grid2,.scorebox')&&x.id!=='lvsec'&&x.matches('.sec'); (r?R:L).appendChild(x); });
+  const c=L.querySelector('#chartc'); if(c) L.prepend(c.closest('.sec')); G.append(L,R); D.querySelector('.dh').after(G);
+  const x=$('#xd'); x.textContent='‹ กลับ'; x.setAttribute('aria-label','กลับไปรายชื่อหุ้น'); D.querySelector('.dh').prepend(x); D.scrollTop=0;
+  const p=document.createElement('span'); p.className='ezc dpic'; p.setAttribute('aria-hidden','true'); x.after(p); const draw=()=>{ if(typeof charSVG==='function') p.innerHTML=charSVG(d); }; typeof charSVG==='function'||!window.svLoad?draw():svLoad('chars.js').then(draw).catch(()=>{}); }
 /* ลิ้นชักในโหมดง่าย: สรุปเป็นภาษาคน แล้วพับส่วนเทคนิคไว้ด้านล่าง */
 function ezDrawer(d){ if(!EASY()) return; const D=$('#drawer'), F=[], md=med(DATA.map(x=>x.pe>0?x.pe:null));
   if(d.g!=null) F.push(d.g>=0?'รายได้<b>โตขึ้น '+fmt(d.g,1)+'%</b> จากปีก่อน':'รายได้<b>ลดลง '+fmt(-d.g,1)+'%</b> จากปีก่อน');

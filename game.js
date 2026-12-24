@@ -1841,7 +1841,17 @@ function phLaunch(fn,stay){ const stack=PH_STACK.slice(), id={}; PH_RET=id; clos
       if(seen&&!b||!seen&&Date.now()-t0>700){ PH_RET=null; if(phOn()) return; const pg=stack[stack.length-1]||'home'; openPhone(pg==='lock'?'home':pg); PH_STACK=stack.slice(0,-1).concat(PH_STACK.slice(-1)); return; }
       setTimeout(tick,seen?250:120); }; setTimeout(tick,150); },200); }
 /* page: 'lock' (หน้าจอล็อก + แจ้งเตือน) · 'home' (หน้าแอป) · 'set' (ตั้งค่า) · 'feed' / 'prof:T' / 'post:K' / 'likes:K' */
-function openPhone(page){ feedData(); if(/^(feed|feedmine|post:|tag:|prof:|likes:)/.test(page||'')) memesLoad().catch(()=>{}); const T=typeof THEME!=='undefined'&&THEME, now=new Date(), mk=mktState(), wp=T?'linear-gradient(165deg,'+(T.c1||'#5c4aa8')+','+(T.c2||'#9b7bff')+')':'linear-gradient(165deg,#4a78c8,#9b7bff)';
+/* จอคอม: ฟีด แชท และแอปเป็นหน้าเว็บเต็มจอ มีเมนูซ้ายและหุ้นในตึกด้านขวา (มือถือยังเหมือนเดิม) */
+const DESK=()=>matchMedia('(min-width:1000px)').matches, COACHING=()=>!!document.getElementById('coach');
+const phStock=d=>DESK()?openP(d):phLaunch(()=>openP(d),true);
+function deskSide(el,page){ if(!DESK()) return; let L=el.querySelector('.phrail'), R=el.querySelector('.phside'); const go=p=>{ if(p===''){ PH_RET=null; closePhone(); return; } if(PH_STACK[PH_STACK.length-1]===p){ const s=el.querySelector('.sfscroll'); if(s) s.scrollTo({top:0,behavior:'smooth'}); return; } PH_STACK=[]; openPhone(p); };
+  if(!L){ L=document.createElement('nav'); L.className='phrail'; L.setAttribute('aria-label','เมนูฟีด'); L.innerHTML=[['','‹','กลับไปตึก'],['feed','🐦','ฟีดเมือง'],['chats','💬','แชท'],['notes','🔔','แจ้งเตือน'],['alerts','📌','หุ้นของฉันวันนี้'],['me','🏆','โปรไฟล์'],['home','🗂️','แอปทั้งหมด']].map(x=>'<button type="button" data-p="'+x[0]+'"><i>'+x[1]+'</i>'+x[2]+'<em></em></button>').join('');
+    R=document.createElement('aside'); R.className='phside'; el.querySelector('.phdev').append(L,R); L.onclick=e=>{ const b=e.target.closest('button'); if(b) go(b.dataset.p); }; R.onclick=e=>{ const b=e.target.closest('[data-t]'), d=b&&DATA.find(x=>x.t===b.dataset.t); if(d) openP(d); }; }
+  const k=/^chat/.test(page)?'chats':/^(feed|post:|tag:|likes:|prof:)/.test(page)?'feed':/^(hub:|set|heat|world|doctor|rival)/.test(page)?'home':page; L.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.p===k?'page':'false'));
+  const n=(p,f)=>{ let v=0; try{ v=f(); }catch(e){} L.querySelector('[data-p='+p+'] em').textContent=v>9?'9+':v||''; }; n('chats',()=>chatRooms().reduce((a,r)=>a+chatUnread(r),0)); n('notes',()=>phoneNotes().length);
+  const my=myStocks(), T=(my.length?my:DATA).filter(d=>d.chg!=null).sort((a,b)=>Math.abs(b.chg)-Math.abs(a.chg)).slice(0,8);
+  R.innerHTML='<h3>'+(my.length?'หุ้นในตึกของคุณ':'วันนี้ใครขยับแรง')+'</h3>'+T.map(d=>'<button type="button" data-t="'+d.t+'">'+socAv(d,40)+'<span><b>'+d.t+'</b><small>'+String(d.n||'').replace(/[<>&]/g,'')+'</small></span><em class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'+':'')+d.chg.toFixed(2)+'%</em></button>').join('')+'<p>% เทียบวันก่อนหน้า · ไม่ใช่คำแนะนำซื้อขาย</p>'; }
+function openPhone(page){ if(!page&&DESK()&&!COACHING()) page='feed'; feedData(); if(/^(feed|feedmine|post:|tag:|prof:|likes:)/.test(page||'')) memesLoad().catch(()=>{}); const T=typeof THEME!=='undefined'&&THEME, now=new Date(), mk=mktState(), wp=T?'linear-gradient(165deg,'+(T.c1||'#5c4aa8')+','+(T.c2||'#9b7bff')+')':'linear-gradient(165deg,#4a78c8,#9b7bff)';
   page=page||'home'; let el=document.getElementById('phone'); const fresh=!phOn();   // ค่าเริ่มต้นเป็นหน้าแอป (ไม่ต้องปัดปลดล็อกทุกครั้ง)
   { const sc0=el&&el.querySelector('.phscr .sfscroll'), p0=el&&el.querySelector('.phscr').dataset.p; if(sc0&&p0) PH_SCROLL[p0]=sc0.scrollTop; if(el) phStash(el.querySelector('.phscr')); }   // จำตำแหน่งเลื่อนก่อนเปลี่ยนหน้า
   if(fresh||page==='lock'||page==='home'){ PH_STACK=[]; PH_SCROLL={}; } if(PH_STACK[PH_STACK.length-1]!==page) PH_STACK.push(page); if(PH_STACK.length>30) PH_STACK.shift(); bkLater();
@@ -1849,7 +1859,7 @@ function openPhone(page){ feedData(); if(/^(feed|feedmine|post:|tag:|prof:|likes
     el.querySelector('.phbg').onclick=()=>{ PH_RET=null; closePhone(); }; }
   clearTimeout(PH_CT); el.hidden=false; el.classList.remove('out');   // ยกเลิกตัวจับเวลาซ่อนของการปิดรอบก่อนเสมอ
   if(fresh){ void el.offsetWidth; requestAnimationFrame(()=>el.classList.add('on')); if(typeof sfx==='function') sfx('pop'); } else el.classList.add('on');
-  const scr=el.querySelector('.phscr'); scr.style.background=wp; scr.dataset.p=page; if(window.SVNAV) SVNAV.active(/^feed/.test(page)?'feed':page==='alerts'?'my':'home'); document.body.classList.add('phopen');
+  const scr=el.querySelector('.phscr'); scr.style.background=wp; scr.dataset.p=page; el.classList.toggle('root',PH_STACK.length<2&&!COACHING()); deskSide(el,page); if(window.SVNAV) SVNAV.active(/^feed/.test(page)?'feed':page==='alerts'?'my':'home'); document.body.classList.add('phopen');
   const tm=now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}), coin=COIN.get(), st=LSget('streak',{n:0});
   const bar='<div class="phstat"><b>'+tm+'</b><span>🪙 '+coin+' · 🔥 '+(st.n||0)+'</span></div><button type="button" class="phx" aria-label="ปิด">✕</button>';
   if(page==='lock'||page==='notes'){ const N=phoneNotes(), NT=page==='notes';
@@ -1904,7 +1914,7 @@ function openPhone(page){ feedData(); if(/^(feed|feedmine|post:|tag:|prof:|likes
     const nav=pg=>openPhone(pg);
     if(['world','alerts','heat','doctor','rival','chats','feed'].includes(kind)) window.track&&track('page-'+kind);
     if(kind==='world'&&window.WORLD) WORLD.bind(scr,myStocks());
-    if(kind==='heat'&&window.HEAT){ const hb=scr.querySelector('#hmph'); if(hb){ const H=HEAT.mount(hb,{data:DATA,mine:MY_T(),onPick:t=>{ const d=DATA.find(x=>x.t===t); if(d) phLaunch(()=>openP(d),true); }});
+    if(kind==='heat'&&window.HEAT){ const hb=scr.querySelector('#hmph'); if(hb){ const H=HEAT.mount(hb,{data:DATA,mine:MY_T(),onPick:t=>{ const d=DATA.find(x=>x.t===t); if(d) phStock(d); }});
       const sh=scr.querySelector('#hmsh'); if(sh) sh.onclick=()=>{ const P=HEAT.PER.find(p=>p[0]===H.state.p); window.shareImg&&shareImg({canvas:H.canvas,title:'แผนที่ร้อน-หนาวของตลาด',sub:(P?P[1]:'')+(H.state.sec?' · '+H.state.sec:''),cap:'ขนาด = มูลค่าบริษัท · สี = % ขึ้นลงจริง',name:'heatmap'}); }; } }
     scr.querySelectorAll('[data-wall]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); nav('alerts'); });
     scr.querySelectorAll('.chrow').forEach(b=>b.onclick=()=>nav('chat:'+b.dataset.c));
@@ -1924,7 +1934,7 @@ function openPhone(page){ feedData(); if(/^(feed|feedmine|post:|tag:|prof:|likes
     scr.querySelectorAll('.slikers').forEach(b=>b.onclick=()=>nav('likes:'+b.dataset.k));
     scr.querySelectorAll('.spstat button').forEach(b=>b.onclick=()=>{ PH_STACK.pop(); nav('prof:'+arg+':'+b.dataset.tab); });
     scr.querySelectorAll('.spfollow').forEach(b=>b.onclick=()=>{ const t=b.dataset.t, w=getW(), on=w.has(t); on?w.delete(t):w.add(t); setW(w); SOC_CACHE=null; if(typeof sfx==='function') sfx(on?'pop':'star'); xToast(on?'เลิกติดตาม '+t+' (เอาดาวออก)':'⭐ ติดตาม '+t+' แล้ว (ติดดาว)'); PH_STACK.pop(); nav(page); });
-    scr.querySelectorAll('.spgo').forEach(b=>b.onclick=()=>{ const d=DATA.find(x=>x.t===b.dataset.t); if(!d) return; phLaunch(()=>openP(d)); });
+    scr.querySelectorAll('.spgo').forEach(b=>b.onclick=()=>{ const d=DATA.find(x=>x.t===b.dataset.t); if(!d) return; phStock(d); });
     scr.querySelectorAll('.slike').forEach(b=>b.onclick=()=>{ const k=b.dataset.k, L=socLiked(), on=L.includes(k), p=socPosts().find(x=>x.k===k), base=p?p.likes+socLikers(p).length:+b.dataset.l; const L2=on?L.filter(x=>x!==k):L.concat([k]).slice(-300); try{ localStorage.setItem('socLike',JSON.stringify(L2)); }catch(e){} b.classList.toggle('on',!on); b.innerHTML=(!on?'❤️':'🤍')+' '+(base+(!on?1:0)).toLocaleString('en-US'); if(!on){ if(typeof sfx==='function') sfx('pop'); b.classList.add('pop'); setTimeout(()=>b.classList.remove('pop'),400); } });
   } else { const snd=typeof SND!=='undefined'?SND.mode:'off', ab=document.getElementById('authBtn');
     const row=(id,e,t,v)=>'<button type="button" class="phrow" data-s="'+id+'"><span>'+e+'</span><b>'+t+'</b><small>'+v+'</small><i>›</i></button>';
@@ -1972,7 +1982,7 @@ function closePhone(now){ const el=document.getElementById('phone'); if(!el||(!p
   { const sc=el.querySelector('.phscr .sfscroll'), p=el.querySelector('.phscr').dataset.p; if(sc&&p) PH_SCROLL[p]=sc.scrollTop; phStash(el.querySelector('.phscr')); }
   clearTimeout(PH_CT); el.classList.remove('on'); el.classList.add('out'); bkLater();
   if(now){ el.hidden=true; return; } PH_CT=setTimeout(()=>{ el.hidden=true; },220); }
-addEventListener('keydown',e=>{ if(e.key==='Escape') closePhone(); });
+addEventListener('keydown',e=>{ if(e.key!=='Escape') return; const st=DESK()&&document.querySelector('#story .stx'); if(st) st.click(); else if(!(DESK()&&phBusy())) closePhone(); });
 /* 📱 มือถือโผล่จากมุมขวาล่าง (แตะ/ปัดขึ้นเพื่อยกขึ้นมา) + 🪙 แถบสถานะมุมขวาบน */
 (function(){ const pk=document.createElement('button'); pk.type='button'; pk.id='phoneBtn'; pk.className='phpeek'; pk.setAttribute('aria-label','มือถือ (เมนูและแจ้งเตือน)');
   pk.innerHTML='<span class="pkbody"><span class="pkscr"><b class="pkt"></b><small class="pkd"></small><span class="pkn"></span></span></span><b class="cnt red" hidden>0</b>';
