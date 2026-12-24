@@ -82,6 +82,9 @@ html.tower-on #world,html.tower-on #skytint,html.tower-on #emptyBox:empty{displa
 .tw-help{position:absolute;left:0;right:0;top:66px;text-align:center;font-size:12px;font-weight:700;color:#14532d;padding:0 16px}
 @media (min-width:701px){.tw-wrap{padding-top:112px}}@media (min-width:701px) and (max-width:1100px){.tw-wrap{padding-top:158px}}@media (min-width:701px){.tw-tag{font-size:13.5px}.tw-tag small{font-size:12px}.tw-bb{font-size:13px;max-width:220px}.tw-sign b{font-size:19px}}
 .tw-shr{position:fixed;z-index:20;right:12px;bottom:calc(150px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border:3px solid var(--k);border-radius:50%;background:#fff;color:var(--k);font:inherit;font-size:21px;line-height:1;box-shadow:0 4px 0 var(--k);cursor:pointer;padding:0}.tw-shr span{display:none}.tw-shr:focus-visible{outline:3px solid #ffb800;outline-offset:2px}
+.tw-dia{position:fixed;z-index:20;left:12px;bottom:calc(150px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border:3px solid var(--k);border-radius:50%;background:#fff;color:var(--k);font:inherit;font-size:21px;line-height:1;box-shadow:0 4px 0 var(--k);cursor:pointer;padding:0}.tw-dia span{display:none}.tw-dia i{position:absolute;top:-3px;right:-3px;width:14px;height:14px;border-radius:50%;background:#ff4d6a;border:2.5px solid #fff}.tw-dia:focus-visible{outline:3px solid #ffb800;outline-offset:2px}
+.tw-rm.away>svg{filter:brightness(.66) saturate(.75)}.tw-note{position:absolute;z-index:5;border:2.5px solid var(--k);border-radius:6px;background:#fff6b8;color:var(--k);font:inherit;text-align:center;padding:9px 8px 6px;transform:rotate(-2deg);cursor:pointer;box-shadow:2px 3px 0 rgba(43,35,80,.35)}.tw-note:before{content:'';position:absolute;left:50%;top:-8px;width:40px;height:14px;margin-left:-20px;background:rgba(255,95,126,.75);transform:rotate(3deg)}.tw-note span{display:block;font-size:13px;font-weight:700;line-height:1.35}.tw-note b{display:block;font-size:13px;color:#5a46d6;margin-top:2px;min-height:24px;line-height:24px}.tw-note:focus-visible{outline:3px solid #ffb800}
+@media (min-width:701px){.tw-dia{left:336px;bottom:24px;width:auto;border-radius:999px;padding:0 18px;font-size:16px;font-weight:800}.tw-dia span{display:inline;margin-left:7px}}
 @media (min-width:701px){.tw-shr{right:auto;left:178px;bottom:24px;width:auto;border-radius:999px;padding:0 18px;font-size:16px;font-weight:800}.tw-shr span{display:inline;margin-left:7px}}
 @media (prefers-reduced-motion:reduce){.tw-ch,.tw-car{transition-duration:.01s!important}.tw-ch svg,.tw-bb{animation:none!important}}
 `; document.head.appendChild(s); }
@@ -113,14 +116,20 @@ function render(box,list,guests,ctx){
     +'<div class="tw-bld"><div class="tw-roof">'+TWART.roof(BW,deco.on)+'<a class="tw-sign" href="'+(ctx.owner?'home.html#home':ctx.sim?'portfolio.html?doll=1':'portfolio.html')+'"><b>'+(ctx.demo?'ตึกตัวอย่าง':ctx.owner?'ตึกของ'+esc(ctx.owner):ctx.sim?'ตึกเงินปลอม':'ตึกของฉัน')+'</b><span>'+(num(ctx.day)&&!ctx.demo?'พอร์ตวันนี้ '+pct(ctx.day):'ลูกบ้าน '+list.length+' ตัว')+' · '+(open?'ตลาดเปิด':'ตลาดปิด')+'</span></a></div><div class="tw-body">';
   F.forEach((f,i)=>{ h+='<div class="tw-fl" data-f="'+i+'"><div class="tw-sh"><b>'+(N-i+1)+'</b></div>'+f.map((it,j)=>roomHTML(it,j===f.length-1?IW-SH-cell*(U-it.u):cell*it.u,FH,o)).join('')+'</div>'; });
   h+='<div class="tw-fl tw-lob" data-f="'+N+'" style="border-bottom:0">'+TWART.lobby(IW*150/LH,xmas,SH*150/LH).replace('<svg ','<svg style="left:0" ')+'<div class="tw-sh"><b>1</b></div><div class="tw-tag">ล็อบบี้<small>'+(guests.length?'หุ้นติดดาวแวะมาเยี่ยม':'ติดดาวหุ้น แล้วจะมีแขกมา')+'</small></div></div>'
-    +'<div class="tw-car"></div></div></div><div class="tw-gnd"><div class="tw-help">แตะห้องหรือตัวละครเพื่อดูข้อมูลหุ้น · ข้อมูลเพื่อการศึกษา ไม่ใช่คำแนะนำซื้อขาย</div></div>'+(ctx.add&&list.length&&!ctx.demo?'<button type="button" class="tw-fab" data-add="1"><b>＋</b>เพิ่มหุ้น</button>':'')+(ctx.share&&list.length?'<button type="button" class="tw-shr" data-share="1" aria-label="แชร์รูปตึก">📤<span>แชร์ตึก</span></button>':'')+(ctx.rent?'<button type="button" class="tw-rent" data-rent="1">🪙 เก็บค่าเช่า +'+ctx.rent+'</button>':'')+'</div>';
+    +'<div class="tw-car"></div></div></div><div class="tw-gnd"><div class="tw-help">แตะเพื่อดูข้อมูลหุ้น · แตะค้างที่ตัวละครให้เต้น · ข้อมูลเพื่อการศึกษา ไม่ใช่คำแนะนำซื้อขาย</div></div>'+(ctx.add&&list.length&&!ctx.demo?'<button type="button" class="tw-fab" data-add="1"><b>＋</b>เพิ่มหุ้น</button>':'')+(ctx.diary&&list.length?'<button type="button" class="tw-dia" data-diary="1" aria-label="ไดอารี่ตึก">📔<span>ไดอารี่ตึก</span>'+(ctx.diaryNew?'<i></i>':'')+'</button>':'')+(ctx.share&&list.length?'<button type="button" class="tw-shr" data-share="1" aria-label="แชร์รูปตึก">📤<span>แชร์ตึก</span></button>':'')+(ctx.rent?'<button type="button" class="tw-rent" data-rent="1">🪙 เก็บค่าเช่า +'+ctx.rent+'</button>':'')+'</div>';
   box.innerHTML=h;
   const root=box.querySelector('.tw-wrap'), body=root.querySelector('.tw-body'), car=root.querySelector('.tw-car');
   ['pointerdown','touchstart','wheel','mousedown'].forEach(ev=>root.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
-  T={root,body,car,FH,SH,CW,CH,IW,N,cell,flY:i=>i*FH+Math.round(FH*(i>=N?.955:.945))-(i>=N?0:4),chars:[],lift:Promise.resolve(),carFl:N,ctx,visits:0};
+  T={root,body,car,FH,SH,CW,CH,IW,N,cell,flY:i=>i*FH+Math.round(FH*(i>=N?.955:.945))-(i>=N?0:4),chars:[],lift:Promise.resolve(),carFl:N,ctx,visits:0,fun:0};
   carTo(N,true);
   const go=d=>{ if(ctx.open&&d) ctx.open(d); }, by={}; list.concat(guests).forEach(d=>by[d.t]=d);
-  root.addEventListener('click',e=>{ if(e.target.closest('[data-share]')){ if(ctx.share) ctx.share(list); return; } if(e.target.closest('[data-rent]')){ if(ctx.rent){ ctx.rent=0; root.classList.add('tw-got'); setTimeout(()=>root.querySelectorAll('.tw-coin').forEach(x=>x.remove()),750); if(ctx.collect) ctx.collect(); T&&T.chars.filter(c=>!c.guest&&T.vis.has(c.fl)).slice(0,3).forEach(c=>say(c,pick(['ค่าเช่าจ้า 🪙','จ่ายแล้วนะ 😄','เดือนนี้ไม่ค้าง 👍']),2000)); } return; } if(e.target.closest('[data-clear]')){ if(ctx.clear) ctx.clear(); return; } const a=e.target.closest('[data-add]'); if(a){ if(ctx.add) ctx.add({sim:a.dataset.add==='sim'?true:a.dataset.add==='0'?false:!!ctx.sim}); return; } const c=e.target.closest('.tw-ch,.tw-rm[data-t]'); if(c&&c.dataset.pet){ const P=T&&T.chars.find(x=>x.el===c); if(P) say(P,pick(PET[P.pet]),1800); return; } if(c) go(by[c.dataset.t]); });
+  /* แตะค้างที่ตัวละคร = เต้น (และชวนทั้งชั้น) */
+  { let tm=0, sx=0, sy=0, held=0; const off=()=>{ clearTimeout(tm); tm=0; };
+    root.addEventListener('pointerdown',e=>{ held=0; const el=e.target.closest('.tw-ch'); if(!el||!window.TWLIFE||e.button) return; const c=T&&T.chars.find(x=>x.el===el); if(!c||c.pet) return; sx=e.clientX; sy=e.clientY; off(); tm=setTimeout(()=>{ tm=0; if(g!==GEN) return; held=1; try{ localStorage.setItem('twHold','1'); }catch(x){} window.track&&track('tower-dance'); TWLIFE.hold(c,lifeApi(g)); },420); });
+    root.addEventListener('pointermove',e=>{ if(tm&&Math.hypot(e.clientX-sx,e.clientY-sy)>12) off(); },{passive:true}); ['pointerup','pointercancel','pointerleave'].forEach(k=>root.addEventListener(k,off));
+    root.addEventListener('contextmenu',e=>{ if(e.target.closest('.tw-ch')) e.preventDefault(); });
+    root.addEventListener('click',e=>{ if(held){ held=0; e.stopImmediatePropagation(); e.preventDefault(); } },true); }
+  root.addEventListener('click',e=>{ { const n=e.target.closest('[data-go]'); if(n){ if(ctx.follow) ctx.follow(n.dataset.go,list); return; } } if(e.target.closest('[data-diary]')){ if(ctx.diary) ctx.diary(list); return; } if(e.target.closest('[data-share]')){ if(ctx.share) ctx.share(list); return; } if(e.target.closest('[data-rent]')){ if(ctx.rent){ ctx.rent=0; root.classList.add('tw-got'); setTimeout(()=>root.querySelectorAll('.tw-coin').forEach(x=>x.remove()),750); if(ctx.collect) ctx.collect(); T&&T.chars.filter(c=>!c.guest&&T.vis.has(c.fl)).slice(0,3).forEach(c=>say(c,pick(['ค่าเช่าจ้า 🪙','จ่ายแล้วนะ 😄','เดือนนี้ไม่ค้าง 👍']),2000)); } return; } if(e.target.closest('[data-clear]')){ if(ctx.clear) ctx.clear(); return; } const a=e.target.closest('[data-add]'); if(a){ if(ctx.add) ctx.add({sim:a.dataset.add==='sim'?true:a.dataset.add==='0'?false:!!ctx.sim}); return; } const c=e.target.closest('.tw-ch,.tw-rm[data-t]'); if(c&&c.dataset.pet){ const P=T&&T.chars.find(x=>x.el===c); if(P) say(P,pick(PET[P.pet]),1800); return; } if(c&&c.classList.contains('tw-ch')&&ctx.life&&list.some(d=>d.t===c.dataset.t)){ ctx.life(c.dataset.t,list); return; } if(c) go(by[c.dataset.t]); });
   const mk=(d,fl,x0,w,guest)=>{ const el=document.createElement('div'); el.className='tw-ch off'; el.dataset.t=d.t; el.innerHTML=typeof charSVG==='function'?charSVG(d):'🙂'; body.appendChild(el);
     const c={d,el,fl,home:{fl,x0,w},guest,x:0,y:0}; c.x=spot(c.home); T.chars.push(c); };
   F.forEach((f,i)=>{ let x=SH; f.forEach(it=>{ if(it.d) mk(it.d,i,x,cell*it.u,false); x+=cell*it.u; }); });
@@ -128,13 +137,15 @@ function render(box,list,guests,ctx){
   deco.on.filter(k=>PET[k]).forEach((k,i)=>{ const el=document.createElement('div'); el.className='tw-ch tw-pet off'; el.dataset.pet=k; el.innerHTML=TWART.deco(k); body.appendChild(el); const c={d:{t:''},el,fl:N,home:{fl:N,x0:SH+10,w:IW-SH-20},guest:true,pet:k,x:0,y:0}; c.x=spot(c.home); T.chars.push(c); });
   const hs=T.chars.map(c=>c.el.offsetHeight||CW*1.15); T.chars.forEach((c,i)=>{ c.h=hs[i]; c.y=T.flY(c.fl)-c.h; place(c,0); });   // อ่านขนาดครั้งเดียวก่อน แล้วค่อยเขียน
   /* ตัวละครบนชั้นที่ไม่อยู่ในจอ: ซ่อนและหยุดแอนิเมชัน */
+  /* ใครออกไปข้างนอกอยู่ (towersched.js): ห้องว่าง ไฟหรี่ มีป้ายแปะ */
+  if(window.TWSCHED&&list.length){ T.list=list; T.chars.forEach(c=>{ const o=!c.guest&&TWSCHED.at(list,c.d.t); if(o&&c.d.t!==ctx.arrive){ c.out=1; signOn(c,o); } }); setTimeout(()=>tick(g),4000); }
   T.vis=new Set(); const io=T.io=new IntersectionObserver(es=>{ if(g!==GEN||!T) return; es.forEach(e=>T.vis[e.isIntersecting?'add':'delete'](+e.target.dataset.f)); T.chars.forEach(seen); },{root,rootMargin:'60px 0px'});
   body.querySelectorAll('.tw-fl').forEach(f=>io.observe(f));
   const nc=ctx.arrive&&T.chars.find(c=>!c.guest&&c.d.t===ctx.arrive); if(nc) moveIn(nc,g);
   T.chars.forEach((c,i)=>setTimeout(()=>life(c,g),500+i*380));
 }
 const PET={cat:['เหมียว 🐟','ง่วว 😴','เมี้ยว~'],dog:['โฮ่ง! 🦴','ขอขนมหน่อย','หางส่ายๆ 🐾'],penguin:['แคว้ก 🐧','หนาวไปอีก ❄️','เดินเตาะแตะ']};
-const seen=c=>c.el.classList.toggle('off',!c.ride&&!T.vis.has(c.fl));
+const seen=c=>c.el.classList.toggle('off',!!c.out||(!c.ride&&!T.vis.has(c.fl)));
 const spot=h=>h.x0+rnd(Math.min(10,h.w*.05),Math.max(12,h.w-T.CW-8));
 const shaftX=()=>(T.SH-T.CW)/2;
 function place(c,dur,ease){ c.el.style.setProperty('--wd',dur+'s'); c.el.style.setProperty('--we',ease||'linear'); c.el.style.transform='translate('+c.x.toFixed(1)+'px,'+c.y.toFixed(1)+'px)'; }
@@ -150,7 +161,8 @@ function ride(c,to,g){ const job=T.lift.then(async()=>{ if(g!==GEN) return; awai
 async function life(c,g){
   if(!T||g!==GEN) return; if(!alive(g)||document.querySelector('#modal.on')){ setTimeout(()=>life(c,g),1500); return; }
   const h=hour(), sleep=h>=1&&h<5.5, r=Math.random();
-  try{ if(c.busy){}
+  try{ if(c.busy||c.out){}
+    else if(!c.guest&&window.TWLIFE&&!(sleep&&r<.7)&&T.vis.has(c.fl)&&(!T.wow||Math.random()<.4)&&(T.wow=1)&&await TWLIFE.act(c,lifeApi(g))){}
     else if(c.pet){ if(r<.7) await walk(c,spot(c.home)); else say(c,pick(PET[c.pet]),1800); }
     else if(c.guest){ if(r<.55) await walk(c,spot(c.home)); else say(c,pick(['มารอห้องว่าง 🧳','ตึกนี้น่าอยู่จัง ✨','แวะมาเยี่ยมเฉยๆ 👋','ลิฟต์ไปชั้นไหนบ้างนะ 👀'])); }
     else if(sleep&&r<.7) say(c,'💤',3200);
@@ -159,11 +171,26 @@ async function life(c,g){
     else await visit(c,g);
   }catch(e){}
   if(g===GEN) setTimeout(()=>life(c,g),rnd(1800,4600)); }
+function signOn(c,o){ signOff(c); const n=document.createElement('button'); n.type='button'; n.className='tw-note'; n.dataset.go=c.d.t; const w=Math.min(168,c.home.w-14); n.style.cssText='left:'+(c.home.x0+(c.home.w-w)/2).toFixed(0)+'px;top:'+(c.home.fl*T.FH+T.FH*.33).toFixed(0)+'px;width:'+w.toFixed(0)+'px'; n.innerHTML='<span>'+esc(TWSCHED.note(o,c.d.t))+'</span><b>ตามไปดู ›</b>'; T.body.appendChild(n); c.sign=n; const r=T.body.querySelector('.tw-rm[data-t="'+CSS.escape(c.d.t)+'"]'); if(r) r.classList.add('away'); }
+function signOff(c){ if(c.sign){ c.sign.remove(); c.sign=null; } const r=T&&T.body.querySelector('.tw-rm[data-t="'+CSS.escape(c.d.t)+'"]'); if(r) r.classList.remove('away'); }
+/* ดูนาฬิกาทุก 15 วินาที: ถึงเวลาออก/กลับก็เดินผ่านล็อบบี้จริง (ชั้นที่ไม่ได้มองอยู่ข้ามท่าเดินไปเลย) */
+const doorX=()=>(T.IW+T.SH)/2-T.CW/2;
+function tick(g){ if(g!==GEN||!T||!T.root.isConnected) return; if(alive(g)&&!document.querySelector('#modal.on')) T.chars.filter(c=>!c.guest&&!c.busy).forEach(c=>{ const o=TWSCHED.at(T.list,c.d.t); if(o&&!c.out) leave(c,o,g); else if(!o&&c.out) comeHome(c,g); }); setTimeout(()=>tick(g),15000); }
+async function leave(c,o,g){ c.busy=true; try{ const see=()=>T.vis.has(c.fl)||T.vis.has(T.N); if(see()){ const m=o.who.find(x=>x!==c.d.t); say(c,o.who[0]===c.d.t&&m?m+' ไป'+TWSCHED.PL[o.k].n+'กัน! '+TWSCHED.PL[o.k].e:pick(['ไปๆ รอด้วย! 🏃','ไปก่อนนะ เดี๋ยวมา '+TWSCHED.PL[o.k].e]),2200); await wait(1900); if(g!==GEN) return; signOn(c,o); await walk(c,T.SH+4); if(g!==GEN) return; await ride(c,T.N,g); if(g!==GEN) return; await walk(c,doorX()); if(g!==GEN) return; } else signOn(c,o); c.out=1; c.fl=c.home.fl; c.x=spot(c.home); c.y=T.flY(c.fl)-c.h; seen(c); place(c,0); } finally { c.busy=false; } }
+async function comeHome(c,g){ c.busy=true; try{ if(T.vis.has(c.home.fl)||T.vis.has(T.N)){ c.fl=T.N; c.x=doorX(); c.y=T.flY(T.N)-c.h; place(c,0); c.out=0; seen(c); await wait(300); if(g!==GEN) return; say(c,pick(['กลับมาแล้ว! 👋','คิดถึงห้องจัง 🏠','อิ่มแปล้ 😮‍💨']),1800); await walk(c,T.SH+4); if(g!==GEN) return; signOff(c); await ride(c,c.home.fl,g); if(g!==GEN) return; await walk(c,spot(c.home)); } else { c.out=0; signOff(c); seen(c); } } finally { c.busy=false; } }
 /* ลูกบ้านใหม่: เดินเข้าประตูล็อบบี้ ขึ้นลิฟต์ไปห้องตัวเอง จอเลื่อนตามไปด้วย */
 async function moveIn(c,g){ c.busy=true; const R=T.root, home=c.home, f=T.body.querySelector('.tw-fl[data-f="'+home.fl+'"]'); c.fl=T.N; c.x=(T.IW+T.SH)/2-T.CW/2; c.y=T.flY(T.N)-c.h; place(c,0); T.vis.add(T.N); c.el.classList.remove('off'); R.scrollTop=R.scrollHeight;
   try{ await wait(700); if(g!==GEN) return; say(c,'มาอยู่ด้วยคนนะ 🧳',2000); await wait(1700); if(g!==GEN) return; await walk(c,T.SH+4); const p=ride(c,home.fl,g); setTimeout(()=>{ if(g===GEN&&f) f.scrollIntoView({block:'center',behavior:'smooth'}); },500); await p; if(g!==GEN) return; await walk(c,home.x0+Math.max(8,(home.w-T.CW)/2)); say(c,'ห้องสวยมาก ✨',2400); } finally { c.busy=false; } }
+/* เครื่องมือให้ towerlife.js ใช้: เดิน พูด ขึ้นลิฟต์ โดยเลิกเองเมื่อตึกถูกวาดใหม่ */
+function lifeApi(g){ const ok=()=>g===GEN&&!!T, free=c=>T.chars.filter(o=>o!==c&&!o.out&&!o.guest&&!o.pet&&!o.busy&&o.fl===o.home.fl&&T.vis.has(o.fl));
+  const side=(c,o)=>Math.max(T.SH*.4,o.x+T.CW*1.95<T.IW&&(c.x>o.x||o.x<T.SH+T.CW)?o.x+T.CW*.95:o.x-T.CW*.95);
+  /* ไฟเวทีทั้งชั้น: disco ไฟดิสโก้ · spot ไฟส่องนักร้อง · sad ฝนตกในใจ */
+  const stage=(c,k)=>{ if(!ok()||matchMedia('(prefers-reduced-motion:reduce)').matches) return ()=>{}; const e=document.createElement('div'); e.className='tw-stg '+k; e.style.cssText='left:'+T.SH+'px;top:'+(c.fl*T.FH)+'px;width:'+(T.IW-T.SH)+'px;height:'+(T.FH-5)+'px;--sx:'+(c.x+T.CW/2-T.SH).toFixed(0)+'px'; e.innerHTML=k==='disco'?'<i></i><i></i><i></i><b>🪩</b>':k==='sad'?'<b>🌧️</b>':''; T.body.appendChild(e); requestAnimationFrame(()=>e.classList.add('on')); return ()=>{ e.classList.remove('on'); setTimeout(()=>e.remove(),350); }; };
+  return {T,stage,cw:T.CW,ok,say:(c,t,m)=>{ if(ok()) say(c,t,m); },wait,walk:async(c,x)=>{ if(ok()) await walk(c,Math.max(T.SH*.3,Math.min(T.IW-T.CW-4,x))); },others:free,near:c=>free(c).filter(o=>o.fl===c.fl).sort((a,b)=>Math.abs(a.x-c.x)-Math.abs(b.x-c.x)),side,lift:()=>T.visits<2,
+    go:async(c,o)=>{ T.visits++; try{ if(o.fl!==c.fl){ await walk(c,T.SH+4); if(!ok()) return false; await ride(c,o.fl,g); } if(!ok()) return false; await walk(c,side(c,o)); return ok(); } finally { if(ok()) T.visits--; } },
+    back:async c=>{ if(c.fl!==c.home.fl){ await walk(c,T.SH+4); if(!ok()) return; await ride(c,c.home.fl,g); } if(ok()) await walk(c,spot(c.home)); }}; }
 async function visit(c,g){
-  if(T.visits>1) return; const free=T.chars.filter(o=>o!==c&&!o.guest&&!o.busy&&o.fl===o.home.fl), near=free.filter(o=>T.vis.has(o.fl)), others=near.length?near:free; if(!others.length) return;
+  if(T.visits>1) return; const free=T.chars.filter(o=>o!==c&&!o.out&&!o.guest&&!o.busy&&o.fl===o.home.fl), near=free.filter(o=>T.vis.has(o.fl)), others=near.length?near:free; if(!others.length) return;
   const same=others.filter(o=>o.d.sec===c.d.sec), o=pick(same.length&&Math.random()<.5?same:others); c.busy=o.busy=true; T.visits++;
   try{
     if(o.fl!==c.fl){ await walk(c,T.SH+4); await ride(c,o.fl,g); }
@@ -178,5 +205,7 @@ async function visit(c,g){
 function stop(){ GEN++; if(T&&T.io) T.io.disconnect(); T=null; document.documentElement.classList.remove('tower-on'); const sc=document.getElementById('scene'); if(sc) sc.setAttribute('aria-hidden','true'); }
 /* หมุนจอ/ย่อหน้าต่าง: จัดห้องใหม่ */
 let RZ=0, RW0=innerWidth; addEventListener('resize',()=>{ if(!T||innerWidth===RW0) return; RW0=innerWidth; clearTimeout(RZ); RZ=setTimeout(()=>{ if(T&&T.ctx.again) T.ctx.again(); },250); });
-window.TOWER={render,stop,plan,mktOpen,SEC,DEF,SKY,FAR,phase};
+/* ใช้ทดสอบ: สั่งให้ตัวละครเล่นเรื่องที่ระบุ */
+const play=async(k,t)=>{ const c=T&&T.chars.find(x=>x.d.t===t); if(!c||!window.TWLIFE) return false; c.busy=true; T.fun++; try{ return await TWLIFE.S[k](c,lifeApi(GEN)); } finally { c.busy=false; if(T) T.fun--; } };
+window.TOWER={play,render,stop,plan,mktOpen,SEC,DEF,SKY,FAR,phase};
 })();
