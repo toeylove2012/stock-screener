@@ -5,6 +5,7 @@ import json, os, sys, glob, datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import news as newsmod
 import macro as macromod
+import pxlog
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data.json")
@@ -41,10 +42,10 @@ def main():
         df = yf.download(list(sym.values()), period="5d", interval="1d", group_by="ticker", threads=True, progress=False, auto_adjust=False)
         for d in stocks:
             try:
-                c = df[sym[d["t"]]]["Close"].dropna()
+                c = pxlog.merge(d["t"], pxlog.pairs(df[sym[d["t"]]]["Close"]))   # เติมวันที่ Yahoo ส่งมาไม่ครบ
                 if len(c) < 2:
                     continue
-                px, prev = float(c.iloc[-1]), float(c.iloc[-2])
+                px, prev = c[-1][1], c[-2][1]
                 if d.get("px") and abs(px / d["px"] - 1) > MAX_PX_MOVE:
                     continue
                 scale(d, px)
@@ -83,6 +84,8 @@ def main():
         print("ราคาได้น้อยเกินไป คงราคาเดิม (ข่าว/มหภาคยังอัปเดต)")
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7)))
     D["updated_at"] = now.isoformat(timespec="minutes")
+    pxlog.save()
+    D["pxd"], _ = pxlog.health(stocks)
     D["live"] = 1
     json.dump(D, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 

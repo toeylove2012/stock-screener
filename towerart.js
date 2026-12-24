@@ -70,6 +70,7 @@ function lobby(w,xmas,x0){ w=Math.round(w); let s='<rect width="'+w+'" height="1
 /* ดาดฟ้า */
 /* ของแต่งจากร้าน (towershop.js) · box=1 = ภาพในร้าน */
 const DECO={
+ flag:()=>l('M18 54V8',K,3)+p('M19 9h34l-8 11 8 11H19z','#7b45e0')+c(18,7,3,'#ffd34d')+d0(32,20,4,'#ffd34d'),
  lights:()=>l('M4 12Q32 34 60 12',K,2)+[[10,17,'#ff6b7f'],[21,23,'#ffd34d'],[32,25,'#5dd6a0'],[43,23,'#6fc3ff'],[54,17,'#b78cff']].map(q=>c(q[0],q[1]+4,4.5,q[2])).join(''),
  scope:()=>l('M32 34L20 54M32 34l12 20M32 34v20',K,3)+'<g transform="rotate(-32 32 28)">'+r(12,21,38,13,'#6f7ed8',4)+r(48,18,9,19,'#ffd34d',3)+r(6,24,8,7,'#4b57a8',2)+'</g>',
  pool:()=>r(4,34,56,20,'#6fc3ff',9)+l('M10 42q5-4 10 0t10 0 10 0 10 0','#fff',2.4)+c(33,26,8,'#ffd34d')+p('M22 36q0-7 11-6 13-5 13 3 0 6-12 6t-12-3z','#ffd34d')+p('M40 25l8 2-8 3z','#ff8a3d')+d0(35,24,1.6,K),
@@ -81,6 +82,7 @@ const deco=(k,box)=>DECO[k]?'<svg viewBox="0 0 64 '+(box?56:56)+'" aria-hidden="
 function roof(w,on){ on=on||[]; w=Math.round(w); let g=r(10,58,34,30,'#c9d3ea',4)+p('M6 60L27 46 48 60z','#ff8a5c')+l('M14 88v12M40 88v12',K,3)+l('M'+(w-26)+' 100V56',K,3)+p('M'+(w-44)+' 52a19 19 0 0 0 34-9z','#e2e9f7')+c(w-29,40,3,'#ff4d6a')+l('M'+(w-27)+' 50l-2-8');
   if(w>300) g+=[60,w-88].filter((x,i)=>!on.includes(i?'scope':'pool')).map(x=>r(x,86,32,14,'#c9773a',2)+c(x+7,82,7,'#57c785')+c(x+17,79,8,'#3fae70')+c(x+26,83,6,'#57c785')+d0(x+10,80,2,'#ff9fd0')+d0(x+21,77,2,'#ffd34d')).join('');
   if(on.includes('pool')) g+='<g transform="translate(50,'+(w>640?26:58)+') scale('+(w>640?1.35:.77)+')">'+DECO.pool()+'</g>'; if(on.includes('scope')) g+='<g transform="translate('+(w-(w>640?128:92))+','+(w>640?24:55)+') scale('+(w>640?1.35:.82)+')">'+DECO.scope()+'</g>';
+  if(on.includes('flag')) g+=at(w>640?Math.round(w*.3):61,l('M0 100V30',K,3)+p('M1 31h34l-8 10 8 10H1z','#7b45e0')+c(0,29,3,'#ffd34d')+d0(13,41,4,'#ffd34d'));
   if(on.includes('lights')){ const cs=['#ff6b7f','#ffd34d','#5dd6a0','#6fc3ff','#b78cff'], N=Math.max(4,Math.round(w/90)), s=w/N; let q=''; for(let i=0;i<N;i++){ q+=l('M'+(i*s+4)+' 46Q'+(i*s+s/2)+' 74 '+((i+1)*s-4)+' 46',K,1.6); [.2,.4,.6,.8].forEach((t,j)=>q+=c(i*s+4+(s-8)*t,46+56*t*(1-t)+3,3.4,cs[(i+j)%5])); } g=q+[0,N].map(i=>l('M'+Math.min(w-4,i*s+4)+' 44V100',K,3)).join('')+g; }
   if(w>640) g+=at(130+(on.includes('pool')?30:0),p('M0 74q28-24 56 0z','#ff6b7f')+l('M28 62V100',K,3)+r(40,90,34,8,'#8fd6ff',3))+at(w-210,p('M0 74q28-24 56 0z','#6fc3ff')+l('M28 62V100',K,3)+r(-18,90,34,8,'#ffd34d',3));
   return '<svg viewBox="0 0 '+w+' 100" preserveAspectRatio="none" aria-hidden="true">'+G(g)+'</svg>'; }

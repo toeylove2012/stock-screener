@@ -254,6 +254,7 @@ details.ezdeep>summary{font-size:15px;font-weight:700;padding:14px 4px;cursor:po
 .tiles{grid-template-columns:1.45fr 1fr 1fr 1fr!important;gap:6px}.tiles .tile{padding:8px 6px;text-align:center}.tiles .tile .k{line-height:1.3}.tiles .tile .v{font-size:14px;white-space:nowrap;letter-spacing:-.4px}
 .bar label[for=grp]{display:none}.bar #q{min-height:46px}.bar #grp{flex:1;min-width:0;width:auto;min-height:44px}.bar .btn{min-height:44px;white-space:nowrap;padding:8px 10px}
 #tbl thead th:nth-child(3),#tbl tr.row td:nth-child(3){display:none}}
+.gloss{padding:0 14px}.gloss summary{cursor:pointer;font-weight:700;font-size:14px;min-height:44px;display:flex;align-items:center;margin:0;padding:0}.gloss dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0 0 14px;font-size:14px;line-height:1.5}.gloss dt{font-weight:700}.gloss dd{margin:0;color:var(--muted)}
 </style>
 <!-- ธีมเทศกาลโหลดในหัวหน้า: ตั้ง data-theme ก่อนวาดครั้งแรก พื้นที่แถบประดับด้านบนจึงจองไว้ตั้งแต่ต้น (ไม่ดันหัวหน้าลงทีหลัง) -->
 <script src="theme.js"></script>
@@ -330,6 +331,7 @@ details.ezdeep>summary{font-size:15px;font-weight:700;padding:14px 4px;cursor:po
       <button class="btn" id="onlyW" type="button" aria-pressed="false">★ เฉพาะที่ติดดาว</button>
       <button class="btn" id="copyCsv" type="button">คัดลอกเป็น CSV</button>
     </section>
+    <details class="card gloss"><summary>❓ หัวตารางแปลว่าอะไร</summary><dl><dt>Power</dt><dd>คะแนนรวม 0–100 เทียบกับหุ้นทุกตัว S+ คือท็อป 5%</dd><dt>มูลค่าตลาด</dt><dd>ราคาของทั้งบริษัท B = พันล้าน T = ล้านล้านดอลลาร์</dd><dt>P/E</dt><dd>จ่ายกี่เท่าของกำไร 1 ปี ยิ่งต่ำยิ่งถูก แต่ต่ำมากอาจมีปัญหา</dd><dt>Fwd P/E</dt><dd>P/E ที่ใช้กำไรปีหน้าตามที่นักวิเคราะห์คาด</dd><dt>โตรายได้</dt><dd>ยอดขายเพิ่มจากปีก่อนกี่ %</dd><dt>Gross M.</dt><dd>ขายของ 100 บาท เหลือหลังหักต้นทุนสินค้ากี่บาท</dd><dt>FCF M.</dt><dd>รายได้ 100 บาท เหลือเป็นเงินสดจริงกี่บาท</dd><dt>คะแนนสูตร</dt><dd>ราคาเทียบการเติบโตและเงินสด ยิ่งต่ำยิ่งถูก</dd><dt>ICT</dt><dd>สัญญาณกราฟเทคนิค มือใหม่ข้ามได้</dd></dl></details>
     <section class="card tablewrap" id="tw"><table id="tbl"></table><div id="tmore" aria-hidden="true" style="height:1px"></div></section>
     <p class="foot" id="foot"></p>
     <p class="help" style="text-align:center;margin:8px 0 16px"><a href="s/">📚 รายชื่อหุ้นทั้งหมดแยกตามกลุ่ม</a></p>
@@ -355,7 +357,7 @@ details.ezdeep>summary{font-size:15px;font-weight:700;padding:14px 4px;cursor:po
 const J0 = await (await fetch('data.json',{cache:'no-cache'})).json(), J = typeof newsLocData==='function'?newsLocData(J0):J0;
 const DATA = J.stocks;
 const dt = new Date(J.updated_at);
-document.querySelector('.stamp').innerHTML = 'อัปเดต '+dt.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'})+' น.<span class="stl"> · แหล่งที่มา Yahoo Finance</span> · ไม่เรียลไทม์';
+document.querySelector('.stamp').innerHTML = 'อัปเดต '+dt.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'})+' น.<span class="stl"> · แหล่งที่มา Yahoo Finance</span> · ไม่เรียลไทม์'+(()=>{ const n=J.stocks.filter(d=>d.old).length; return n?' · ⚠️ '+n+' ตัวยังเป็นราคาวันก่อน':''; })();
 const $ = s => document.querySelector(s);
 const med = a => { a = a.filter(x => x != null && isFinite(x)).sort((x,y)=>x-y); if(!a.length) return null; const m=a.length>>1; return a.length%2?a[m]:(a[m-1]+a[m])/2; };
 const fmt = (v,d=1,suf='') => v==null||!isFinite(v) ? '—' : v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})+suf;

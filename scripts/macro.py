@@ -1,6 +1,7 @@
 """ภาพรวมเศรษฐกิจ/ตลาดรายวัน: ตัวเลขจริงจาก Yahoo + ข่าวภาพรวมตลาด (ฟรี ไม่ต้องใช้ key)"""
 import re, time
 import news as newsmod
+import pxlog
 
 SERIES = {  # key: (สัญลักษณ์ Yahoo, ชื่อไทย, หน่วย)
     "spx": ("^GSPC", "S&P 500", "pt"), "ndx": ("^IXIC", "Nasdaq", "pt"),
@@ -36,7 +37,7 @@ def numbers(yf_mod):
             df = yf_mod.download(sym, period="1mo", interval="1d", auto_adjust=False, progress=False)
             c = df["Close"]
             if hasattr(c, "columns"): c = c.iloc[:, 0]
-            c = [float(x) for x in c.dropna()]
+            c = [v for _, v in pxlog.merge("^" + k, pxlog.pairs(c))]
             if len(c) < 6: continue
             rec = {"n": name, "u": unit, "v": round(c[-1], 2), "d1": round((c[-1] / c[-2] - 1) * 100, 2),
                    "d5": round((c[-1] / c[-6] - 1) * 100, 2)}
