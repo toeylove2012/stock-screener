@@ -58,8 +58,8 @@ function lines(d){
     if(l.edu!=null&&l.edu>=90&&d.g!=null) L.push('ผมเรียนเก่งสุดในห้อง 🎓 รายได้โต '+d.g.toFixed(0)+'%');
     if(l.edu!=null&&l.edu<=10&&d.g!=null) L.push('สอบตกวิชาการเติบโต 📉 รายได้ '+(d.g>=0?'+':'')+d.g.toFixed(1)+'%');
     if(l.health!=null&&l.health>=90&&d.gm!=null) L.push('สุขภาพแข็งแรงมาก 💪 มาร์จินขั้นต้น '+d.gm.toFixed(0)+'%');
-    if(l.happy!=null&&l.happy<=10) L.push('ความสุขเหลือน้อยมาก 😮‍💨');
-    if(l.happy!=null&&l.happy>=90) L.push('ความสุขล้นหลอด 🥳'); }
+    if(l.happy!=null&&l.happy<=10) L.push('กำลังใจเหลือน้อยมาก 😮‍💨');
+    if(l.happy!=null&&l.happy>=90) L.push('อารมณ์ดีล้นหลอด 🥳'); }
   if(d.div!=null&&d.div>=2.5) L.push('ผมจ่ายปันผล '+d.div.toFixed(1)+'% ต่อปีนะ 💰');
   if(d.pe!=null&&d.pe>0&&d.pe<12) L.push('P/E ผมแค่ '+d.pe.toFixed(1)+' เท่า ถูกจะตาย 🏷️');
   if(d.chg!=null&&Math.abs(d.chg)>=1.5) L.push(d.chg>0?'วันนี้ +'+d.chg.toFixed(1)+'% เย้! 🎉':'วันนี้ '+d.chg.toFixed(1)+'% ฮือ 😢');
@@ -925,8 +925,8 @@ function openPlace(k){
 function drawPortraits(){
   const box=$('#portraits'); if(!box) return; if(map!=='city'){ box.innerHTML=''; return; }
   const W=getW(), team=walkers.filter(w=>W.has(w.d.t)).slice(0,4);
-  const ring=d=>{ const C=2*Math.PI*30; return LIFE.map(([k,e,n,c],i)=>{ const v=(d.life[k]||0)/100; return '<circle cx="36" cy="36" r="30" fill="none" stroke="'+c+'" stroke-width="5" stroke-dasharray="'+(C/4*v-3).toFixed(1)+' '+C+'" transform="rotate('+(i*90-90)+' 36 36)" stroke-linecap="round"/>'; }).join(''); };
-  box.innerHTML=team.map((w,i)=>'<button class="port" type="button" data-t="'+w.d.t+'" title="'+LIFE.map(([k,e,n])=>e+' '+n+' '+Math.round(w.d.life[k]||0)).join(' · ')+'"><svg viewBox="0 0 72 72" class="pring"><circle cx="36" cy="36" r="30" fill="#fff" stroke="#e4e8f0" stroke-width="5"/>'+ring(w.d)+'</svg><div class="face">'+charSVG(w.d)+'</div><b>P'+(i+1)+' '+w.d.t+'</b><small>'+LIFE.map(([k,e])=>e+Math.round(w.d.life[k]||0)).join(' ')+'</small></button>').join('');
+  const ring=d=>{ const C=2*Math.PI*30; return TWSCHED.check(d).map((x,i)=>{ const v=(x.v||0)/100, c=x.ok===false?'#d8433f':'#2fa56c'; return '<circle cx="36" cy="36" r="30" fill="none" stroke="'+c+'" stroke-width="5" stroke-dasharray="'+(C/4*v-3).toFixed(1)+' '+C+'" transform="rotate('+(i*90-90)+' 36 36)" stroke-linecap="round"/>'; }).join(''); };
+  box.innerHTML=team.map((w,i)=>'<button class="port" type="button" data-t="'+w.d.t+'" title="'+TWSCHED.check(w.d).map(x=>x.e+' '+x.n+' '+(x.v==null?'–':Math.round(x.v))).join(' · ')+'"><svg viewBox="0 0 72 72" class="pring"><circle cx="36" cy="36" r="30" fill="#fff" stroke="#e4e8f0" stroke-width="5"/>'+ring(w.d)+'</svg><div class="face">'+charSVG(w.d)+'</div><b>P'+(i+1)+' '+w.d.t+'</b><small>'+LIFE.map(([k,e])=>e+Math.round(w.d.life[k]||0)).join(' ')+'</small></button>').join('');
   box.querySelectorAll('.port').forEach(b=>b.onclick=()=>openP(DATA.find(d=>d.t===b.dataset.t)));
 }
 addEventListener('resize',()=>{ if(map==='city'){ positionCity(); PL_BOX=null; placeLabel(); } });
@@ -1083,7 +1083,7 @@ function openP(d){ feedData();
    +'<details class="pdx"><summary>📊 ดูข้อมูลแบบนักลงทุน</summary>'
    +'<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--sv-muted);margin:8px 0"><span>'+(d.pwRank?'อันดับ #'+d.pwRank+' จาก '+P.PWN:'')+'</span><span>PWR '+n0(d.pw)+' <span class="tb t'+TCLS(d.tier)+'">'+d.tier+'</span></span></div>'
    +(w&&w.plans&&map==='city'?'<div style="font-size:12px;line-height:1.6;margin:0 0 8px">'+w.plans.slice(0,3).map(x=>plName(x[0])+' — '+x[1]).join('<br>')+'</div>':'')
-   +lifeBarsHTML(d,true)
+   +'<div style="font-size:13.5px;line-height:1.7">'+LIFE_WHY.health(d)+'<br>'+'หนี้/ทุน '+(d.de==null?'—':d.de.toFixed(2)+' เท่า')+' · '+LIFE_WHY.edu(d)+'<br>'+LIFE_WHY.happy(d)+'</div>'
    +'<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:15px"><span>$'+d.px.toFixed(2)+'</span>'+(d.chg==null?'':'<span class="'+(d.chg>=0?'up':'dn')+'">'+(d.chg>=0?'▲ +':'▼ ')+d.chg.toFixed(2)+'%</span>')+'</div>'
    +(()=>{ const rs=relsFor(d.t).filter(r=>DATA.some(x=>x.t===r.other)); if(!rs.length) return ''; const f=rs.filter(r=>r.type==='f'), r=rs.filter(r=>r.type==='r'); const li=a=>a.map(x=>'<span title="'+x.note+'" style="border-bottom:1px dotted;cursor:help">'+x.other+'</span>').join(', ');
      return '<div style="font-size:12.5px;line-height:1.6;margin:8px 0">'+(f.length?'🤝 <b>เพื่อนซี้:</b> '+li(f):'')+(f.length&&r.length?'<br>':'')+(r.length?'⚔️ <b>คู่ปรับ:</b> '+li(r):'')+'</div>'; })()
