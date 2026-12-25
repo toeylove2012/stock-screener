@@ -926,7 +926,7 @@ function drawPortraits(){
   const box=$('#portraits'); if(!box) return; if(map!=='city'){ box.innerHTML=''; return; }
   const W=getW(), team=walkers.filter(w=>W.has(w.d.t)).slice(0,4);
   const ring=d=>{ const C=2*Math.PI*30; return TWSCHED.check(d).map((x,i)=>{ const v=(x.v||0)/100, c=x.ok===false?'#d8433f':'#2fa56c'; return '<circle cx="36" cy="36" r="30" fill="none" stroke="'+c+'" stroke-width="5" stroke-dasharray="'+(C/4*v-3).toFixed(1)+' '+C+'" transform="rotate('+(i*90-90)+' 36 36)" stroke-linecap="round"/>'; }).join(''); };
-  box.innerHTML=team.map((w,i)=>'<button class="port" type="button" data-t="'+w.d.t+'" title="'+TWSCHED.check(w.d).map(x=>x.e+' '+x.n+' '+(x.v==null?'–':Math.round(x.v))).join(' · ')+'"><svg viewBox="0 0 72 72" class="pring"><circle cx="36" cy="36" r="30" fill="#fff" stroke="#e4e8f0" stroke-width="5"/>'+ring(w.d)+'</svg><div class="face">'+charSVG(w.d)+'</div><b>P'+(i+1)+' '+w.d.t+'</b><small>'+LIFE.map(([k,e])=>e+Math.round(w.d.life[k]||0)).join(' ')+'</small></button>').join('');
+  box.innerHTML=team.map((w,i)=>'<button class="port" type="button" data-t="'+w.d.t+'" title="'+TWSCHED.check(w.d).map(x=>x.e+' '+x.n+' '+(x.v==null?'–':Math.round(x.v))).join(' · ')+'"><svg viewBox="0 0 72 72" class="pring"><circle cx="36" cy="36" r="30" fill="#fff" stroke="#e4e8f0" stroke-width="5"/>'+ring(w.d)+'</svg><div class="face">'+charSVG(w.d)+'</div><b>P'+(i+1)+' '+w.d.t+'</b><small>'+(b=>b?b.e+' ด้อย'+b.n:'✓ ผ่านครบ')(TWSCHED.check(w.d).find(x=>x.ok===false))+'</small></button>').join('');
   box.querySelectorAll('.port').forEach(b=>b.onclick=()=>openP(DATA.find(d=>d.t===b.dataset.t)));
 }
 addEventListener('resize',()=>{ if(map==='city'){ positionCity(); PL_BOX=null; placeLabel(); } });
