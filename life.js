@@ -28,11 +28,10 @@ function eventCards(DATA,M,focus){
   DATA.forEach(d=>{
     const x=(typeof newsOf==='function')?newsOf(d):null;
     if(x&&x.imp!=null&&x.ts&&now-x.ts<=4*86400&&Math.abs(x.imp)>=2){
-      const adj=Math.max(-25,Math.min(25,Math.round(x.imp*3)));
       cards.push({t:d.t,d,kind:'news',good:x.imp>0,icon:x.imp>0?'🍀':'⚡',title:(TOPIC_TH[x.tp]&&x.tp!=='gen'?'ข่าว'+(/^[A-Za-z]/.test(TOPIC_TH[x.tp])?' ':'')+TOPIC_TH[x.tp]:'ข่าว')+'ของ '+d.t,
-        body:x.t,src:(x.p||'')+(x.day?' · ตลาดรับข่าว '+x.day:''),u:x.u,eff:'หุ้น '+P(x.imp)+(x.mk!=null?' (ตลาด '+P(x.mk)+')':''),life:'😊 ความสุข '+(adj>0?'+':'')+adj,w:Math.abs(x.imp-(x.mk||0))+(focus&&focus.has(d.t)?100:0)});
+        body:x.t,src:(x.p||'')+(x.day?' · ตลาดรับข่าว '+x.day:''),u:x.u,eff:'หุ้น '+P(x.imp)+(x.mk!=null?' (ตลาด '+P(x.mk)+')':''),life:'',w:Math.abs(x.imp-(x.mk||0))+(focus&&focus.has(d.t)?100:0)});
     } else if(d.chg!=null&&Math.abs(d.chg)>=4){
-      cards.push({t:d.t,d,kind:'move',good:d.chg>0,icon:d.chg>0?'🚀':'🌧️',title:d.t+(d.chg>0?' พุ่งแรง':' ร่วงแรง')+'เมื่อวาน',body:'ยังไม่พบข่าวที่พูดถึงบริษัทนี้ตรงๆ ในหัวข้อข่าว',src:'',u:'',eff:'หุ้น '+P(d.chg),life:'😊 ความสุข '+(d.chg>0?'ขึ้น':'ลด'),w:Math.abs(d.chg)+(focus&&focus.has(d.t)?100:0)});
+      cards.push({t:d.t,d,kind:'move',good:d.chg>0,icon:d.chg>0?'🚀':'🌧️',title:d.t+(d.chg>0?' พุ่งแรง':' ร่วงแรง')+'เมื่อวาน',body:'ยังไม่พบข่าวที่พูดถึงบริษัทนี้ตรงๆ ในหัวข้อข่าว',src:'',u:'',eff:'หุ้น '+P(d.chg),life:'',w:Math.abs(d.chg)+(focus&&focus.has(d.t)?100:0)});
     }
   });
   if(typeof realEvents==='function') realEvents(M).forEach(e=>cards.push({t:null,kind:'macro',good:null,icon:'🌎',title:'เหตุการณ์เศรษฐกิจ',body:e.say[0],src:'ตัวเลขตลาด/ข่าวภาพรวมจาก Yahoo Finance',u:'',eff:'',life:'',src2:e.src,w:50}));

@@ -79,7 +79,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .st{display:grid;grid-template-columns:20px 54px 1fr 24px;gap:4px;align-items:center;font-size:11px;margin:3px 0}
 .st .k{font-weight:700;color:#3a4256}
 .st .bar{height:7px;border-radius:4px;background:#e4e8f0;overflow:hidden}.st .bar i{display:block;height:100%;border-radius:4px}
-.st .v{text-align:right;font-variant-numeric:tabular-nums;color:#3a4256}
+.st .bar i{background:#2fa56c}.st.bad .bar i{background:#d8433f}.st.bad .k,.st.bad .v{color:var(--sv-dn)!important}.st .v{text-align:right;font-variant-numeric:tabular-nums;color:#3a4256}
 .foot{display:flex;justify-content:space-between;margin-top:7px;font-size:12px;font-variant-numeric:tabular-nums}
 .up{color:var(--sv-up);font-weight:700}.dn{color:var(--sv-dn);font-weight:700}
 .empty{padding:30px;text-align:center}
@@ -107,6 +107,8 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .acts a{background:var(--sv-ink);color:#fff}.acts button{background:var(--sv-line);color:var(--sv-ink)}
 .note{font-size:11px;color:var(--sv-muted);margin-top:10px;line-height:1.5}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:700px){.modal{z-index:120}}
+@media(min-width:900px){.big{width:min(900px,94vw);transform:none!important}.big .inner{display:grid;grid-template-columns:340px minmax(0,1fr);gap:0 28px;grid-template-rows:auto 1fr;padding:22px 26px}.bB{grid-column:2;grid-row:1/3}.big .portrait{height:240px}.big .portrait .ch{width:225px;height:225px}.bC .acts{flex-wrap:wrap}.bC .acts a{flex-basis:100%}}
 @media (max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.portrait{height:100px}.portrait .ch{width:96px;height:96px}.pod .ch{width:84px;height:84px}.pod.p1 .ch{width:104px;height:104px}}
 .nwen{display:block;opacity:.75;font-size:10.5px;margin-top:2px}.nwtr{color:var(--sv-accent)!important;font-weight:700}
 
@@ -133,8 +135,8 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
     <span class="lbl">เทียร์</span><span id="tiers" style="display:flex;gap:6px;flex-wrap:wrap"></span>
     <input id="q" type="search" placeholder="ค้นหา เช่น NVDA" aria-label="ค้นหาหุ้น">
     <label class="lbl">เรียงตาม <select id="sort">
-      <option value="pw">⭐ Power รวม</option><option value="life">🎮 คะแนนชีวิตรวม</option><option value="cash">💰 เงิน</option><option value="health">❤️ สุขภาพ</option>
-      <option value="edu">🎓 การศึกษา</option><option value="happy">😊 ความสุข</option><option value="chg">📈 % วันนี้</option></select></label>
+      <option value="pw">⭐ Power รวม</option><option value="life">🎮 รวม 4 หลอด</option><option value="health">❤️ สุขภาพ</option><option value="cash">🍚 อิ่มท้อง</option>
+      <option value="edu">🌱 การเติบโต</option><option value="happy">😊 อารมณ์</option><option value="chg">📈 % วันนี้</option></select></label>
     <span class="count" id="count"></span>
   </div>
   <div class="stitle" id="stitle"></div>
@@ -152,6 +154,7 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 <script src="nav.js"></script>
 <script src="newsui.js"></script>
 <script src="life.js"></script>
+<script src="towersched.js"></script>
 <script src="relations.js"></script>
 <script>
 (async function(){
@@ -166,7 +169,9 @@ document.getElementById('stamp').textContent='ข้อมูลอัปเด�
 const getW=()=>{ try{ return new Set(JSON.parse(localStorage.getItem('wl')||'[]')); }catch(e){ return new Set(); } };
 const setW=w=>{ try{ localStorage.setItem('wl',JSON.stringify([...w])); }catch(e){} };
 const TCLS = t=>t==='S+'?'SP':t==='—'?'NA':t;
-const STATS=LIFE.map(([k,e,n,c])=>[k,e,n,'',c]);
+/* 4 หลอดชุดเดียวกับในตึก (towersched.js) */
+const BK={gym:'health',noodle:'cash',park:'edu',cafe:'happy'};
+DATA.forEach(d=>{ const C=d.ck=TWSCHED.check(d), v=C.map(x=>x.v).filter(x=>x!=null); d.life={}; C.forEach(x=>{ d.life[BK[x.k]]=x.v; }); d.life.score=v.length>=3?v.reduce((a,b)=>a+b,0)/v.length:null; });
 const n0 = v=>v==null?'—':Math.round(v);
 const NF_PX = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const px = v=>v==null?'—':'$'+NF_PX.format(v);
@@ -177,7 +182,7 @@ function cardHTML(d){
    +'<div class="chead"><span>'+(d.pwRank?'#'+d.pwRank:'—')+' · '+th.e+' '+d.sec+'</span><span class="tb t'+TCLS(d.tier)+'">'+d.tier+'</span></div>'
    +'<div class="portrait" style="background:radial-gradient(circle at 50% 60%,'+th.cols[0]+'55,'+th.cols[1]+'22 70%)">'+charSVG(d)+'</div>'
    +'<div class="nm"><b>'+d.t+'</b><span class="pw">PWR '+n0(d.pw)+'</span></div><div class="co">'+d.n+'</div>'+(personaOf(d)?'<div class="role">🎭 '+personaOf(d).role+'</div>':'')
-   +STATS.map(([k,e,lab,,c])=>{const v=d.life[k];return '<div class="st"><span>'+e+'</span><span class="k">'+lab+'</span><span class="bar"><i style="width:'+(v==null?0:v)+'%;background:'+c+'"></i></span><span class="v">'+n0(v)+'</span></div>';}).join('')
+   +d.ck.map(x=>'<div class="st'+(x.ok===false?' bad':'')+'"><span>'+x.e+'</span><span class="k">'+x.n+'</span><span class="bar"><i style="width:'+(x.v==null?0:x.v.toFixed(0))+'%"></i></span><span class="v">'+(x.v==null?'–':Math.round(x.v))+'</span></div>').join('')
    +'<div class="foot"><span>'+px(d.px)+((d.nw&&d.nw.ts&&Date.now()/1000-d.nw.ts<172800)?' <span title="มีข่าวใหม่">📰</span>':'')+'</span>'+chgH(d)+'</div></div></button>';
 }
 
@@ -204,7 +209,7 @@ function render(sceneChange){
   const th=TH[sec]||TH.all;
   if(lastScene!==sec){ $('#scene').innerHTML=sceneSVG(sec).replace(/<g class="drift"[\s\S]*?<\/g><\/g>/g,'')+(sec==='all'?cloudLayers():''); lastScene=sec; document.documentElement.style.setProperty('--ink',th.ink); }
   let L=DATA.filter(d=>(sec==='all'||d.sec===sec)&&(!tiers.size||tiers.has(d.tier))&&(!q||d.t.toLowerCase().includes(q)||d.n.toLowerCase().includes(q)));
-  L.sort((a,b)=>{const x=keyOf(a),y=keyOf(b); if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return y-x;});
+  L.sort((a,b)=>{const x=keyOf(a),y=keyOf(b); if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return y-x||(b.pw||0)-(a.pw||0);});
   $('#stitle').innerHTML='<h2>'+th.e+' '+th.title+'</h2><span>'+th.sub+' · เรียงตาม '+$('#sort').selectedOptions[0].text+'</span>';
   $('#count').textContent=L.length+' ตัว';
   const top=L.slice(0,3);
@@ -223,18 +228,18 @@ const WHY={mom:d=>{const t=d.tech||{};return 'ผลตอบแทน 1 เด�
  val:d=>d.score!=null?'คะแนนสูตรของคุณ '+d.score.toFixed(1)+' (ต่ำ = คุ้ม)':(d.fpe!=null?'ใช้ Forward P/E '+d.fpe.toFixed(1)+' แทน':'ข้อมูลไม่พอ')};
 function openM(t){
   const d=DATA.find(x=>x.t===t); if(!d) return; const th=TH[d.sec]||TH.all;
-  $('#modal').innerHTML='<div class="card big r'+TCLS(d.tier)+'" style="cursor:default"><div class="inner">'
+  const NEWS='<div class="about" style="background:#eef5ff;margin-top:10px"><b style="color:#1f5fbf">📰 ข่าวล่าสุด</b><div id="mnews" style="font-size:12px;opacity:.7">กำลังโหลด…</div></div>';
+  $('#modal').innerHTML='<div class="card big r'+TCLS(d.tier)+'" style="cursor:default"><div class="inner"><div class="bA">'
    +'<div class="chead"><span>'+(d.pwRank?'อันดับ #'+d.pwRank+' จาก '+P.PWN:'')+'</span><span class="tb t'+TCLS(d.tier)+'" style="font-size:16px">'+d.tier+'</span></div>'
    +'<div class="portrait" style="background:radial-gradient(circle at 50% 60%,'+th.cols[0]+'66,'+th.cols[1]+'22 70%)">'+charSVG(d)+'</div>'
    +'<div class="nm"><b>'+d.t+'</b><span class="pw" style="font-size:16px">PWR '+n0(d.pw)+'</span></div><div class="co">'+d.n+' · '+th.e+' '+d.sec+'</div>'+(personaOf(d)?'<div class="about"><b>🎭 '+personaOf(d).role+'</b><br>'+personaOf(d).desc+'</div>':'')
-   +STATS.map(([k,e,lab,name,c])=>{const v=d.life[k];return '<div class="st"><span>'+e+'</span><span class="k">'+lab+' '+name+'</span><span class="bar"><i style="width:'+(v==null?0:v)+'%;background:'+c+'"></i></span><span class="v">'+n0(v)+'</span></div><div class="why">'+LIFE_WHY[k](d)+'</div>';}).join('')
+   +'</div><div class="bB">'+TWSCHED.bars(d)+NEWS+'</div><div class="bC">'
    +(()=>{ const rs=relsFor(d.t).filter(r=>DATA.some(x=>x.t===r.other)); if(!rs.length) return ''; const f=rs.filter(r=>r.type==='f'), r=rs.filter(r=>r.type==='r'); const li=a=>a.map(x=>'<span title="'+x.note+'" style="border-bottom:1px dotted;cursor:help">'+x.other+'</span>').join(', ');
   return '<div style="font-size:12.5px;line-height:1.6;margin:0 0 8px">'+(f.length?'🤝 <b>เพื่อนซี้:</b> '+li(f):'')+(f.length&&r.length?'<br>':'')+(r.length?'⚔️ <b>คู่ปรับ:</b> '+li(r):'')+'</div>'; })()
-   +'<div class="about" style="background:#eef5ff"><b style="color:#1f5fbf">📰 ข่าวล่าสุด</b><div id="mnews" style="font-size:12px;opacity:.7">กำลังโหลด…</div></div>'
    +'<div class="foot" style="font-size:15px"><span>'+px(d.px)+'</span>'+chgH(d)+'</div>'
    +'<div class="acts"><a href="./#'+encodeURIComponent(d.t)+'">📈 ดูกราฟ & รายละเอียด</a><button type="button" id="mfav"></button><button type="button" id="mx">ปิด</button></div>'
-   +'<div class="note">4 เสาหลักชีวิตคิดจากตัวเลขจริง เทียบกับหุ้นทั้งหมด (0–100) · ความสุขรวมผลของข่าวล่าสุด · เทียร์มาจาก Power Score · หน้าตาตัวละครสุ่มจากชื่อหุ้น สีและของประจำตัวตามหมวด อารมณ์ตาม % วันล่าสุด มงกุฎ = S+ · ไม่ใช่คำแนะนำลงทุน</div>'
-   +'</div></div>';
+   +'<div class="note">4 หลอดชุดเดียวกับในตึก คิดจากตัวเลขจริง เต็ม 100 ถึงขีด (35) คือผ่าน บางธุรกิจ เช่น ค้าปลีก กำไรบางเป็นปกติ · เทียร์มาจาก Power Score · หน้าตาตัวละครสุ่มจากชื่อหุ้น สีและของประจำตัวตามหมวด อารมณ์ตาม % วันล่าสุด มงกุฎ = S+ · ไม่ใช่คำแนะนำลงทุน</div>'
+   +'</div></div></div>';
   $('#modal').classList.add('on'); setTimeout(()=>{ const x=$('#mx'); if(x) x.focus({preventScroll:true}); },60);
   loadNews(d.t).then(n=>{ const b=document.getElementById('mnews'); if(b){ b.style.cssText=''; b.innerHTML=newsListHTML(n,3); } });
   $('#mx').onclick=closeM;
