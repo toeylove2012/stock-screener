@@ -329,7 +329,6 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .phstat{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:12px 24px 0;height:36px;position:relative;z-index:3;text-shadow:0 1px 3px rgba(0,0,0,.3)}
 .phx{position:absolute;right:16px;top:44px;z-index:6;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.25);color:#fff;font-size:15px;cursor:pointer}
 /* หน้าจอล็อก */
-.phlock{flex:1;display:flex;flex-direction:column;align-items:center;padding:20px 12px 10px;transition:transform .26s ease,opacity .26s;min-height:0}.phlock.up{transform:translateY(-100%);opacity:0}
 .phth{border:0;background:rgba(255,255,255,.2);color:#fff;font:inherit;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;cursor:pointer;margin-bottom:6px}
 .phclock{font-size:64px;font-weight:300;line-height:1;letter-spacing:-1px;text-shadow:0 2px 14px rgba(0,0,0,.2)}.phdate{font-size:14.5px;font-weight:600;margin-top:4px}
 .phmk{margin-top:10px;font-size:12px;font-weight:700;background:rgba(0,0,0,.22);padding:5px 11px;border-radius:999px}
@@ -341,34 +340,19 @@ body{font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui
 .phn .e{font-size:22px;width:38px;height:38px;border-radius:11px;background:var(--sv-accent-2);display:grid;place-items:center;flex:0 0 38px}.phn .tx{flex:1;display:flex;flex-direction:column;min-width:0}.phn b{font-size:14px}.phn small{font-size:12px;color:var(--sv-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.phn .go{font-size:20px;color:#b3bacb}
 @keyframes phin{from{opacity:0;transform:translateY(10px)}}
 .phempty{text-align:center;padding:30px 10px;font-size:14px;opacity:.85}
-.phswipe{margin-top:8px;font-size:12.5px;font-weight:700;opacity:.9;cursor:pointer;display:flex;flex-direction:column;align-items:center;animation:phsw 1.8s ease-in-out infinite}.phswipe span{font-size:18px;line-height:.8}
-.phswipe:after{content:"";width:120px;height:5px;border-radius:9px;background:#fff;margin-top:8px}
 @keyframes phsw{50%{transform:translateY(-4px)}}
 /* หน้าหลัก (แอป) */
-.phhome{flex:1;display:flex;flex-direction:column;padding:16px 12px 10px;min-height:0;animation:phup .3s cubic-bezier(.2,1.2,.4,1)}@keyframes phup{from{transform:translateY(30px) scale(.97);opacity:0}}
 .phwid{border:0;font:inherit;color:#fff;text-align:left;background:rgba(0,0,0,.22);border-radius:20px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;cursor:pointer;margin:18px 4px 6px}.phwid b{font-size:15px}.phwid small{font-size:12px;opacity:.85}.phwid span{font-size:12px;font-weight:700;margin-top:4px}
-.phapps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;padding:12px 2px;flex:1;align-content:start;overflow-y:auto}
 .pha{border:0;background:none;font:inherit;color:#fff;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;padding:0}
 .pha span{width:56px;height:56px;border-radius:16px;background:linear-gradient(160deg,#ffffff,#e6e9f5);display:grid;place-items:center;font-size:28px;box-shadow:0 4px 10px rgba(0,0,0,.25);transition:transform .12s}.pha:active span,.pha.tap span{transform:scale(.88)}.pha small{font-size:11px;text-align:center;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.35)}
-.phdock{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(255,255,255,.3);border-radius:26px;padding:10px 6px}.phdock .pha small{display:none}
 /* ตั้งค่า */
 .phset{flex:1;overflow-y:auto;padding:14px 12px;background:rgba(10,14,25,.82)}.phset h3{margin:4px 0 12px;font-size:19px}.phback{border:0;background:none;color:#9fc1ff;font:inherit;font-size:14px;cursor:pointer;padding:0}
 .phrow{display:flex;align-items:center;gap:10px;width:100%;border:0;background:#1b2133;color:#fff;font:inherit;text-align:left;padding:12px;border-radius:14px;margin-bottom:6px;cursor:pointer}.phrow span{font-size:20px}.phrow b{flex:1;font-size:14px}.phrow small{font-size:12px;color:#aab3c8;max-width:45%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.phrow i{font-style:normal;color:var(--sv-muted)}
-/* มือถือโผล่มุมขวาล่าง */
-.phpeek{position:fixed;right:18px;bottom:-62px;z-index:56;border:0;background:none;padding:0;cursor:pointer;width:96px;height:170px;transition:bottom .25s cubic-bezier(.2,1.3,.4,1)}
-.phpeek:hover,.phpeek:focus-visible{bottom:-40px;outline:none}
-.pkbody{position:absolute;inset:0;border-radius:22px;background:#1b2133;box-shadow:0 10px 26px rgba(0,0,0,.35),inset 0 0 0 2px #39415a;transform:rotate(-10deg);transform-origin:50% 100%;padding:6px;display:block}
-.pkscr{display:flex;flex-direction:column;align-items:center;height:100%;border-radius:17px;background:linear-gradient(165deg,var(--th1,#4a78c8),var(--th2,#9b7bff));color:#fff;padding-top:14px;filter:brightness(.55);transition:filter .3s}
-.phpeek:hover .pkscr,.phpeek.lit .pkscr{filter:none}.pkt{font-size:22px;font-weight:300;line-height:1}.pkd{font-size:9px;opacity:.9;margin-top:2px}.pkn{display:flex;gap:2px;margin-top:6px}.pkn i{font-style:normal;font-size:12px;background:rgba(255,255,255,.85);border-radius:6px;padding:1px 3px;color:var(--sv-ink)}
-.phpeek .cnt{position:absolute;right:2px;top:-6px;transform:rotate(-10deg)}.phpeek .cnt[hidden]{display:none}
-.phpeek.buzz{animation:pkbuzz .55s ease 2}@keyframes pkbuzz{0%,100%{transform:none}20%{transform:translateX(-4px) rotate(-3deg)}40%{transform:translateX(4px) rotate(3deg)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
-.phpeek.lit{bottom:-36px}
-body.haspeek .dpad{right:130px!important}body.haspeek #citynav{right:130px!important}
-@media (max-width:600px){.phpeek{right:6px;bottom:-34px;width:62px;height:112px}.phpeek:hover,.phpeek.lit{bottom:-22px}.pkbody{border-radius:15px;padding:4px}.pkscr{border-radius:12px;padding-top:8px}.pkt{font-size:14px}.pkd{display:none}.pkn i{font-size:9px}
-  body.haspeek .phpeek{bottom:calc(10px + env(safe-area-inset-bottom));z-index:49}body.haspeek .phpeek:hover,body.haspeek .phpeek.lit{bottom:calc(18px + env(safe-area-inset-bottom))}body.haspeek .dpad{right:74px!important}body.haspeek #citynav{right:74px!important}}
+/* ตั้งค่า: พื้นสว่างเหมือนหน้าอื่น */
+#phone .phset{background:#fff;color:var(--sv-ink)}#phone .phset .phback{color:var(--sv-accent)}#phone .phset .phrow{background:var(--sv-bg);color:var(--sv-ink);min-height:52px}#phone .phset .phrow small{color:var(--sv-muted)}#phone .phset .phrow b{font-size:15px}
 /* แถบสถานะมุมขวาบน */
 .hudpill{display:inline-flex!important;align-items:center;gap:2px;background:#fff;border-radius:999px;padding:3px;box-shadow:0 2px 10px rgba(20,30,60,.15)}
-.links>*:not(#roomBtn):not(#phoneBtn):not(.hudpill){display:none!important}
+.links>*:not(#roomBtn):not(.hudpill){display:none!important}
 .hp{border:0;background:none;font:inherit;font-size:13px;font-weight:800;color:var(--sv-ink);padding:5px 9px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:3px}.hp:hover{background:var(--sv-bg)}
 .hp.me{padding:2px}.hp .av{width:28px;height:28px;border-radius:50%;background:var(--sv-line);display:grid;place-items:center;overflow:hidden;font-size:15px}.hp .av img{width:100%;height:100%;object-fit:cover}
 @media (max-width:600px){.hp{font-size:12px;padding:4px 7px}.hp .av{width:24px;height:24px}}
@@ -428,6 +412,7 @@ body.haspeek .dpad{right:130px!important}body.haspeek #citynav{right:130px!impor
 /* ===== 🤝 ไกด์จับมือ ===== */
 #coach{position:fixed;inset:0;z-index:120;pointer-events:none}#coach .cob{position:fixed;background:rgba(10,15,30,.62);pointer-events:auto}
 #coach .cohole{position:fixed;border-radius:14px;box-shadow:0 0 0 3px #ffd23f,0 0 24px 6px rgba(255,210,63,.6);animation:cohole 1.2s ease-in-out infinite;pointer-events:none}
+#coach .cohole.tapon{pointer-events:auto}
 @keyframes cohole{50%{box-shadow:0 0 0 5px #ffd23f,0 0 34px 10px rgba(255,210,63,.75)}}
 #coach .cofinger{position:fixed;font-size:34px;pointer-events:none;animation:cofing .8s ease-in-out infinite;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}@keyframes cofing{50%{transform:translateY(-12px)}}
 #coach .cobub{position:fixed;left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));display:flex;gap:10px;align-items:flex-start;background:#fff;border-radius:18px;padding:12px;box-shadow:0 12px 30px rgba(0,0,0,.35);pointer-events:auto;animation:mtx .35s cubic-bezier(.3,1.6,.5,1) both}
@@ -816,7 +801,7 @@ body.yedit .yo{cursor:grab}body.yedit .yo:hover{filter:brightness(1.08)}.yo.drag
 /* ===== มือถือ: HUD โล่ง + แผ่นสไลด์จากล่าง ===== */
 @media (max-width:700px){
   .hud .glass.maps{display:none!important}          /* ใช้แท็บล่างชุดเดียวกับทุกหน้า (nav.js) */
-  #citynav,#mmap,#phoneBtn{display:none!important}  /* ไปที่เมือง/ดูทั้งประเทศ อยู่ในปุ่ม 🔍 · มือถือในเกมเปิดจากแท็บ "ฟีด" */
+  #citynav,#mmap{display:none!important}  /* ไปที่เมือง/ดูทั้งประเทศ อยู่ในปุ่ม 🔍 */
   #world{touch-action:none}
   .dpad.on{display:flex!important;flex-direction:column;align-items:flex-end;width:auto;gap:10px;right:12px;bottom:calc(86px + var(--sv-safe-b));grid-template-columns:none;grid-template-rows:none}
   .dpad.on>button{display:none}
@@ -888,7 +873,8 @@ html.tower-on .hqfx{top:auto!important;bottom:calc(132px + env(safe-area-inset-b
 /* รอบ UX 3 */
 .dnav{display:none}
 @media(min-width:701px){.dnav{display:flex;gap:2px;margin-left:2px;padding-left:8px;border-left:2px solid var(--sv-line)}.dnav a{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;padding:8px 12px;border-radius:11px;color:var(--sv-ink);text-decoration:none;white-space:nowrap}.dnav a:hover{background:var(--sv-accent-2)}.dnav a:focus-visible{outline:3px solid #7aa7ff}}
-@media(min-width:701px) and (max-width:1240px){.hud .title #msub{display:none}.maps button,.dnav a{padding:8px 9px}}
+@media(min-width:701px) and (max-width:1240px){.hud .title #msub{display:none}.maps button,.dnav a{padding:8px 9px}.dnav .wide{display:none!important}}
+.dnav #dmore{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;padding:8px 12px;white-space:nowrap}
 @media(min-width:701px) and (max-width:1000px){.hud .title{display:none}}
 @media(max-width:700px){.mstack{height:min(560px,calc(100vh - 262px))}.mctl{margin-bottom:calc(92px + env(safe-area-inset-bottom,0px))}.mctl button{min-height:46px}
 .mctl{width:max-content;max-width:94vw;margin-left:auto;margin-right:auto;background:rgba(22,27,48,.94);border-radius:18px;padding:8px 10px 8px 16px}
@@ -924,7 +910,7 @@ html[data-theme] #phone .phdev{padding-top:20px}
     <button type="button" data-m="home" aria-pressed="true"><span class="ti">🏢</span><span>ตึกของฉัน</span></button>
     <button type="button" data-m="city" aria-pressed="false"><span class="ti">🏙️</span><span>เมือง</span></button>
     <a class="tabonly" href="portfolio.html"><span class="ti">📒</span><span>พอร์ตของฉัน</span></a><a class="tabonly" href="./"><span class="ti">📊</span><span>ตาราง</span></a><button type="button" data-m="hall" aria-pressed="false"><span class="ti">👑</span><span>หอเกียรติยศ</span></button>
-    <nav class="dnav" aria-label="ไปหน้าอื่น"><a href="#feed" id="dfeed">🐦 <span>ฟีด</span></a><a href="./">🔍 <span>หุ้น</span></a><a href="value.html">🧭 <span>คัดหุ้น</span></a><a href="cards.html">🎴 <span>การ์ด</span></a><a href="portfolio.html">📒 <span>พอร์ต</span></a></nav>
+    <nav class="dnav" aria-label="ไปหน้าอื่น"><a href="#feed" id="dfeed">🐦 <span>ฟีด</span></a><a href="./">🔍 <span>หุ้น</span></a><a href="value.html" class="wide">🧭 <span>คัดหุ้น</span></a><a href="cards.html" class="wide">🎴 <span>การ์ด</span></a><a href="portfolio.html">📒 <span>พอร์ต</span></a><button type="button" id="dmore">☰ <span>เพิ่มเติม</span></button></nav>
   </div>
   <div class="links"><button class="hudbtn" id="roomBtn" type="button" hidden><i>🚪</i><span class="lbl">เข้าบ้าน</span></button><button class="hudbtn" id="menuBtn" type="button"><i>🎒</i><span class="lbl">เมนู</span></button><button class="hudbtn inmenu" id="tourBtn" type="button">❓ วิธีเล่น</button><button class="hudbtn inmenu" id="questBtn" type="button"><i>🎯</i><span class="lbl">ภารกิจ</span></button><button class="hudbtn inmenu" id="paperBtn" type="button">🗞️ หนังสือพิมพ์</button><button class="hudbtn inmenu" id="friendBtn" type="button">👥 เพื่อน</button><button class="hudbtn inmenu" id="mornBtn" type="button" hidden>📰 ข่าวเช้า</button><button class="hudbtn inmenu" id="deckBtn" type="button">🃏 การ์ดวันนี้</button><button class="hudbtn inmenu" id="mailBtn" type="button"><i>📮</i><span class="lbl">จดหมาย</span></button><a href="portfolio.html" id="pfLink"><i>📒</i><span class="lbl">พอร์ตของฉัน</span></a><a class="inmenu" href="cards.html">🎴 โหมดการ์ด</a><a class="inmenu" href="./">📊 ตาราง</a></div>
 </div>
