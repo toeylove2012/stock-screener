@@ -8,24 +8,31 @@
      onHome=here==='home.html';
   const TABS=[['home','home.html','🏢','ตึก'],['feed','home.html#feed','🐦','ฟีด'],['table','./','🔍','หุ้น'],['port','portfolio.html','📒','พอร์ต'],['more','#','☰','เพิ่มเติม']];
   const cur=onHome?'home':(here==='index.html'||here==='')?'table':here==='portfolio.html'?'port':'more';
+  /* เมนูเดียวของทั้งเว็บ: ฟีด/ข่าว/แชทอยู่ในแท็บฟีดแล้ว จึงไม่ซ้ำที่นี่ */
   const MORE=[
-    ['value','value.html','🧭','คัดหุ้น 4 ด่าน','วันนี้ตัวไหนผ่านเกณฑ์'],
-    ['city','home.html#city','🏙️','แผนที่เมือง','เดินดูเมืองและตึกบริษัท'],
-    ['my','home.html#my','⭐','หุ้นของฉันวันนี้','ข่าวและราคาที่ถึงเป้า'],
-    ['cards','cards.html','🎴','การ์ดหุ้น','สะสมและดูพลังหุ้น'],
-    ['hall','home.html#hall','👑','หอเกียรติยศ','อันดับหุ้นเด่น'],
-    ['world','home.html#world','🌍','ภาพรวมโลก','ดอกเบี้ย ทอง น้ำมัน Mr. Market'],
-    ['wrap','home.html#wrap','🎁','Wrapped 2026','สรุปปีของคุณ'],
-    ['school','home.html#school','📖','บทเรียน','เรียนทีละบท ได้เหรียญ'],
-    ['tour','home.html#tour','❓','วิธีเล่น','พาเดินเมืองสั้นๆ'],
-    ['set','home.html#set','⚙️','ตั้งค่าในเกม','เสียง ภาษา แจ้งเตือน']];
-  const css='.btab,.svmore{display:none}@media (max-width:700px){'
+    ['ดูหุ้นแบบอื่น',[
+     ['value','value.html','🧭','คัดหุ้น 4 ด่าน','วันนี้ตัวไหนผ่านเกณฑ์'],
+     ['cards','cards.html','🎴','การ์ดหุ้น','ดูหุ้นแบบการ์ดสะสม'],
+     ['hall','home.html#hall','👑','หอเกียรติยศ','อันดับหุ้นเด่น']]],
+    ['ของฉัน',[
+     ['me','home.html#me','🏆','โปรไฟล์','ภารกิจ เพื่อน เหรียญรางวัล'],
+     ['shop','home.html#shop','🛍️','ร้านแต่งตึก','ซื้อของด้วยเหรียญ'],
+     ['mail','home.html#mail','📮','ตู้จดหมาย','เรื่องของตึกและเพื่อน'],
+     ['doctor','home.html#doctor','🩺','หมอพอร์ต','ตรวจโครงสร้างพอร์ต'],
+     ['wrap','home.html#wrap','🎁','Wrapped 2026','สรุปปีของคุณ'],
+     ['set','home.html#set','⚙️','ตั้งค่า','บัญชี เสียง ภาษา แจ้งเตือน']]],
+    ['เที่ยวและเรียน',[
+     ['city','home.html#city','🏙️','แผนที่เมือง','เดินดูเมืองและตึกบริษัท'],
+     ['school','home.html#school','📖','เรียนเรื่องหุ้น','บทเรียน เทียบคู่แข่ง ย้อนเวลา'],
+     ['tour','home.html#tour','❓','วิธีเล่น','พาเดินดูสั้นๆ']]]];
+  const css='.btab{display:none}@media (max-width:700px){'
     +'.btab{position:fixed;left:0;right:0;bottom:0;z-index:90;display:flex;justify-content:space-around;gap:2px;padding:6px 6px calc(6px + var(--sv-safe-b,0px));background:#fff;border-radius:var(--sv-r-lg,20px) var(--sv-r-lg,20px) 0 0;box-shadow:var(--sv-shadow-lg);font-family:inherit;transform:translateZ(0)}'   // ไม่ใช้ backdrop-filter: ทำภาพกระพริบบน Chrome Android เมื่อทับฉากที่ขยับตลอด
     +'.btab a{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:48px;justify-content:center;font-size:12px;font-weight:700;padding:4px 2px;border-radius:12px;text-decoration:none;color:var(--sv-muted);transition:transform .12s;-webkit-tap-highlight-color:transparent}.btab a:active{transform:scale(.94)}.btab a:focus{outline:0}.btab a:focus-visible{outline:2px solid var(--sv-accent);outline-offset:-2px}'
     +'.btab a b{font-size:21px;line-height:1.1;font-weight:400}.btab a.on{background:var(--sv-accent-2);color:var(--sv-accent)}'
     +'.btab a i{position:absolute;top:2px;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--sv-accent);color:#fff;font:800 10px/16px inherit;font-style:normal;text-align:center;box-shadow:0 0 0 2px #fff}.btab a i:empty{display:none}'
     +'body{padding-bottom:calc(72px + var(--sv-safe-b,0px))!important}'
     +'header.top .nav>a.nv,.glass.top>span,header .links>a,.snav{display:none!important}'   // ลิงก์บนหัวหน้า ซ้ำกับแท็บ ซ่อนบนมือถือ
+    +'}'
     +'.svmore{display:block;position:fixed;inset:0;z-index:120;pointer-events:none}.svmore.on{pointer-events:auto}'
     +'.svmore .bg{position:absolute;inset:0;background:rgba(15,20,40,.35);opacity:0;transition:opacity .2s}.svmore.on .bg{opacity:1}'
     +'.svmore .sh{position:absolute;left:0;right:0;bottom:0;max-height:86vh;overflow:auto;background:var(--sv-surface);border-radius:var(--sv-r-lg) var(--sv-r-lg) 0 0;box-shadow:var(--sv-shadow-lg);padding:6px 14px calc(16px + var(--sv-safe-b,0px));transform:translateY(105%);transition:transform .24s cubic-bezier(.2,.9,.3,1)}.svmore.on .sh{transform:none}'
@@ -35,7 +42,8 @@
     +'.svmore .gr a b{font-size:24px;font-weight:400}.svmore .gr a small{font-size:12px;font-weight:500;color:var(--sv-muted);line-height:1.3}'
     +'.svmore .opt{display:flex;gap:8px;margin-top:12px}.svmore .opt button{flex:1;font:inherit;font-size:13px;font-weight:700;padding:11px 8px;border-radius:var(--sv-r-sm);border:1px solid var(--sv-line);background:var(--sv-surface);color:var(--sv-ink);cursor:pointer}'
     +'.svmore .opt button[aria-pressed=true]{background:var(--sv-accent-2);border-color:var(--sv-accent);color:var(--sv-accent)}'
-    +'}';
+    +'.svmore h3{margin:14px 2px 8px;font-size:14px;color:var(--sv-muted)}.svmore h3:first-of-type{margin-top:0}.svmore a:focus-visible,.svmore button:focus-visible{outline:3px solid #7aa7ff;outline-offset:1px}.svmcx{display:none}'
+    +'@media(min-width:701px){.svmore{display:grid;place-items:center}.svmore:not(.on){visibility:hidden}.svmore .sh{position:relative;left:auto;right:auto;bottom:auto;width:min(600px,92vw);max-height:90vh;border-radius:22px;padding:20px 24px 24px;transform:translateY(14px);opacity:0;transition:transform .18s,opacity .15s;box-sizing:border-box}.svmore.on .sh{opacity:1}.svgrab{display:none}.svmore h2{font-size:20px}.svmore .gr a:hover{background:var(--sv-accent-2)}.svmcx{display:block;position:absolute;top:14px;right:16px;width:44px;height:44px;border:0;border-radius:50%;background:var(--sv-bg);font:700 17px/1 inherit;cursor:pointer}}';
   const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
   let sheet=null;
   const isOn=()=>!!(sheet&&sheet.classList.contains('on'));
@@ -45,10 +53,10 @@
     if(!sheet){ sheet=document.createElement('div'); sheet.className='svmore'; sheet.id='svmore'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-label','เมนูเพิ่มเติม');
       document.body.appendChild(sheet); }
     const lite=document.documentElement.classList.contains('lite'), big=window.UIBig&&UIBig.on();
-    sheet.innerHTML='<div class="bg"></div><div class="sh"><span class="svgrab" aria-hidden="true"></span><h2>เพิ่มเติม</h2><div class="gr">'
-      +MORE.map(m=>'<a href="'+m[1]+'" data-k="'+m[0]+'"><b>'+m[2]+'</b>'+m[3]+'<small>'+m[4]+'</small></a>').join('')+'</div>'
+    sheet.innerHTML='<div class="bg"></div><div class="sh"><span class="svgrab" aria-hidden="true"></span><h2>เพิ่มเติม</h2><button type="button" class="svmcx" aria-label="ปิด">✕</button>'
+      +MORE.map(g=>'<h3>'+g[0]+'</h3><div class="gr">'+g[1].map(m=>'<a href="'+m[1]+'" data-k="'+m[0]+'"><b>'+m[2]+'</b>'+m[3]+'<small>'+m[4]+'</small></a>').join('')+'</div>').join('')
       +'<div class="opt"><button type="button" id="svBig" aria-pressed="'+!!big+'">🔠 ตัวหนังสือใหญ่</button><button type="button" id="svLite" aria-pressed="'+lite+'">🪶 โหมดประหยัด</button></div></div>';
-    sheet.querySelector('.bg').onclick=close;
+    sheet.querySelector('.bg').onclick=close; sheet.querySelector('.svmcx').onclick=close;
     sheet.querySelectorAll('.gr a').forEach(a=>a.onclick=e=>{ e.preventDefault(); act(a.dataset.k,a.getAttribute('href')); });
     sheet.querySelector('#svBig').onclick=e=>{ const v=window.UIBig?UIBig.toggle():false; e.currentTarget.setAttribute('aria-pressed',v); };
     sheet.querySelector('#svLite').onclick=e=>{ const v=!document.documentElement.classList.contains('lite'); document.documentElement.classList.toggle('lite',v); window.LITE=v; if(!v) window.LOWEND=false; try{ localStorage.setItem('lite',v?'1':'0'); }catch(x){} dispatchEvent(new Event('sv-lite')); e.currentTarget.setAttribute('aria-pressed',v); };
