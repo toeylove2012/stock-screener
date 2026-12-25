@@ -18,14 +18,14 @@
      ['me','home.html#me','🏆','โปรไฟล์','ภารกิจ เพื่อน เหรียญรางวัล'],
      ['shop','home.html#shop','🛍️','ร้านแต่งตึก','ซื้อของด้วยเหรียญ'],
      ['mail','home.html#mail','📮','ตู้จดหมาย','เรื่องของตึกและเพื่อน'],
-     ['doctor','home.html#doctor','🩺','หมอพอร์ต','ตรวจโครงสร้างพอร์ต'],
+     ['wallet','home.html#wallet','👛','กระเป๋าเงิน','เงินพักไว้ซื้อหุ้น'],
      ['wrap','home.html#wrap','🎁','Wrapped 2026','สรุปปีของคุณ'],
      ['set','home.html#set','⚙️','ตั้งค่า','บัญชี เสียง ภาษา แจ้งเตือน']]],
     ['เที่ยวและเรียน',[
      ['city','home.html#city','🏙️','แผนที่เมือง','เดินดูเมืองและตึกบริษัท'],
      ['school','home.html#school','📖','เรียนเรื่องหุ้น','บทเรียน เทียบคู่แข่ง ย้อนเวลา'],
      ['tour','home.html#tour','❓','วิธีเล่น','พาเดินดูสั้นๆ']]]];
-  const css='.btab{display:none}@media (max-width:700px){'
+  const css='.snav .svmo{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border:0;border-radius:10px;background:none;font:inherit;font-weight:700;font-size:13.5px;line-height:1;color:var(--sv-muted);white-space:nowrap;cursor:pointer}.snav .svmo:hover{background:var(--sv-bg);color:var(--sv-ink)}@media(max-width:1180px){.snav a,.snav .svmo{padding:8px 9px}}.btab{display:none}@media (max-width:700px){'
     +'.btab{position:fixed;left:0;right:0;bottom:0;z-index:90;display:flex;justify-content:space-around;gap:2px;padding:6px 6px calc(6px + var(--sv-safe-b,0px));background:#fff;border-radius:var(--sv-r-lg,20px) var(--sv-r-lg,20px) 0 0;box-shadow:var(--sv-shadow-lg);font-family:inherit;transform:translateZ(0)}'   // ไม่ใช้ backdrop-filter: ทำภาพกระพริบบน Chrome Android เมื่อทับฉากที่ขยับตลอด
     +'.btab a{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:48px;justify-content:center;font-size:12px;font-weight:700;padding:4px 2px;border-radius:12px;text-decoration:none;color:var(--sv-muted);transition:transform .12s;-webkit-tap-highlight-color:transparent}.btab a:active{transform:scale(.94)}.btab a:focus{outline:0}.btab a:focus-visible{outline:2px solid var(--sv-accent);outline-offset:-2px}'
     +'.btab a b{font-size:21px;line-height:1.1;font-weight:400}.btab a.on{background:var(--sv-accent-2);color:var(--sv-accent)}'
@@ -74,8 +74,9 @@
     n.innerHTML=TABS.map(([k,h,e,t])=>'<a href="'+h+'" data-k="'+k+'"'+(k===cur?' class="on" aria-current="page"':'')+'><b>'+e+'</b>'+t+'<i></i></a>').join('');
     n.querySelectorAll('a').forEach(a=>a.onclick=e=>{ const k=a.dataset.k; if(k==='more'){ e.preventDefault(); isOn()?close():open(); return; }
       if(onHome&&window.SVHOME){ e.preventDefault(); act(k,a.getAttribute('href')); } });
-    document.body.appendChild(n); }
+    document.body.appendChild(n); document.querySelectorAll('.svmo').forEach(b=>b.onclick=open); }
   function active(k){ document.querySelectorAll('.btab a').forEach(a=>{ const on=a.dataset.k===(k||cur); if(a.classList.contains('on')===on) return; a.classList.toggle('on',on); if(on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }); }
+  if(!onHome) document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&isOn()) close(); });
   window.SVNAV={ open, close, isOn, badge, dragClose, active };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();
 })();

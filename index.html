@@ -232,7 +232,7 @@ html.easy .app{display:block;max-width:860px;margin:0 auto}
 .ezp{display:flex;gap:8px;overflow-x:auto;padding:12px 2px;scrollbar-width:none}.ezp::-webkit-scrollbar{display:none}@media (min-width:701px){.ezp{flex-wrap:wrap}}
 .ezp button{flex:none;font:inherit;font-size:15px;font-weight:700;min-height:46px;padding:8px 16px;border-radius:999px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.ezp button[aria-pressed=true]{background:var(--sv-accent);border-color:var(--sv-accent);color:#fff}
 .ezh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 10px}.ezh b{font-size:15px;line-height:1.4}.ezh select{font:inherit;font-size:15px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);padding:4px 10px;max-width:48%}
-.ezl{min-height:70vh;display:flex;flex-direction:column;gap:8px}
+.ezl{min-height:70vh;display:flex;flex-direction:column;gap:8px}@media(min-width:1200px){html.easy .app{max-width:1180px}.ezl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;align-content:start}.ezl>.ezm,.ezl>.ez0{grid-column:1/-1}}
 .ezr{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:16px;padding:10px 6px 10px 12px;box-shadow:0 1px 6px rgba(20,30,60,.08);min-height:84px;box-sizing:border-box}
 .ezr>button.go{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0}.ezr:hover{box-shadow:0 2px 12px rgba(20,30,60,.16)}
 .ezc{flex:none;width:56px;height:60px;border-radius:14px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;overflow:hidden}.ezc svg{width:52px;height:58px}.ezc svg *{animation:none!important}
@@ -270,7 +270,7 @@ details.ezdeep>summary{font-size:15px;font-weight:700;padding:14px 4px;cursor:po
 <body>
 <header class="top">
   <div class="brand"><h1>🔍 หุ้นสหรัฐ</h1><div class="stamp">อัปเดตล่าสุด กำลังโหลดข้อมูล… · แหล่งที่มา Yahoo Finance · ข้อมูลหลังตลาดปิด ไม่ใช่เรียลไทม์</div></div>
-  <div class="navgrp"><nav class="snav" aria-label="เมนูหลัก"><a href="./" class="on" aria-current="page">🔍<span>หุ้น</span></a><a href="value.html">🧭<span>คัดหุ้น</span></a><a href="cards.html">🎴<span>การ์ด</span></a><a href="home.html">🏢<span>ตึก</span></a><a href="portfolio.html">📒<span>พอร์ตของฉัน</span></a></nav><div class="links tools"></div></div>
+  <div class="navgrp"><nav class="snav" aria-label="เมนูหลัก"><a href="home.html">🏢<span>ตึก</span></a><a href="home.html#feed">🐦<span>ฟีด</span></a><a href="./" class="on" aria-current="page">🔍<span>หุ้น</span></a><a href="value.html">🧭<span>คัดหุ้น</span></a><a href="cards.html">🎴<span>การ์ด</span></a><a href="portfolio.html">📒<span>พอร์ต</span></a><button type="button" class="svmo">☰<span>เพิ่มเติม</span></button></nav><div class="links tools"></div></div>
 </header>
 
 <div class="app">
