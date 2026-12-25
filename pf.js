@@ -1,6 +1,7 @@
 /* พอร์ตหุ้นจริงของผู้เล่น (แยกจาก ⭐ หุ้นติดดาว) ใช้ร่วมกันใน portfolio.html และ home.html
    เก็บเป็น "ล็อต" แบบ Google Finance: ซื้อ/ขายตัวไหน กี่หุ้น ราคาเท่าไร วันไหน
-   localStorage 'pf' = {ports:[{id,name,lots:[{id,t,s:'b'|'s',q,px,dt,fx}]}],cur} */
+   localStorage 'pf' = {ports:[{id,name,lots:[{id,t,s:'b'|'s',q,px,dt,fx,w}]}],cur,wal:[{id,a,dt,n,th,fx}]}
+   wal = เงินเข้า/ออกกระเป๋ากลาง (ดอลลาร์) · ล็อตที่มี w:1 = ซื้อโดยหักกระเป๋า / ขายแล้วเงินเข้ากระเป๋า */
 const PF = {
   load(){
     try{ const o=JSON.parse(localStorage.getItem('pf')||'null'); if(o&&Array.isArray(o.ports)&&o.ports.length){ if(!o.ports.some(p=>p.id===o.cur)) o.cur=o.ports[0].id; return o; } }catch(e){}
@@ -44,6 +45,11 @@ const PF = {
     }catch(e){}
   },
   realLots(o){ return (o||PF.load()).ports.filter(p=>!p.sim).flatMap(p=>p.lots); },
+  /* 👛 กระเป๋าเงินกลางของพอร์ตจริงทุกพอร์ต */
+  wal(o){ return Array.isArray((o||(o=PF.load())).wal)?o.wal:[]; },
+  cash(o){ o=o||PF.load(); const v=PF.wal(o).reduce((s,m)=>s+(+m.a||0),0)+PF.realLots(o).filter(l=>l.w).reduce((s,l)=>s+(l.s==='s'?1:-1)*l.q*l.px,0); return Math.abs(v)<.005?0:v; },
+  cashUsed(o){ o=o||PF.load(); return PF.wal(o).length>0||PF.realLots(o).some(l=>l.w); },
+  cashAdd(o,a,x){ o.wal=PF.wal(o).concat([Object.assign({id:PF.uid(),a:Math.round(a*1e6)/1e6,dt:PF.today()},x||{})]); return o; },
   held(t){ const lots=PF.realLots().filter(l=>l.t===t); return PF.positions(lots).find(p=>p.q>1e-9)||null; },
   /* พอร์ตซ้อม: เริ่มด้วยเงินสมมติ ซื้อขายได้แค่ราคาล่าสุด */
   simCash(P){ return P.cash0-P.lots.reduce((s,l)=>s+(l.s==='s'?-1:1)*l.q*l.px,0); },

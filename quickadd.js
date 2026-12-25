@@ -18,6 +18,7 @@ function css(){ if(document.getElementById('qacss')) return; const s=document.cr
 .qal{font-size:14px;font-weight:700;margin:0}.qar{display:flex;gap:8px}.qar input{flex:1;min-width:0}.qar .qaseg{margin:0;flex:none}.qar .qaseg button{padding:0 10px}@media (max-width:420px){.qar{flex-direction:column}.qar .qaseg button{flex:1}}
 .qas{font-size:13.5px;line-height:1.5;color:var(--sv-muted);margin:10px 0}.qas b{color:var(--sv-ink)}.qae{color:#c4243d;font-size:14px;font-weight:700;min-height:0}
 .qago{width:100%;min-height:54px;border:0;border-radius:14px;background:var(--sv-accent)!important;color:#fff!important;font-size:17px!important;font-weight:800}
+.qaw{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px;margin:0 0 10px;border-radius:12px;background:#eaf8ef;font-size:14.5px;font-weight:700;cursor:pointer}.qaw[hidden]{display:none}.qa .qaw input{width:22px;height:22px;min-height:0;flex:none;padding:0;accent-color:var(--sv-accent)}.qaw small{display:block;font-size:13px;font-weight:500;color:#3d5a4a}
 .qa details{font-size:14px;margin-bottom:10px}.qa summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--sv-accent)}.qa2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qa2 label{font-size:13px;font-weight:700}.qan{padding:22px 8px;text-align:center;color:var(--sv-muted);font-size:14px;grid-column:1/-1}
 `; document.head.appendChild(s); }
 let C=null, sim=false;
@@ -53,8 +54,11 @@ function amount(d,back,side){
     +'<div class="qar"><input id="qav" type="number" inputmode="decimal" min="0" step="any" aria-label="จำนวน"><div class="qaseg">'+U.map(u=>'<button type="button" data-u="'+u[0]+'">'+u[1]+'</button>').join('')+'</div></div>'
     +'<div class="qas" id="qas"></div>'
     +(sim?'':'<details><summary>'+(sell?'ขาย':'ซื้อ')+'ไว้ก่อนหน้านี้? ใส่ราคาและวันที่</summary><div class="qa2"><label>ราคาต่อหุ้น ($)<input id="qap" type="number" inputmode="decimal" min="0" step="any" value="'+d.px+'"></label><label>วันที่'+(sell?'ขาย':'ซื้อ')+'<input id="qad" type="date" max="'+PF.today()+'" value="'+PF.today()+'"></label></div></details>')
+    +(sim||!sell&&!PF.cashUsed()?'':'<label class="qaw"><input type="checkbox" id="qaw"><span>👛 '+(sell?'เงินเข้ากระเป๋า':'จ่ายจากกระเป๋า')+'<small>ตอนนี้มี '+(localStorage.getItem('pfHide')==='1'?'••••':'$'+f2(PF.cash()))+'</small></span></label>')
     +'<div class="qae" id="qae" role="alert"></div><button type="button" class="qago" id="qago"></button></div>');
   const box=C.box, v=box.querySelector('#qav'), px=()=>sim?d.px:+box.querySelector('#qap').value, date=()=>sim?PF.today():box.querySelector('#qad').value, S=box.querySelector('#qas'), E=box.querySelector('#qae'), G=box.querySelector('#qago'), ch=box.querySelector('#qach');
+  /* กระเป๋ากลาง: ขาย = เงินเข้าเสมอ · ซื้อ = หักถ้ามีเงินอยู่ · รายการย้อนหลังไม่แตะกระเป๋าเอง (ติ๊กเองได้) */
+  const W=box.querySelector('#qaw'), bal=PF.cash(); let wt=false; const wset=()=>{ if(W&&!wt) W.checked=date()===PF.today()&&(sell||bal>.005); }, wOn=()=>!!(W&&W.checked), lack=()=>!sell&&wOn()?Math.max(0,qty()*px()-Math.max(0,bal)):0; if(W) W.onchange=()=>{ wt=true; upd(); };
   let all=0;   // ขายเป็นสัดส่วน (.25 .5 .75 1): ใช้จำนวนที่ถือจริง ไม่ปัดเศษ ขายหมดแล้วไม่เหลือเศษค้าง
   const have=()=>heldQ(d.t,date()).q, conv=(q,u)=>u==='q'?q:q*px()*(u==='thb'?C.rate:1);
   const qty=()=>{ if(all) return all===1?have():Math.round(have()*all*1e6)/1e6; const a=+v.value, p=px(); if(!(a>0)||!(p>0)) return 0; return Math.round((unit==='q'?a:(unit==='thb'?a/C.rate:a)/p)*1e6)/1e6; };
@@ -63,18 +67,19 @@ function amount(d,back,side){
     ch.querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(sell){ all=+b.dataset.v; show(qty()); } else v.value=b.dataset.v; upd(); }); };
   const upd=()=>{ const q=qty(), usd=q*px(), thb=C.rate>0?' (฿'+f2(Math.round(usd*C.rate))+')':''; E.textContent='';
     S.innerHTML=!q?(sell?'เลือกว่าจะขายเท่าไหร่':'ใส่จำนวนที่ซื้อ'):sell?'ขาย <b>'+qf(q)+' หุ้น</b> · ได้เงิน <b>$'+f2(usd)+'</b>'+thb+'<br>'+(have()-q>1e-6?'เหลือ '+qf(have()-q)+' หุ้น':q-have()>1e-6?'':'ขายหมด '+esc(d.t)+' จะย้ายออกจากตึก'):'ได้ <b>'+qf(q)+' หุ้น</b> · มูลค่า $'+f2(usd)+thb+(sim?'<br>เงินปลอมเหลือ $'+f2(cash)+(C.rate>0?' (฿'+f2(Math.round(cash*C.rate))+')':''):'');
-    G.textContent=sell?(all===1?'ขายทั้งหมด':'บันทึกการขาย'):H0.q?'ซื้อเพิ่ม':'ย้ายเข้าตึก';
+    const lk=lack(), lt=lk>.005?(C.rate>0?'฿'+f2(Math.ceil(lk*C.rate)):'$'+f2(lk)):''; if(lt&&q) S.innerHTML+='<br>เงินในกระเป๋าขาดอีก <b>'+lt+'</b> จะจดว่าเติมเข้ามาให้พอดี';
+    G.textContent=sell?(all===1?'ขายทั้งหมด':'บันทึกการขาย'):lt&&q?'เติมอีก '+lt+' แล้วซื้อ':H0.q?'ซื้อเพิ่ม':'ย้ายเข้าตึก';
     ch.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',sell?all===+b.dataset.v:+v.value===+b.dataset.v)); box.querySelectorAll('[data-u]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===unit)); };
   v.oninput=()=>{ all=0; upd(); }; box.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{ if(unit===b.dataset.u) return; const q=qty(); unit=b.dataset.u; if(sell) show(q); chips(); if(!sell) v.value=ch.querySelectorAll('button')[unit==='q'?0:1].dataset.v; upd(); });
   box.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>amount(d,back,b.dataset.sd));
-  ['#qap','#qad'].forEach(k=>{ const p=box.querySelector(k); if(p) p.oninput=()=>{ if(all) show(qty()); upd(); }; }); const bk=box.querySelector('#qabk'); if(bk) bk.onclick=()=>list(back||'');
-  chips(); if(sell){ all=1; show(qty()); } else v.value=CH[unit][1]; upd();
+  ['#qap','#qad'].forEach(k=>{ const p=box.querySelector(k); if(p) p.oninput=()=>{ wset(); if(all) show(qty()); upd(); }; }); const bk=box.querySelector('#qabk'); if(bk) bk.onclick=()=>list(back||'');
+  wset(); chips(); if(sell){ all=1; show(qty()); } else v.value=CH[unit][1]; upd();
   G.onclick=()=>{ const q=qty(), pr=px(), dt=date();
     if(!(pr>0)) return E.textContent='ใส่ราคาต่อหุ้นมากกว่า 0'; if(!dt||dt>PF.today()) return E.textContent='วันที่ต้องไม่เกินวันนี้';
     if(sell){ const h=have(); if(!h) return E.textContent='วันนั้นยังไม่ได้ถือ '+d.t; if(!q) return E.textContent='ใส่จำนวนที่ขายมากกว่า 0'; if(q>h+1e-6) return E.textContent='ขายได้ไม่เกิน '+qf(h)+' หุ้น'; }
     else { if(!q) return E.textContent='ใส่จำนวนที่ซื้อมากกว่า 0'; if(sim&&q*pr>cash+1e-6) return E.textContent='เงินปลอมเหลือ $'+f2(cash)+' ลดจำนวนลงหน่อย'; }
     const o=PF.load(); let P=sell?o.ports.find(x=>x.id===heldQ(d.t,dt).P.id):curPort(o); if(!P){ P=sim?{id:PF.uid(),name:'พอร์ตซ้อม',sim:true,cash0:10000,lots:[]}:{id:PF.uid(),name:'พอร์ตหลัก',lots:[]}; sim?o.ports.push(P):o.ports.unshift(P); }
-    const fq=sell?Math.min(q,have()):q; P.lots.push({id:PF.uid(),t:d.t,s:sell?'s':'b',q:fq,px:pr,dt,fx:C.rate||null}); PF.save(o); const c=C, gone=sell&&!heldQ(d.t).q; c.close(); c.done(d,sim,fq,sell?'s':'b',gone); }; }
+    const fq=sell?Math.min(q,have()):q, w=wOn(), lk=lack(); if(lk>.005) PF.cashAdd(o,lk,{dt,n:'เติมให้พอดีซื้อ '+d.t}); P.lots.push(Object.assign({id:PF.uid(),t:d.t,s:sell?'s':'b',q:fq,px:pr,dt,fx:C.rate||null},w?{w:1}:{})); PF.save(o); const c=C, gone=sell&&!heldQ(d.t).q; c.close(); c.done(d,sim,fq,sell?'s':'b',gone,w?(sell?1:-1)*fq*pr:0); }; }
 function simCash(){ const P=PF.load().ports.find(x=>x.sim); return P?PF.simCash(P):10000; }
 window.QADD={open,held:(t,sm)=>{ const k=sim; sim=!!sm; const q=heldQ(t).q; sim=k; return q; }};
 })();
