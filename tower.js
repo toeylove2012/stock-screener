@@ -96,7 +96,7 @@ function plan(list,W,U){ const q=list.map((d,i)=>({d,u:U>1&&(W?(W[d.t]||0)>=25:i
 function roomHTML(it,w,FH,o){ const d=it.d; const coin=o.rent?'<span class="tw-coin" data-rent="1" aria-hidden="true">🪙</span>':'';
   if(!d) return o.add?'<button type="button" class="tw-rm tw-none" data-add="1" style="width:'+w+'px"><span><b>＋</b>เพิ่มหุ้น'+(o.miss.length?'<br><small>ตึกนี้ยังไม่มี'+esc((SEC[o.miss.shift()]||DEF).r)+'</small>':'')+'</span></button>':'<div class="tw-rm tw-none" style="width:'+w+'px"><span>ห้องว่าง</span></div>';
   const S=SEC[d.sec]||DEF, c=d.chg, mood=num(c)&&c>=2?'up':num(c)&&c<=-2?'dn':'';
-  return '<button type="button" class="tw-rm" data-t="'+esc(d.t)+'" aria-label="ห้องของ '+esc(d.t)+' '+esc(S.r)+' วันนี้ '+pct(c)+'" style="width:'+w+'px">'+TWART.room(d,w*150/FH,S,{mood,sky:o.sky,night:o.night})
+  return '<button type="button" class="tw-rm" data-t="'+esc(d.t)+'" aria-label="ห้องของ '+esc(d.t)+' '+esc(S.r)+' วันนี้ '+pct(c)+'" style="width:'+w+'px">'+TWART.room(d,w*150/FH,S,{mood,sky:o.sky,night:o.night,dc:o.rm&&o.rm[d.t]})
     +'<div class="tw-tag">'+esc(d.t)+'<i class="'+(num(c)?c>=0?'u':'d':'')+'">'+pct(c)+'</i>'+(it.u>1||w>210?'<small>'+esc(S.r)+(o.w&&o.w[d.t]?' · ถือ '+Math.round(o.w[d.t])+'%':'')+'</small>':'')+'</div>'+coin+'</button>'; }
 
 /* วาดตึก · list = ลูกบ้าน (เรียงจากถือมากไปน้อย) · guests = หุ้นติดดาวที่ยังไม่ได้ถือ
@@ -106,7 +106,7 @@ function render(box,list,guests,ctx){
   const vw=document.documentElement.clientWidth||innerWidth, mob=vw<=700, FH=mob?150:176, SH=mob?56:74, CW=mob?58:76, CH=mob?76:92, BW=Math.floor(Math.min(vw*.95-(mob?0:12),1180)/2)*2-(mob?6:0), U=BW>=940?4:BW>=640?3:2;
   const IW=BW-8, ph=phase(), sk=SKY[ph], night=ph==='night', cell=Math.floor((IW-SH)/U), F=list.length?plan(list,ctx.w,U):[0,1].map(()=>Array.from({length:U},()=>({d:null,u:1}))), N=F.length, have=new Set(list.map(d=>d.sec));
   const deco=ctx.deco||{on:[]}, fc=window.TWSHOP?TWSHOP.fac(deco.on):null;
-  const o={sky:sk,night,add:!!ctx.add,rent:ctx.rent||0,w:ctx.demo?null:ctx.w,miss:list.length?Object.keys(SEC).filter(k=>!have.has(k)):[]}, RH=mob?118:134, LH=FH, open=mktOpen();
+  const o={sky:sk,night,add:!!ctx.add,rent:ctx.rent||0,rm:deco.rm||null,w:ctx.demo?null:ctx.w,miss:list.length?Object.keys(SEC).filter(k=>!have.has(k)):[]}, RH=mob?118:134, LH=FH, open=mktOpen();
   const xmas=typeof THEME!=='undefined'&&THEME&&/christmas|newyear/.test(THEME.k);
   let h='<div class="tw-wrap" style="--fh:'+FH+'px;--sh:'+SH+'px;--cw:'+CW+'px;--ch:'+CH+'px;--bw:'+BW+'px;--rh:'+RH+'px;'+(fc?'--fac:'+fc[0]+';--f1:'+fc[1]+';--f2:'+fc[2]+';--sgn:'+fc[3]+';':'')+'background:'+TWART.skyline(FAR[ph],night?'#ffe27a':'')+' repeat-x center bottom/'+(mob?'560px':'980px')+' auto,linear-gradient('+sk[0]+','+sk[1]+')">'+TWART.SKYDEF(sk[0],sk[1])
     +'<svg class="tw-sky" style="right:7%;top:70px;width:64px" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#fff" opacity=".25"/><circle cx="32" cy="32" r="21" fill="'+(night?'#fff6c9':ph==='evening'?'#ffb14d':'#ffe066')+'"/></svg>'

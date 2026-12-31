@@ -28,7 +28,7 @@ async function canvas(o){
   const who=async(d,x,base)=>{ const s=typeof charSVG==='function'?charSVG(d):''; const i=await img(s,cs,cs*1.15); if(i) c.drawImage(i,x-cs/2,base-cs*1.15,cs,cs*1.15); };
   for(let f=0;f<N;f++){ const R=L.slice(f*U,f*U+U), y=Y+f*FH, w=IW/R.length; shaft(y,N-f+1);
     for(let j=0;j<R.length;j++){ const d=R[j], S=T.SEC[d.sec]||T.DEF, x=X+SH+j*w, q=d.chg, m=typeof q==='number'&&isFinite(q);
-      const i=await img(TWART.room(d,w/k,S,{mood:m&&q>=2?'up':m&&q<=-2?'dn':'',sky:sk,night}),w,FH,defs); if(i) c.drawImage(i,x,y,w,FH);
+      const i=await img(TWART.room(d,w/k,S,{mood:m&&q>=2?'up':m&&q<=-2?'dn':'',sky:sk,night,dc:o.rm&&o.rm[d.t]}),w,FH,defs); if(i) c.drawImage(i,x,y,w,FH);
       if(j){ c.fillStyle=K; c.fillRect(x-2,y,4,FH*.45); }
       await who(d,x+w*(w>260?.56:.5),y+FH*.95);
       c.font='800 21px '+FONT(); c.textAlign='left'; const a=d.t, b=m?(q>=0?'+':'−')+Math.abs(q).toFixed(1)+'%':'', wa=c.measureText(a).width, wb=b?c.measureText(b).width+9:0; c.fillStyle=K; rr(c,x+9,y+9,wa+wb+26,38,11); c.fill(); c.fillStyle='#fff'; rr(c,x+12,y+12,wa+wb+20,32,9); c.fill(); c.fillStyle=K; c.fillText(a,x+22,y+29); if(b){ c.fillStyle=q>=0?'#17794a':'#b42318'; c.fillText(b,x+22+wa+9,y+29); } c.textAlign='center'; }
