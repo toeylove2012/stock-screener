@@ -3,9 +3,11 @@
    ภาพนิ่งทั้งหมด (ไม่มีแอนิเมชันใน SVG เพราะทำให้มือถือวาดใหม่ทุกเฟรม) */
 (function(){
 const K='#2b2350';
-const r=(x,y,w,h,f,q)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(q==null?3:q)+'" fill="'+f+'"/>';
+/* กล่อง: พื้นสี + เงาด้านล่าง/ขวา + แสงด้านบน (ทำให้ทุกชิ้นดูมีมิติ) · ชิ้นเล็กไม่ใส่ */
+const r=(x,y,w,h,f,q)=>{ x=+x; y=+y; const R=q==null?3:q, o='" rx="'+R+'"'; if(w<12||h<12||f==='none') return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+o+' fill="'+f+'"/>'; const e=Math.min(R,4), b=Math.min(7,h*.2), v=Math.min(6,w*.13);
+  return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+o+' fill="'+f+'" stroke="none"/><g stroke="none"><path d="M'+x+' '+(y+h-b)+'H'+(x+w-v)+'V'+(y+e)+'H'+(x+w)+'V'+(y+h-e)+'Q'+(x+w)+' '+(y+h)+' '+(x+w-e)+' '+(y+h)+'H'+(x+e)+'Q'+x+' '+(y+h)+' '+x+' '+(y+h-e)+'z" fill="#2b2350" opacity=".13"/><rect x="'+(x+2.4)+'" y="'+(y+2.2)+'" width="'+(w-v-5)+'" height="2.2" rx="1.1" fill="#fff" opacity=".55"/></g><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+o+' fill="none"/>'; };
 const n=(x,y,w,h,f,q)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(q||0)+'" fill="'+f+'" stroke="none"/>';
-const c=(x,y,q,f)=>'<circle cx="'+x+'" cy="'+y+'" r="'+q+'" fill="'+f+'"/>';
+const c=(x,y,q,f)=>'<circle cx="'+x+'" cy="'+y+'" r="'+q+'" fill="'+f+'"/>'+(q>=6&&f!=='none'?'<g stroke="none"><path d="M'+(x+q*.94)+' '+y+'A'+q*.94+' '+q*.94+' 0 0 1 '+(x-q*.66)+' '+(y+q*.66)+'A'+q*1.25+' '+q*1.25+' 0 0 0 '+(x+q*.94)+' '+y+'z" fill="#2b2350" opacity=".14"/><ellipse cx="'+(x-q*.38)+'" cy="'+(y-q*.46)+'" rx="'+q*.26+'" ry="'+q*.17+'" fill="#fff" opacity=".7"/></g>':'');
 const d0=(x,y,q,f)=>'<circle cx="'+x+'" cy="'+y+'" r="'+q+'" fill="'+f+'" stroke="none"/>';
 const p=(d,f)=>'<path d="'+d+'" fill="'+f+'"/>';
 const l=(d,s,w)=>'<path d="'+d+'" fill="none" stroke="'+(s||K)+'" stroke-width="'+(w||2)+'"/>';
@@ -40,19 +42,30 @@ function win(x,sky,mood,night){ let s='<rect x="'+x+'" y="44" width="38" height=
   else if(night) s+=d0(x+27,56,6,'#fff6c9')+[[9,54],[17,66],[12,76],[31,74]].map(q=>d0(x+q[0],q[1],1.4,'#fff')).join('');
   else s+=d0(x+12,57,6,'#ffe066')+'<path d="M'+(x+16)+' 76q-1-7 6-6 3-6 8-1 6-1 5 7z" fill="#fff" stroke="none"/>';
   return s+l('M'+(x+19)+' 44v42M'+x+' 65h38','#fff',3)+'<rect x="'+x+'" y="44" width="38" height="42" rx="7" fill="none"/>'+r(x-3,85,44,5,'#fff',2); }
-/* ห้อง 1 ห้อง · w = ความกว้างเป็นหน่วยภาพ (สูง 150) */
-function room(d,w,S,o){ const h=hash(d.t), pat=h%3, id='twp'+h.toString(36); w=Math.round(w);
-  let s='<rect width="'+w+'" height="150" fill="'+S.w+'"/>';
-  s+=pat===0?'<pattern id="'+id+'" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="11" height="22" fill="#fff" opacity=".38"/></pattern>':pat===1?'<pattern id="'+id+'" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2.600" fill="#fff" opacity=".7"/><circle cx="15" cy="15" r="2.600" fill="#fff" opacity=".7"/></pattern>':'<pattern id="'+id+'" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M0 13L13 0 26 13 13 26z" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/></pattern>';
-  s+='<rect width="'+w+'" height="130" fill="url(#'+id+')"/>';
-  s+='<rect y="122" width="'+w+'" height="8" fill="#fff" opacity=".75"/><rect y="129" width="'+w+'" height="21" fill="'+S.f+'"/><path d="M0 129.500H'+w+'" stroke="'+K+'" stroke-width="2"/>';
-  for(let x=(h%20)+14;x<w;x+=38) s+='<path d="M'+x+' 131l-8 19" stroke="#000" stroke-width="1.500" opacity=".1"/>';
+/* ห้อง 1 ห้อง · w = ความกว้างเป็นหน่วยภาพ (สูง 150) · o.dc = ของที่แต่งไว้ {wp,s,neon} (roomshop.js) */
+const PAL={sky:['#cfe9ff','#8fc4f0'],mint:['#cdf3e1','#7fcfae'],peach:['#ffe0cf','#eeaa88'],grape:['#e4d8ff','#ab93e6'],lemon:['#fff1bd','#e6c25c'],night:['#4a5192','#2f3568']};
+const shd=(x,w)=>'<ellipse cx="'+x+'" cy="133.500" rx="'+w+'" ry="4.500" fill="#2b2350" opacity=".2" stroke="none"/>';
+function wall(id,w,pat,bg,ln){ const M=[
+  '<pattern id="'+id+'" width="26" height="26" patternUnits="userSpaceOnUse"><rect width="13" height="26" fill="#fff" opacity=".3"/></pattern>',
+  '<pattern id="'+id+'" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="2.800" fill="#fff" opacity=".75"/><path d="M22 18l1.500 3 3.300.4-2.400 2.300.6 3.300-3-1.600-3 1.600.6-3.300-2.400-2.300 3.300-.4z" fill="#fff" opacity=".7"/></pattern>',
+  '<pattern id="'+id+'" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M7 14q0-8 7-8 0 8-7 8zM7 14q0-7-6-7 0 7 6 7zM21 28q0-8 7-8 0 8-7 8zM21 28q0-7-6-7 0 7 6 7z" fill="#fff" opacity=".55"/></pattern>'];
+  return '<rect width="'+w+'" height="150" fill="'+bg+'"/>'+M[pat]+'<rect width="'+w+'" height="130" fill="url(#'+id+')"/><rect width="'+w+'" height="9" fill="#2b2350" opacity=".1"/><path d="M'+(w*.5)+' 0L'+w+' 0V118H'+(w*.82)+'z" fill="#fff" opacity=".1"/>'
+   +'<rect y="98" width="'+w+'" height="26" fill="'+ln+'" opacity=".34"/><rect y="96" width="'+w+'" height="3" fill="#fff" opacity=".8"/>'; }
+function floor(w,h,f){ let s='<rect y="124" width="'+w+'" height="26" fill="'+f+'"/><rect y="124" width="'+w+'" height="5" fill="#2b2350" opacity=".12"/>', k=h%2;
+  if(k) for(let x=-20,i=0;x<w+30;x+=26,i++) s+='<path d="M'+x+' 129h13l-9 21h-13z" fill="#fff" opacity=".3"/>';
+  else { s+='<path d="M0 137H'+w+'" stroke="#2b2350" stroke-width="1" opacity=".16"/>'; for(let x=(h%20)+4,i=0;x<w+20;x+=24,i++) s+='<path d="M'+(x+(i%2?10:0))+' '+(i%2?137:129)+'l-'+(i%2?6:4)+' '+(i%2?13:8)+'" stroke="#2b2350" stroke-width="1.200" opacity=".2"/>'; }
+  return s+'<rect y="120.500" width="'+w+'" height="4.500" fill="#fff"/><path d="M0 125H'+w+'M0 120.500H'+w+'" stroke="'+K+'" stroke-width="1.600"/>'; }
+function room(d,w,S,o){ const h=hash(d.t), D=o.dc||{}, P=PAL[D.wp], id='twp'+h.toString(36)+(D.wp||''), C=window.COART?COART.of(d):null, big=C&&C.big; w=Math.round(w);
+  let s=wall(id,w,h%3,P?P[0]:S.w,P?P[1]:S.a)+floor(w,h,S.f);
   let g='', x=54;
-  if(o.mood==='up') s+='<circle cx="'+(w*.55)+'" cy="20" r="'+(w*.5)+'" fill="#fff3a0" opacity=".42"/>';
-  g+=win(9,o.sky,o.mood,o.night)+(w<200?'':pot(14,28,S.a));
-  g+=at(x,(MAIN[d.sec]||DEFA)()); x+=98;
-  for(let i=0;x+74<=w-4&&i<3;i++){ g+=at(x,EXTRA[(h+i)%EXTRA.length](S.a)); x+=88; }
-  if(o.mood==='up'){ const cs=['#ff6b7f','#ffd34d','#5dd6a0','#6fc3ff','#b78cff']; let b=''; for(let i=0,bx=2;bx<w;bx+=16,i++) b+='<path d="M'+bx+' '+(33+Math.sin(i)*2)+'h13l-6.500 11z" fill="'+cs[i%5]+'" stroke-width="1.500"/>'; g+=l('M0 33H'+w,K,1.6)+b; }
+  if(o.mood==='up') s+='<circle cx="'+(w*.55)+'" cy="20" r="'+(w*.5)+'" fill="#fff3a0" opacity=".36"/>';
+  s+='<ellipse cx="'+(x+46)+'" cy="140" rx="58" ry="7.500" fill="'+S.a+'" opacity=".75"/><ellipse cx="'+(x+46)+'" cy="140" rx="50" ry="5.500" fill="none" stroke="#fff" stroke-width="1.500" opacity=".8"/>'+shd(x+46,48);
+  g+=win(9,o.sky,o.mood,o.night);
+  if(D.s&&C) g+=shd(25,17)+'<g transform="translate(5,0)">'+C.s()+'</g>'; else if(w>=200) g+=shd(24,11)+pot(14,28,S.a);
+  g+=at(x,big?big():(MAIN[d.sec]||DEFA)()); x+=98;
+  if(D.neon&&window.COART) g+='<g transform="translate(54,32)">'+COART.neon(d.t,92)+'</g>';
+  for(let i=0;x+74<=w-4&&i<3;i++){ const m=i===0&&big&&x+94<=w-4; g+=shd(x+(m?46:36),m?46:36)+at(x,m?(MAIN[d.sec]||DEFA)():EXTRA[(h+i)%EXTRA.length](S.a)); x+=m?100:88; }
+  if(o.mood==='up'){ const cs=['#ff6b7f','#ffd34d','#5dd6a0','#6fc3ff','#b78cff']; let b=''; for(let i=0,bx=2;bx<w;bx+=16,i++) b+='<path d="M'+bx+' '+(29+Math.sin(i)*2)+'h13l-6.500 11z" fill="'+cs[i%5]+'" stroke-width="1.500"/>'; g+=l('M0 29H'+w,K,1.6)+b; }
   if(o.mood==='dn') g+=p('M'+(w-20)+' 40q4 6 0 9-4-3 0-9z','#6fc3ff')+p('M'+(w-22)+' 66q4 6 0 9-4-3 0-9z','#6fc3ff')+p('M'+(w-32)+' 120h20l-3 12h-14z','#9aa6c4');
   return '<svg viewBox="0 0 '+w+' 150" preserveAspectRatio="none" aria-hidden="true">'+s+G(g)+'</svg>'; }
 /* ล็อบบี้ */
@@ -90,5 +103,5 @@ function roof(w,on){ on=on||[]; w=Math.round(w); let g=r(10,58,34,30,'#c9d3ea',4
 function skyline(col,lit){ let s='', x=0, i=0; const H=[70,110,86,140,96,60,124,80,150,100,72,118]; while(x<720){ const w=44+(i*17)%26, h=H[i%12]; s+='<rect x="'+x+'" y="'+(170-h)+'" width="'+w+'" height="'+h+'" rx="4" fill="'+col+'"/>'; if(lit) for(let k=0;k<4;k++) s+='<rect x="'+(x+8+(k%2)*16)+'" y="'+(180-h+(k>>1)*18)+'" width="7" height="8" rx="1.500" fill="'+lit+'"/>'; x+=w+4; i++; }
   return "url('data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170">'+s+'</svg>')+"')"; }
 const SKYDEF=(a,b)=>'<svg style="position:absolute;left:0;top:0;width:0;height:0" aria-hidden="true"><linearGradient id="twsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></svg>';
-window.TWART={deco,room,lobby,roof,skyline,SKYDEF};
+window.TWART={H:{r,n,c,d0,p,l,tx,K},PAL,deco,room,lobby,roof,skyline,SKYDEF};
 })();
